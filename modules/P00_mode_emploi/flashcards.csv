@@ -1,0 +1,14 @@
+front;back;tags
+Dans quel dossier écris-tu ton code et tes réponses, et pourquoi pas ailleurs ?;Dans <code>mon_travail/</code>, et nulle part ailleurs : les autres dossiers sont mis à jour par <code>git pull</code>, et Claude n'écrit jamais dans <code>mon_travail/</code>, donc pas de conflit.;wpia::p00::mon_travail
+Que fait <code>python tools/start_module.py P07</code> si ta copie d'un fichier existe déjà ?;Rien sur ce fichier : il est conservé (🔒), jamais écrasé. Seuls les fichiers absents sont copiés.;wpia::p00::start_module
+Quelle commande lance les tests d'un module sur ton code ?;<code>python -m pytest modules/P07_… -q</code> (les tests lisent ta copie dans <code>mon_travail/</code>).;wpia::p00::pytest
+Que signifie ⏳ dans le bilan des tests ?;La fonction lève encore <code>NotImplementedError</code> : tu ne l'as pas encore écrite.;wpia::p00::bilan
+Que signifie ❌ dans le bilan des tests, et où trouver la piste ?;"La fonction existe mais un test échoue ; la ligne <code>→</code> dit ce qui était attendu et ce que ton code a renvoyé.";wpia::p00::bilan
+Que signifie 📂 dans le bilan des tests ?;Ta copie du fichier de katas n'existe pas : lance <code>start_module.py</code> pour ce module.;wpia::p00::bilan
+Qu'est-ce qu'un kata ?;Une fonction à écrire d'après son contrat (sa docstring : entrées, sortie, cas particuliers), vérifiée par des tests automatiques.;wpia::p00::kata
+Qu'est-ce qu'un oracle, pour un test ?;Une implémentation de confiance (NumPy, scikit-learn, PyTorch…) à laquelle on compare le résultat de son code.;wpia::p00::oracle
+La règle des 15 minutes ?;"Bloqué 15 min → indice 1 ; encore 5 min → indice 2, puis indice 3 ; la solution seulement après.";wpia::p00::debloquer
+Pourquoi écrire une prédiction 🔮 avant d'exécuter ?;Pour tester ton modèle mental : quand la réalité le contredit, tu sais quoi corriger. Après coup, tout résultat paraît logique.;wpia::p00::prediction
+Un test échoue et tu es sûr de ton code : tu modifies le test ?;Non. Les tests sont la référence : on change le code. Si un test te semble vraiment faux, on le signale.;wpia::p00::tests
+Quelle commande pour commiter seulement ton travail ?;<code>git add mon_travail/</code> puis <code>git commit -m "…"</code> (et <code>git status</code> avant, pour vérifier).;wpia::p00::git
+"Comment cite-t-on la section 3 d'un module, et l'exercice 3 ?";La section : « P07 §3 ». L'exercice : « P07.3 ».;wpia::p00::numerotation

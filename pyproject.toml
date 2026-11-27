@@ -1,0 +1,17 @@
+# WorkbookProdIA: tool configuration only (the workbook is not an installable package).
+# The exact versions of the dependencies live in requirements.txt (docs/BIBLE.md §5).
+
+[tool.pytest.ini_options]
+testpaths = ["modules", "tests"]
+# one line per failure or error; the ⏳ / ❌ / ✅ summary is printed by conftest.py
+addopts = "-rN --tb=short --import-mode=importlib"
+norecursedirs = [".git", ".venv", "mon_travail", "projets", "katas", "solutions", "lab", "figures"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["mon_travail"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "PL"]
+ignore = ["PLR2004", "PLR0913"]

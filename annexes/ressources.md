@@ -1,0 +1,46 @@
+# Ressources gratuites
+
+> Chaque module cite ses propres ressources, vérifiées à sa génération (BIBLE §17). Cette liste générale donne les références de base, par phase. Toutes sont gratuites ; la plupart sont en anglais.
+
+## Outils de l'ingénieur (phase 1)
+
+| Ressource | Pour quoi |
+|---|---|
+| [The Missing Semester of Your CS Education](https://missing.csail.mit.edu/) (MIT) | terminal, shell, git, outils du développeur |
+| [Documentation de Proxmox VE](https://pve.proxmox.com/wiki/Main_Page) | VM, conteneurs LXC, stockage, réseau, sauvegardes |
+| [Documentation d'Ubuntu Server](https://documentation.ubuntu.com/server/) | administration de la VM `dev` |
+| [Documentation de uv](https://docs.astral.sh/uv/) | environnements et dépendances Python |
+| [Documentation de pytest](https://docs.pytest.org/) | écrire et organiser des tests |
+| [Pro Git](https://git-scm.com/book/fr/v2) (en français) | git en profondeur |
+| [Documentation de Docker](https://docs.docker.com/) | images, conteneurs, Compose |
+
+## Données, expériences, production (phases 2 et 4)
+
+| Ressource | Pour quoi |
+|---|---|
+| [Documentation de DuckDB](https://duckdb.org/docs/) | SQL sur des fichiers |
+| [Documentation de MLflow](https://mlflow.org/docs/latest/) | suivi d'expériences, registre de modèles |
+| [Documentation de FastAPI](https://fastapi.tiangolo.com/) | API d'inférence |
+| [Documentation d'ONNX Runtime](https://onnxruntime.ai/docs/) | inférence optimisée |
+| [Documentation de Kubernetes](https://kubernetes.io/fr/docs/home/) (en partie en français) | déploiement, orchestration |
+
+## Deep learning d'ingénieur (phases 3 et 5)
+
+| Ressource | Pour quoi |
+|---|---|
+| [Documentation et tutoriels de PyTorch](https://pytorch.org/tutorials/) | la référence ; en particulier les tutoriels sur le profilage, la précision mixte et le distribué |
+| [Dive into Deep Learning](https://d2l.ai/) | un livre gratuit avec du code PyTorch, JAX et TensorFlow côte à côte |
+| [Understanding Deep Learning](https://udlbook.github.io/udlbook/) (S. Prince) | un livre gratuit, clair, à jour sur les architectures modernes |
+| [nanoGPT](https://github.com/karpathy/nanoGPT) (A. Karpathy) | un GPT minimal et lisible, base du module P17 |
+| [Cours Hugging Face](https://huggingface.co/learn) | Transformers, LLM, modèles de diffusion, robotique |
+| [arXiv](https://arxiv.org/) et [Hugging Face Papers](https://huggingface.co/papers) | trouver et lire les papiers (module P15) |
+
+## Option vision 3D et IA incarnée (phase 6)
+
+| Ressource | Pour quoi |
+|---|---|
+| [Documentation d'OpenCV](https://docs.opencv.org/) | calibration, géométrie, vision classique |
+| [Documentation de MuJoCo](https://mujoco.readthedocs.io/) | simulation physique |
+| [Documentation de LeRobot](https://huggingface.co/docs/lerobot) | apprentissage robotique, datasets et politiques pré-entraînées |
+| [Modern Robotics](https://hades.mech.northwestern.edu/index.php/Modern_Robotics) (K. Lynch et F. Park) | livre et vidéos gratuits : repères, transformations, cinématique |
+| [Documentation de ROS 2](https://docs.ros.org/) | pour aller plus loin que l'option (présentée en P23) |

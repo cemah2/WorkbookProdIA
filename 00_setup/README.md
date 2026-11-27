@@ -1,0 +1,58 @@
+# Installer le workbook
+
+Le workbook se pratique surtout sur ton **homelab** : la VM `dev` que tu crées sur ton serveur Proxmox au module P01. Ce guide installe le dépôt sur une machine Linux (la VM `dev`, ou n'importe quel Linux, macOS ou Windows avec WSL) en cinq commandes.
+
+> 💡 **Si tu débutes** — fais d'abord le module P01 : il crée la VM `dev` et explique chacune des commandes ci-dessous. Ce guide sert de mémo, ou si tu veux lire P00 avant d'avoir ton homelab.
+
+## 1. Installer uv
+
+`uv` est un outil qui installe Python et crée des environnements virtuels (un dossier isolé qui contient une version de Python et des bibliothèques propres à un projet ; le module P02 l'explique en détail).
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Ferme puis rouvre le terminal, et vérifie : `uv --version` doit afficher un numéro de version.
+
+## 2. Cloner le dépôt
+
+```bash
+git clone https://github.com/cemah2/WorkbookProdIA.git
+cd WorkbookProdIA
+```
+
+## 3. Créer l'environnement et installer les dépendances
+
+```bash
+uv venv --python 3.13 .venv          # crée .venv/ avec Python 3.13 (téléchargé s'il manque)
+source .venv/bin/activate            # active l'environnement : ton invite commence par (.venv)
+uv pip install -r requirements.txt   # installe les versions figées du workbook
+```
+
+À chaque nouvelle session de terminal, réactive l'environnement avec `source .venv/bin/activate`.
+
+> 🔗 **Pont** — Les versions sont les mêmes que dans workbookIA : si tu as déjà un environnement Python 3.13 pour workbookIA, tu peux l'utiliser ici aussi.
+
+## 4. Vérifier
+
+```bash
+python 00_setup/check_env.py
+```
+
+Chaque ligne affiche ✅ (bon), ⚠️ (ça marche, mais c'est différent de la référence) ou ❌ (à corriger, le remède est écrit sur la ligne). Avant P01 et P03, les avertissements sur `uv`, Docker et l'AVX-512 sont normaux.
+
+## 5. Démarrer
+
+```bash
+python tools/start_module.py P00
+```
+
+Puis ouvre `modules/P00_mode_emploi/01_cours.md`.
+
+## Et le GPU ?
+
+Ton serveur n'a pas de GPU. Les parties qui en ont besoin sont marquées 🚀 : elles se font sur [Google Colab](https://colab.research.google.com/) ou [Kaggle](https://www.kaggle.com/code), et chaque lab concerné donne ses propres instructions. Tout le reste tourne sur le homelab.
+
+## Mettre à jour le workbook
+
+Les nouveaux modules arrivent par `git pull`. Ton travail est dans `mon_travail/`, où Claude n'écrit jamais : il n'y a donc pas de conflit. Si tu versionnes aussi ton travail (conseillé), fais `git pull --rebase` avant `git push`.

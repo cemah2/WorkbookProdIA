@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------
+# Python and tools
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------
+# Secrets: NEVER versioned (docs/BIBLE.md §17)
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# ---------------------------------------------------------------
+# Heavy or downloaded data, model weights and experiment outputs
+# ---------------------------------------------------------------
+data/
+datasets/
+downloads/
+*.parquet
+*.arrow
+*.pkl
+*.pickle
+*.joblib
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.gguf
+*.engine
+*.tar.gz
+*.zip
+mlruns/
+mlartifacts/
+runs/
+outputs/
+multirun/
+wandb/
+lightning_logs/
+.dvc/cache/
+
+# ---------------------------------------------------------------
+# Editors and OS
+# ---------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

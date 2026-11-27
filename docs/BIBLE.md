@@ -1,0 +1,273 @@
+# BIBLE DE WORKBOOKPRODIA — la spécification
+
+> **Statut : document de référence.** Toute session de génération lit ce fichier en entier avant de produire quoi que ce soit, puis `docs/PLAN.md` (le contrat module par module) et `suivi/PROGRESS.md` (l'état).
+> En cas de conflit entre un prompt et cette bible, **la bible l'emporte**, sauf si le prompt écrit « DÉROGATION ». Toute décision ou dérogation est consignée au §20.
+
+---
+
+## 1. Profil de l'apprenant
+
+| Élément | Valeur | Conséquence pour la génération |
+|---|---|---|
+| Objectif | **Reconversion** vers les métiers d'ingénieur en IA (§2) | Compétences employables : portfolio GitHub, projets livrés, questions d'entretien, réflexes d'ingénieur |
+| Niveau de départ | **Novice** en informatique de production, en ML et en deep learning | Chaque notion est **expliquée** (§9). Aucun terme, outil, sigle ou commande n'est utilisé sans avoir été présenté |
+| Rythme | **En parallèle** de [workbookIA](https://github.com/cemah2/workbookIA) (la théorie du deep learning) et de [workbookMaths](https://github.com/cemah2/workbookMaths) (les maths) | Chaque module se fait à un moment précis de la progression de workbookIA (`docs/PLAN.md` §3) et ne suppose que les chapitres déjà faits (§3) |
+| Matériel | **Serveur Proxmox** : Xeon E-2378G (8 cœurs / 16 threads, AVX-512), 128 Go de RAM, NVMe 2 To, SSD 2 To, HDD 2 To, **sans GPU** ; Google Colab et Kaggle pour le GPU ; un ordinateur personnel | Le serveur devient le **homelab** du workbook (§4). Tout tourne sur CPU en mode rapide ; les parties qui exigent un GPU NVIDIA sont marquées 🚀 |
+| Langue | Explications en français, code en anglais | §6 |
+
+## 2. Objectifs et métiers visés
+
+Le workbook est **pratique** : il apprend à faire ce qu'un ingénieur fait au travail, sur des outils et une infrastructure réels. Il est **moins exhaustif** que workbookIA (environ 240 h contre 920 h), mais chaque sujet retenu est traité sérieusement, jusqu'à un livrable qui fonctionne.
+
+| Métier | Place dans le workbook | Ce que l'apprenant doit savoir faire à la fin |
+|---|---|---|
+| **Machine Learning Engineer** | **filière principale** | concevoir et entraîner un modèle proprement ; l'entraîner vite (profilage, précision mixte, distribué) ; l'optimiser pour l'inférence ; le servir, le déployer et le surveiller ; lire du code PyTorch, Keras et JAX |
+| **AI Research Engineer** | **filière secondaire** | lire un papier et le traduire en code ; reproduire un résultat ; mener une étude d'ablation honnête ; implémenter une architecture moderne ; optimiser un algorithme (jusqu'au kernel GPU) |
+| **Ingénieur en robotique intelligente** | **option compacte** « vision 3D et IA incarnée » (P21 à P23, PJ5) | la part IA du métier : géométrie 3D et caméras, perception, apprentissage robotique en simulation. La mécanique, l'électronique, la commande et ROS 2 en profondeur sont **hors périmètre** (décision §20, D1) |
+
+## 3. Articulation avec workbookIA et workbookMaths
+
+- **La théorie est dans workbookIA et workbookMaths ; la pratique d'ingénieur est ici.** Un module ne réexplique pas en détail ce qu'un chapitre déjà fait de workbookIA enseigne : il en rappelle l'essentiel en quelques lignes dans un encadré 🔗 **Pont** (« ch. 18 de workbookIA, §18.3 ») et passe à la pratique.
+- **Parallèle, pas après.** Chaque module a un point d'entrée dans la progression de workbookIA (`docs/PLAN.md` §3). Il ne suppose que les chapitres antérieurs à ce point. Quand une notion pas encore vue est indispensable, le module en donne une version autonome dans un encadré 🧩 **Le minimum à savoir** (5 à 15 lignes, juste assez pour le geste pratique), et renvoie au chapitre qui l'approfondira.
+- **Pas de doublon.** Le chapitre B7 de workbookIA (« Du notebook à la production ») arrive à la fin du parcours ; les modules P02, P05, P06, P11 et P12 en pratiquent le contenu bien avant, sur une vraie infrastructure. Le plan dit, pour chaque chapitre de workbookIA concerné, ce qui sera déjà acquis (`docs/PLAN.md` §3, colonne « Remarque »).
+- **Les dépôts restent séparés** : un environnement Python commun (mêmes versions pour les paquets partagés, §5), mais aucun import d'un dépôt à l'autre.
+
+## 4. Matériel et budget d'exécution
+
+### 4.1 Le homelab
+
+Le serveur Proxmox est un vrai environnement de travail, comme en entreprise. Le module P01 le met en place ; les modules suivants s'en servent.
+
+| Machine (Proxmox) | Rôle | Ressources indicatives |
+|---|---|---|
+| VM `dev` (Ubuntu Server 26.04 LTS) | développement, entraînement sur CPU, notebooks, Docker | 12 vCPU (type de CPU `host`, pour exposer l'AVX-512), 48 Go, disque système sur NVMe, `/data` sur le SSD |
+| VM `services` (Ubuntu Server) | services partagés en Docker Compose : MLflow + PostgreSQL + MinIO, registre d'images, Prometheus + Grafana | 4 vCPU, 16 Go |
+| VM `worker-1`, `worker-2` (à partir de P10) | entraînement distribué sur plusieurs nœuds, cluster k3s (P12) | 4 vCPU, 8 Go chacune |
+| Stockage | NVMe : disques des VM ; SSD : jeux de données et caches ; HDD : sauvegardes Proxmox et archives MinIO | — |
+
+Règles de sécurité, rappelées à chaque lab concerné : accès SSH par clé uniquement ; **aucune interface web (MLflow, Jupyter, Grafana…) exposée sur Internet** ; accès distant par VPN (WireGuard ou Tailscale) ou tunnel SSH ; secrets dans des fichiers `.env` jamais versionnés ; **snapshot Proxmox avant toute opération risquée**.
+
+### 4.2 Le GPU
+
+- Le serveur n'a pas de GPU : c'est une contrainte **et** une situation réaliste (beaucoup de modèles tournent en production sur CPU, sur un PC industriel ou en périphérie de réseau). Les modules en tirent parti : inférence optimisée sur CPU, AVX-512, ONNX Runtime, OpenVINO, llama.cpp.
+- Ce qui exige un GPU NVIDIA (vitesse réelle de la précision mixte fp16, TensorRT, kernels Triton, FlashAttention, vLLM, multi-GPU) se fait sur **Google Colab** ou **Kaggle**, marqué 🚀, avec un résultat de référence documenté pour qui ne peut pas l'exécuter.
+- Les projets de fin de filière peuvent demander quelques heures de GPU loué (estimation donnée dans le cahier des charges, toujours facultative).
+
+### 4.3 Budget de temps des scripts
+
+- Chaque kata se teste en moins de **30 s** sur la VM `dev` (`pytest` d'un fichier).
+- Chaque lab a un **mode rapide** (par défaut) qui tient en moins de **10 min** sur la VM `dev`, et un mode complet documenté (durée sur CPU et, s'il y a lieu, sur GPU Colab).
+- Graines fixées (`random`, NumPy, PyTorch) ; device : `cuda` si disponible, sinon `cpu`.
+
+## 5. Stack technique et versions
+
+- **Python 3.13**, installé avec `uv` (même version que Colab et que workbookIA).
+- **Paquets partagés avec workbookIA : exactement les mêmes versions** (`requirements.txt`), pour qu'un seul environnement serve aux trois dépôts.
+- **Paquets propres à ce workbook** (ruff, mlflow, onnxruntime, optuna, fastapi, jax, tensorflow, openvino, triton, mujoco…) : figés à la génération du module qui les introduit, après vérification de la dernière version stable et de sa compatibilité avec Python 3.13 ; consignés au §20 et dans `requirements.txt` (avec un commentaire indiquant le module).
+- **Outils système** : Ubuntu Server 26.04 LTS dans les VM, Docker Engine (dépôt officiel), Proxmox VE (version installée par l'apprenant).
+- **PyTorch** est le framework principal. Keras 3, TensorFlow et JAX sont enseignés pour **lire et porter** du code (P13), pas en parallèle de tout le reste.
+
+## 6. Langue, terminologie et notations
+
+- **Markdown** : français, tutoiement, ton clair et encourageant, phrases courtes.
+- **Code** : identifiants, docstrings et commentaires en anglais, comme en entreprise.
+- **Termes techniques** : on garde l'anglais quand c'est l'usage professionnel (dataset, batch, epoch, loss, learning rate, pipeline, container, deployment, benchmark, profiler, checkpoint…). À la première occurrence dans un module : « terme retenu (*autre langue*) » et une définition en une phrase. Les conventions de workbookIA (BIBLE §5) s'appliquent : en particulier, accuracy, precision et recall restent en anglais.
+- **Sigles** : développés à la première occurrence de chaque module (SSH, VM, API, DDP, ONNX…).
+- **Notations mathématiques** : celles de workbookIA (BIBLE §6) : scalaires $x$, vecteurs $\mathbf{x}$, matrices $\mathbf{W}$, prédiction $\hat{y}$, loss $L$, learning rate $\eta$.
+- Tout nouveau terme va dans `annexes/glossaire.md` (terme, définition courte, anglais ↔ français, module).
+
+## 7. Architecture du dépôt
+
+```
+WorkbookProdIA/
+├── README.md               présentation, synchronisation avec workbookIA, démarrage
+├── CLAUDE.md               consignes des sessions de génération
+├── requirements.txt        versions figées (mêmes que workbookIA pour les paquets partagés)
+├── pyproject.toml          configuration de pytest et de ruff
+├── conftest.py             option --impl (learner, ref, stubs) et affichage ⏳ ❌ ✅ des tests
+├── 00_setup/               installation, check_env.py
+├── docs/
+│   ├── BIBLE.md            ce document
+│   ├── PLAN.md             le contrat : modules, exercices prévus, synchronisation, parcours
+│   └── METHODE.md          comment étudier, et les demandes à faire à Claude
+├── modules/
+│   └── PNN_nom_court/      un dossier par module (§8)
+├── projets/
+│   └── PJN_nom_court/      projets de portfolio (§14)
+├── annexes/                glossaire, ressources, métiers, entretiens
+├── suivi/                  PROGRESS.md (tenu par Claude), modèles de journal et de tableau de bord
+├── tools/                  start_module.py, check_repo.py
+└── mon_travail/            ESPACE DE L'APPRENANT : Claude n'y écrit jamais
+```
+
+**Règles anti-conflit** (Claude et l'apprenant partagent le dépôt) :
+- Claude **n'écrit jamais dans `mon_travail/`** ; il y lit seulement, pour corriger.
+- `python tools/start_module.py P07` copie les katas à compléter, la feuille de réponses et le kit du lab dans `mon_travail/`, **sans jamais écraser** un fichier existant.
+- Un kata publié ne change plus de signature. Une erreur dans un énoncé ou un stub se corrige en le signalant dans `suivi/PROGRESS.md` (§ Correctifs) et dans le module.
+
+## 8. Format d'un module
+
+```
+modules/P07_pytorch_capot/
+├── 01_cours.md            la fiche de cours (§9)
+├── 02_exercices.md        tous les énoncés, numérotés P07.1, P07.2…
+├── 03_lab.md              le ou les labs guidés, pas à pas
+├── 04_indices.md          trois indices par exercice
+├── 05_solutions.md        corrigés commentés de tous les exercices (et observations attendues des labs)
+├── 06_mes_reponses.md     modèle de feuille de réponses (copié dans mon_travail/)
+├── flashcards.csv         10 à 20 cartes Anki (§16)
+├── katas/                 les stubs à compléter (signature, docstring, raise NotImplementedError)
+├── tests/                 les tests pytest des katas
+├── lab/depart/            le kit de départ du lab (copié dans mon_travail/), si besoin
+├── solutions/katas/       l'implémentation de référence des katas
+├── solutions/lab/         la référence du lab, si besoin
+└── figures/               schémas et graphiques
+```
+
+**Taille d'un module** : 6 à 12 h de travail pour un novice, lecture comprise. Fiche : 5 000 à 9 000 mots (1 h 30 à 2 h 30 de lecture). 20 à 30 exercices en tout.
+
+**Échafaudage dégressif** : de P01 à P06, chaque commande est donnée et expliquée ; de P07 à P13, l'énoncé donne le contrat et la méthode passe dans les indices ; à partir de P15, l'énoncé donne l'objectif et les critères de réussite.
+
+## 9. Écrire pour un novice : les règles d'explication
+
+C'est la règle la plus importante du workbook. Un module est réussi si un novice le suit **seul**, sans chercher ailleurs ce que veut dire un mot.
+
+### 9.1 Le schéma d'une notion
+
+Chaque notion nouvelle suit, dans cet ordre :
+1. **Pourquoi** : le problème concret qu'elle résout, en une ou deux phrases (« sans conteneur, le modèle qui marche sur ta machine plante sur le serveur parce que… »).
+2. **Intuition** : une image ou une analogie, signalée 💡, avec sa limite (« l'analogie s'arrête là : … »).
+3. **Définition précise** : 📖, en une à trois phrases, avec le vocabulaire exact.
+4. **Exemple minimal** : un exemple qui tourne (commande, code de 5 à 20 lignes), avec **sa sortie réelle** et l'explication de chaque ligne importante.
+5. **Comment vérifier** : comment savoir que ça a marché (une commande, une valeur attendue, un écran).
+6. **Pièges** : ⚠️, les erreurs fréquentes avec leur symptôme exact (message d'erreur) et leur remède.
+7. **En entreprise** : 🏭, comment c'est fait en vrai, ce qu'un recruteur attend.
+
+### 9.2 Les règles de détail
+
+- **Aucun mot non défini.** Un terme est défini à sa première occurrence dans le module, même s'il l'a été dans un autre module (une phrase suffit, avec le renvoi).
+- **Une commande = une explication.** Chaque commande montre ce qu'elle fait, explique chaque option utilisée, montre la sortie attendue, et dit comment revenir en arrière si elle modifie le système. Les commandes dangereuses (suppression, réseau, droits) sont précédées de ⚠️ et d'un conseil de snapshot.
+- **Du concret avant l'abstrait** : l'exemple qui tourne vient avant la généralisation.
+- **Des schémas** pour tout ce qui a une architecture (VM et conteneurs, client et serveur, flux de données, communication entre processus) : Mermaid dans le Markdown (rendu par GitHub) ou figure dans `figures/`.
+- **Des chiffres mesurés**, jamais inventés : toute durée, taille ou accélération citée vient d'une exécution réelle (indiquer la machine), ou d'une source citée.
+- **Le vocabulaire exact des messages d'erreur** : on recopie le vrai message, pour que l'apprenant le reconnaisse.
+- **Pas de mur de texte** : paragraphes de 3 à 6 lignes, titres fréquents, tableaux pour comparer.
+
+### 9.3 Structure de la fiche (`01_cours.md`)
+
+1. En-tête : titre, durée estimée, métiers concernés, **quand faire ce module** (point de synchronisation), prérequis (chapitres de workbookIA et de workbookMaths, modules précédents), matériel (🖥️ homelab, 🚀 GPU).
+2. **Ce que tu sauras faire** : 4 à 8 objectifs, avec des verbes d'action.
+3. **L'essentiel en 10 lignes**.
+4. Les sections du cours (schéma §9.1), numérotées `§1`, `§2`… (on les cite « P07 §3 », pour ne pas les confondre avec l'exercice P07.3) ; chaque section indique les exercices qui la pratiquent.
+5. **Les pièges classiques** (récapitulatif).
+6. **Auto-évaluation** : 5 à 8 questions « je sais… / je ne sais pas encore ».
+7. **Pour aller plus loin** : 3 à 6 ressources gratuites, vérifiées (§17).
+
+### 9.4 Les encadrés
+
+| Encadré | Usage |
+|---|---|
+| 💡 **Intuition** | analogie ou image, avec sa limite |
+| 📖 **Définition** | la définition exacte |
+| ⚠️ **Piège** | erreur fréquente, symptôme, remède |
+| 🔗 **Pont** | renvoi précis vers workbookIA ou workbookMaths (chapitre et section) |
+| 🧩 **Le minimum à savoir** | version autonome d'une notion pas encore vue dans workbookIA |
+| 🏭 **En entreprise** | la pratique professionnelle, les attentes d'un recruteur |
+| 🖥️ **Homelab** | spécificités du serveur Proxmox (quelle VM, quelles ressources) |
+| 🚀 **GPU** | partie à faire sur Colab ou Kaggle, avec le résultat de référence |
+| 🕰️ **Mise à jour** | ce qui a changé récemment dans l'outil ou la pratique, avec la date et la source |
+
+Format : `> 💡 **Titre de l'encadré** — texte.`
+
+## 10. Types d'exercices
+
+| Icône | Type | Où | Vérification |
+|---|---|---|---|
+| 🧠 | **Compréhension** : QCM, vrai ou faux justifié, question courte | `02_exercices.md` | corrigé dans `05_solutions.md` |
+| 🔨 | **Kata** : une fonction ou une classe à coder, d'après un contrat | `katas/` | tests pytest (§11) |
+| 🐛 | **Débogage** : du code, une configuration ou un entraînement cassés à réparer | `katas/` ou lab | tests pytest ou critère observable |
+| 🧪 | **Lab** : une manipulation guidée sur le homelab ou sur Colab | `03_lab.md` | « Résultat attendu » et commande de vérification |
+| 🔮 | **Prédiction** : écrire sa prédiction **avant** d'exécuter, puis comparer | dans les labs | corrigé avec la mesure de référence |
+| 📏 | **Mesure** : un benchmark, un tableau de résultats et sa conclusion | dans les labs | ordre de grandeur de référence |
+| 📄 | **Lecture** : trouver une information dans une documentation officielle ou un papier | `02_exercices.md` | corrigé |
+| 💼 | **Entretien** : une question de recruteur, réponse en 60 secondes à voix haute, relances | `02_exercices.md` | réponse modèle |
+
+Répartition indicative par module : 5 à 8 🧠, 6 à 10 🔨 et 🐛, 1 à 3 🧪 (contenant des 🔮 et des 📏), 0 à 2 📄, 3 à 5 💼. Chaque exercice indique : son numéro (`P07.4`), son type, sa difficulté (★ à ★★★), sa durée indicative, la section du cours qu'il pratique (« P07 §3 »).
+
+## 11. Katas et tests
+
+- **Stub** (`katas/<theme>.py`) : signature typée, docstring en anglais qui donne le contrat complet (entrées, sortie, formes des tableaux, cas limites, exemple), puis `raise NotImplementedError`. Une fonction fournie (outil, chargement) est marquée `Provided:` dans sa docstring et recopiée telle quelle dans la référence.
+- **Référence** (`solutions/katas/<theme>.py`) : mêmes signatures, code lisible et commenté, de qualité professionnelle.
+- **Tests** (`tests/test_<theme>.py`) : chargent le kata par la fixture `kata("<theme>")`, qui choisit la version selon `--impl` :
+  - `--impl=learner` (défaut) : `mon_travail/<module>/katas/<theme>.py` ; fichier absent → test sauté (« lance `start_module.py` ») ; `NotImplementedError` → test sauté et affiché **⏳ pas encore fait** ;
+  - `--impl=ref` : la référence, qui doit **tout réussir** ;
+  - `--impl=stubs` : les stubs, sur lesquels **chaque test doit échouer** (un test qui passe sur un stub ne teste rien).
+- **Un oracle** quand il existe : NumPy, SciPy, scikit-learn, PyTorch, ou un résultat calculé à la main dans le test. Sinon, des propriétés (formes, invariants, cas limites).
+- **Des messages pour un novice** : la première ligne d'un échec dit ce qui était attendu et ce qui a été obtenu (« attendu : 0.75, obtenu : 0.6 ; as-tu compté les vrais négatifs ? »). Le test ne révèle jamais la solution.
+- Tests qui exigent un outil absent (Docker, GPU, réseau) : marqués (`docker`, `gpu`, `network`) et sautés avec un message si l'outil manque.
+
+## 12. Labs
+
+- **Pas à pas numérotés**, chacun avec : ce qu'on fait et pourquoi, la commande ou le code, le **résultat attendu** (sortie réelle), et comment vérifier.
+- En tête de lab : machine utilisée (VM `dev`, VM `services`, Colab…), durée en mode rapide, ce qui sera modifié sur le système, conseil de snapshot.
+- Chaque 🔮 est posé **avant** l'exécution, avec une réponse attendue fermée (un nombre, un choix) ; chaque 📏 donne un tableau à remplir et l'ordre de grandeur de référence mesuré à la génération (machine indiquée).
+- Une section **Nettoyage** en fin de lab (arrêter les services, libérer l'espace), sauf si un module suivant réutilise le résultat (le dire).
+- Ce que Claude ne peut pas exécuter pendant la génération (Proxmox, multi-VM, GPU) est marqué **« à valider sur ton homelab »** ou **« à valider sur Colab »** dans `suivi/PROGRESS.md`.
+
+## 13. Indices et solutions
+
+- **Numérotation** : tous les exercices d'un module sont numérotés à la suite, quel que soit leur type (`P07.1`, `P07.2`…), et chacun a un titre de niveau 3 de la forme `### P07.4 — Titre` dans `02_exercices.md`, `04_indices.md` et `05_solutions.md` (`tools/check_repo.py` le vérifie).
+- **Trois indices** par exercice, sauf les 💼 (`04_indices.md`), du plus vague au plus précis : (1) où chercher (section du cours, documentation) ; (2) la méthode ; (3) le squelette ou les deux ou trois lignes clés, jamais la solution complète, jamais l'issue d'un 🔮.
+- **Solutions** (`05_solutions.md`) : la démarche, la réponse, les erreurs fréquentes, et une variante. Pour un 🔮 ou un 📏 : les valeurs mesurées à la génération, la machine, et l'explication.
+- Règle d'étude rappelée partout : **bloqué 15 minutes → indice 1 ; encore 5 minutes → indice 2, puis indice 3**.
+
+## 14. Projets de portfolio et fil rouge
+
+- **Fil rouge : TriVision.** Une PME trie des objets sur un tapis roulant. Il lui faut un modèle de vision qui reconnaît les objets, tourne sur un PC industriel **sans GPU** sous un budget de latence, et reste fiable dans le temps. Le dataset (images réelles, licence compatible, entraînable sur CPU en mode rapide) est choisi et vérifié à la génération de P08 (§20). Le fil rouge traverse PJ2 (entraîner), PJ3 (mettre en production), PJ4 (étude de R&D) et, en option, PJ5 (un bras simulé qui trie).
+- **Projets** (`projets/PJN_…/`) : `README.md` (cahier des charges : contexte, livrables, contraintes, jalons), `GRILLE.md` (critères observables, sur 20), `04_indices.md`, `depart/` (kit de départ). PJ1 et PJ2 ont une **solution de référence** (`solution/`) ; PJ3, PJ4 et PJ5 n'en ont pas (le projet est le tien) : seulement des exemples partiels, et une correction par Claude sur demande.
+- **Chaque projet est une pièce de portfolio** : dépôt propre, README soigné (problème, résultats chiffrés, limites, comment reproduire), démo (capture ou vidéo), et une conclusion honnête.
+
+## 15. Questions d'entretien
+
+- 3 à 5 💼 par module : la question, une réponse modèle « en 60 secondes », deux ou trois relances probables du recruteur, et les erreurs qui coûtent cher.
+- Le module P24 rassemble la banque de questions, des sessions de *ML coding* chronométrées et des études de cas de *ML system design*.
+
+## 16. Flashcards
+
+- 10 à 20 cartes par module, `flashcards.csv` au format de workbookIA : `front;back;tags`, HTML autorisé, tags `wpia::p07::<sujet>`.
+- Une carte = une idée ; la réponse tient en une ou deux phrases ; pas de carte « liste de dix éléments ».
+
+## 17. Sources, droits et sécurité
+
+- Pas de livre de référence unique : chaque module renvoie à des **ressources gratuites et officielles** (documentation, cours libres, papiers sur arXiv), vérifiées à la génération (lien qui répond, contenu qui correspond). Liste générale : `annexes/ressources.md`.
+- **Aucun passage recopié** d'une source : les fiches sont originales ; les citations sont courtes et attribuées.
+- **Datasets** : licence vérifiée et indiquée (fiche dans le module ou le projet) ; données lourdes jamais versionnées (`.gitignore`) ; téléchargement reproductible avec empreinte (hash).
+- **Modèles pré-entraînés** : téléchargés à une révision figée, licence indiquée, jamais versionnés.
+- **Sécurité** : aucun secret dans le dépôt ; pas de `pickle` d'origine inconnue (expliqué en P06) ; les labs réseau rappellent les règles du §4.1. Le dépôt étant public, **pas de runner GitHub Actions auto-hébergé relié à ce dépôt** (un fork pourrait exécuter du code sur le homelab) : le lab de P02 utilise un dépôt privé.
+
+## 18. Définition du « terminé » pour un module
+
+- [ ] Tous les fichiers du §8 existent ; la fiche suit le §9 (schéma des notions, encadrés, structure).
+- [ ] Les exercices correspondent à `docs/PLAN.md` (tout écart est noté dans `suivi/PROGRESS.md` § Écarts) ; chaque exercice a ses trois indices et son corrigé.
+- [ ] `python -m pytest modules/<module> --impl=ref -q` : tout passe ; `python tools/check_repo.py` : aucun problème (chaque test échoue sur les stubs, structure complète).
+- [ ] Les labs ont été exécutés dans l'environnement de génération quand c'est possible ; les chiffres cités viennent de ces exécutions ; le reste est listé « à valider » dans `suivi/PROGRESS.md`.
+- [ ] Vérification indépendante : un sous-agent joue l'apprenant novice (lit la fiche, résout les katas sans la référence, signale chaque mot non défini et chaque étape floue) ; ses remarques sont traitées.
+- [ ] Glossaire, ressources, `suivi/PROGRESS.md` et le tableau du README mis à jour ; commit `P07: …` ; push.
+
+## 19. Méthode de génération
+
+- **Un module par session** (deux pour les plus gros), dans l'ordre du plan, avec un ou deux modules d'avance sur l'apprenant. Les retours de l'apprenant sur le module N calibrent les suivants.
+- Chaque session lit cette bible, `docs/PLAN.md` (section du module), `suivi/PROGRESS.md`, et les modules précédents dont elle réutilise le code.
+- Les versions des nouveaux paquets et les faits datés (versions d'outils, état de l'art) sont vérifiés par recherche web à la génération.
+- Les demandes types à faire à Claude (générer, corriger, tuteur, retour d'étude) sont dans `docs/METHODE.md`.
+
+## 20. Décisions et dérogations
+
+| # | Date | Décision |
+|---|---|---|
+| D1 | 2026-11-27 | La robotique devient une **option compacte** (P21 à P23, PJ5), centrée sur la part IA du métier (géométrie 3D, perception, apprentissage robotique en simulation). Raison : la filière complète (estimation d'état, SLAM, commande, ROS 2, C++ embarqué) demandait environ 110 h de notions sans lien avec les deux autres workbooks, et le métier exige aussi mécanique et électronique, hors périmètre. ROS 2 est présenté, pas pratiqué. |
+| D2 | 2026-11-27 | Filière principale : **ML Engineer** ; filière secondaire : **AI Research Engineer**. |
+| D3 | 2026-11-27 | Le serveur Proxmox (sans GPU) est le **homelab** du workbook ; le GPU passe par Colab et Kaggle (🚀). |
+| D4 | 2026-11-27 | Outillage **léger** par rapport à workbookIA : pas de vérification par empreintes ni de librairie construite au fil des chapitres ; des katas indépendants testés par pytest (`--impl`), des labs avec résultats attendus, des flashcards au format de workbookIA. |
+| D5 | 2026-11-27 | Modules numérotés `P00` à `P24` et projets `PJ1` à `PJ5`, pour ne pas confondre avec les chapitres de workbookIA (`ch. 7`, `B7`) et de workbookMaths (`M07`). |
+| D6 | 2026-11-27 | Python 3.13 et versions de workbookIA pour les paquets partagés (environnement commun aux trois dépôts). |

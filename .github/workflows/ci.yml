@@ -1,0 +1,23 @@
+# Continuous integration of the workbook itself (not of the learner's work):
+# the reference passes every test, every test fails on the stubs, the structure is complete.
+name: check-workbook
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install the pinned dependencies
+        run: pip install -r requirements.txt
+      - name: Check the repository (tools/check_repo.py)
+        run: python tools/check_repo.py
