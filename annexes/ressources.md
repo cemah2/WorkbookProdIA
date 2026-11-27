@@ -23,6 +23,11 @@
 | [Documentation de uv](https://docs.astral.sh/uv/) | environnements et dépendances Python |
 | [Documentation de pytest](https://docs.pytest.org/) | écrire et organiser des tests |
 | [Pro Git](https://git-scm.com/book/fr/v2) (en français) | git en profondeur |
+| [Documentation de ruff](https://docs.astral.sh/ruff/) | linter et formateur : chaque règle, avec un exemple |
+| [Documentation de mypy](https://mypy.readthedocs.io/) | annotations et vérification des types |
+| [pre-commit](https://pre-commit.com/) | contrôles automatiques avant chaque commit |
+| [Documentation de GitHub Actions](https://docs.github.com/fr/actions) | intégration continue |
+| [The Twelve-Factor App](https://12factor.net/fr/) (en français) | configuration par l'environnement et autres règles des applications modernes |
 | [Documentation de Docker](https://docs.docker.com/) | images, conteneurs, Compose |
 
 ## Données, expériences, production (phases 2 et 4)

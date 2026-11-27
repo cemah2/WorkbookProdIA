@@ -1,0 +1,13 @@
+# P02 lab, step C: append these sections to the pyproject.toml of your textstats project.
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=textstats --cov-report=term-missing"
+
+[tool.mypy]
+strict = true

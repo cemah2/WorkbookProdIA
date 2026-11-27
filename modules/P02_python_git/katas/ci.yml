@@ -1,0 +1,35 @@
+# P02.12 · The continuous integration of the textstats project (GitHub Actions).
+# This workflow has bugs: find and fix them.
+#
+# Contract:
+#   - runs on every push to the branch main AND on every pull request;
+#   - one job, on ubuntu-latest, tested with Python "3.13" and "3.14" (a matrix):
+#     3.13 is the minimum version of the project (requires-python), 3.14 a newer one;
+#   - steps, in this order:
+#       1. get the code (actions/checkout);
+#       2. install uv with the Python version of the matrix (astral-sh/setup-uv);
+#       3. install the project and its LOCKED dependencies: `uv sync --locked`
+#          (it fails if uv.lock does not match pyproject.toml);
+#       4. lint: `uv run ruff check .`;
+#       5. check the formatting: `uv run ruff format --check .`;
+#       6. run the tests: `uv run pytest`.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [3.13, 3.10]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv run pytest
+      - run: uv run ruff check .

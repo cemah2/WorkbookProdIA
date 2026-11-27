@@ -24,6 +24,7 @@ scikit-learn==1.6.1
 
 # --- Specific to this workbook ----------------------------------------
 threadpoolctl==3.8.0  # P01 lab (bench_matmul.py); already a dependency of scikit-learn
+pyyaml==6.0.4         # P02 tests (ci.yml kata); already a dependency of jupyterlab
 
 # --- Tests and notebooks (same versions as workbookIA) ----------------
 pytest==8.4.2

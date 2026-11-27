@@ -1,0 +1,29 @@
+# P02.12 · The continuous integration of the textstats project (reference, bugs fixed).
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # Quotes: without them, YAML reads 3.10 as the number 3.1.
+        python-version: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the locked dependencies
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Check the formatting
+        run: uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest
