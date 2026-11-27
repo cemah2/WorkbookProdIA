@@ -46,7 +46,7 @@ La règle : **quand tu atteins la ligne de gauche dans workbookIA, fais les modu
 
 | Dans workbookIA | Dans WorkbookProdIA | Remarque |
 |---|---|---|
-| Pendant **0A**, après §100.1.3 (le terminal) | **P01** | P01 installe le homelab et le dépôt du workbook ; aucun Python requis |
+| Pendant **0A**, après §100.1.3 (le terminal) | **P01** | P01 installe le homelab et le dépôt du workbook ; aucun Python requis, sauf ses katas, qui se font après 0A avec P00 |
 | Après **0A** | **P00**, puis **P02** | P00 et P02 supposent Python, pytest et les bases de git de 0A |
 | Pendant la **partie I** (après ch. 1) | **P03** | aucun ML requis |
 | Après **CP1** | **P04** | |
@@ -97,7 +97,7 @@ Légende : 🖥️ homelab · 🚀 GPU sur Kaggle (gratuit) · 🚀⁺ extension
 ### Phase 1 · L'atelier de l'ingénieur
 
 #### P01 · Ton homelab : Proxmox, Linux et accès distant — 10 h 🖥️
-- **Quand** : pendant 0A, après §100.1.3. **Métiers** : tous.
+- **Quand** : pendant 0A, après §100.1.3 ; ses katas (Python) après 0A, avec P00. **Métiers** : tous.
 - **Pourquoi** : un ingénieur ML travaille surtout sur des serveurs Linux distants ; ton serveur Proxmox devient ton environnement de travail pour tout le workbook.
 - **Notions** :
   1. Virtualisation : hyperviseur, machine virtuelle (VM), conteneur LXC, différence avec un conteneur Docker ; Proxmox (nœud, stockages, pont réseau, snapshots, sauvegardes).

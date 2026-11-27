@@ -120,11 +120,17 @@ def public_api(path: Path) -> dict[str, list[str]]:
 
 def check_katas(module: Path) -> list[str]:
     problems: list[str] = []
-    stubs = sorted((module / "katas").glob("*.py")) if (module / "katas").is_dir() else []
+    katas = module / "katas"
+    stubs = sorted(p for p in katas.iterdir() if p.is_file()) if katas.is_dir() else []
     for stub in stubs:
         ref = module / "solutions" / "katas" / stub.name
         if not ref.is_file():
             problems.append(f"katas/{stub.name} : pas de référence dans solutions/katas/")
+            continue
+        stem = stub.name.split(".", 1)[0]
+        if not list((module / "tests").glob(f"test_{stem}*.py")):
+            problems.append(f"katas/{stub.name} : aucun fichier tests/test_{stem}*.py")
+        if stub.suffix != ".py":
             continue
         stub_api, ref_api = public_api(stub), public_api(ref)
         for name, params in stub_api.items():
@@ -135,9 +141,6 @@ def check_katas(module: Path) -> list[str]:
                     f"katas/{stub.name} : paramètres de {name} différents "
                     f"(stub {params}, référence {ref_api[name]})"
                 )
-        tests = list((module / "tests").glob(f"test_{stub.stem}*.py"))
-        if not tests:
-            problems.append(f"katas/{stub.name} : aucun fichier tests/test_{stub.stem}*.py")
     return problems
 
 

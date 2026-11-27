@@ -37,6 +37,7 @@ def make_fake_repo(root: Path) -> Path:
     module = root / "modules" / "P42_demo"
     (module / "katas").mkdir(parents=True)
     (module / "katas" / "demo.py").write_text("def f():\n    raise NotImplementedError('P42.1')\n")
+    (module / "katas" / "backup.sh").write_text("#!/usr/bin/env bash\necho buggy\n")
     (module / "06_mes_reponses.md").write_text("# P42 · Mes réponses\n")
     (module / "lab" / "depart" / "sub").mkdir(parents=True)
     (module / "lab" / "depart" / "sub" / "config.yaml").write_text("seed: 0\n")
@@ -54,6 +55,7 @@ def test_start_copies_everything_once(tmp_path):
         "mon_travail/suivi/journal.md",
         "mon_travail/suivi/tableau_de_bord.md",
         "mon_travail/P42_demo/katas/demo.py",
+        "mon_travail/P42_demo/katas/backup.sh",
         "mon_travail/P42_demo/06_mes_reponses.md",
         "mon_travail/P42_demo/lab/sub/config.yaml",
     }
@@ -140,10 +142,12 @@ def test_learner_mode_reports_todo_and_missing(tmp_path):
     (module / "tests" / "test_demo.py").write_text(
         "def test_f(kata):\n    assert kata('demo').f() == 42\n"
         "def test_g(kata):\n    assert kata('other').g() == 1\n"
+        "def test_script(kata_file):\n    assert kata_file('run.sh').read_text() == 'echo ok\\n'\n"
     )
     work = tmp_path / "mon_travail" / "P42_demo" / "katas"
     work.mkdir(parents=True)
     (work / "demo.py").write_text("def f():\n    raise NotImplementedError('P42.1')\n")
+    (work / "run.sh").write_text("echo ok\n")
     proc = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "modules"],
         cwd=tmp_path,
@@ -154,3 +158,4 @@ def test_learner_mode_reports_todo_and_missing(tmp_path):
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "⏳ à faire : P42.1 (1 test)" in proc.stdout
     assert "📂 1 sans copie" in proc.stdout
+    assert "✅ 1 réussi(s)" in proc.stdout

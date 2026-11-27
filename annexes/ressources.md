@@ -18,6 +18,8 @@
 | [The Missing Semester of Your CS Education](https://missing.csail.mit.edu/) (MIT) | terminal, shell, git, outils du développeur |
 | [Documentation de Proxmox VE](https://pve.proxmox.com/wiki/Main_Page) | VM, conteneurs LXC, stockage, réseau, sauvegardes |
 | [Documentation d'Ubuntu Server](https://documentation.ubuntu.com/server/) | administration de la VM `dev` |
+| [Documentation de cloud-init](https://cloudinit.readthedocs.io/) | configuration des VM au premier démarrage |
+| [VS Code Remote - SSH](https://code.visualstudio.com/docs/remote/ssh) | travailler sur la VM depuis l'éditeur de ton ordinateur |
 | [Documentation de uv](https://docs.astral.sh/uv/) | environnements et dépendances Python |
 | [Documentation de pytest](https://docs.pytest.org/) | écrire et organiser des tests |
 | [Pro Git](https://git-scm.com/book/fr/v2) (en français) | git en profondeur |

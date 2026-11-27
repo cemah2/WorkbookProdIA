@@ -22,6 +22,9 @@ matplotlib==3.10.0
 scipy==1.16.3
 scikit-learn==1.6.1
 
+# --- Specific to this workbook ----------------------------------------
+threadpoolctl==3.8.0  # P01 lab (bench_matmul.py); already a dependency of scikit-learn
+
 # --- Tests and notebooks (same versions as workbookIA) ----------------
 pytest==8.4.2
 jupyterlab==4.5.4

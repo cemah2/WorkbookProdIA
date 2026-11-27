@@ -1,0 +1,19 @@
+front;back;tags
+Quelle est la différence essentielle entre une VM et un conteneur ?;"Une VM a son propre noyau (un système complet) ; un conteneur partage le noyau de la machine hôte.";wpia::p01::virtualisation
+Qu'est-ce qu'une image cloud, et qui la configure au premier démarrage ?;"Un disque où le système est déjà installé, sans réglage personnel ; <b>cloud-init</b> applique au premier démarrage l'utilisateur, la clé SSH et l'adresse IP fournis par l'hyperviseur.";wpia::p01::cloud_init
+Modèle et clone, dans Proxmox ?;"Un modèle est une VM figée qui sert de point de départ ; on la clone pour créer chaque nouvelle VM (clone complet : copie indépendante du disque).";wpia::p01::modele
+Pourquoi choisir le type de CPU <code>host</code> pour une VM de calcul ?;"Le type par défaut (<code>x86-64-v2-AES</code>) masque l'AVX2 et l'AVX-512 ; avec <code>host</code>, la VM voit toutes les instructions du processeur : environ 4 fois plus rapide sur un produit de matrices.";wpia::p01::type_cpu
+Que désigne <code>127.0.0.1</code> (localhost) ?;La machine elle-même : un service qui écoute sur cette adresse n'est joignable que depuis cette machine.;wpia::p01::reseau
+Adresse IP et port ?;L'adresse IP désigne une machine, le port un service sur cette machine (SSH : 22, Proxmox : 8006, Jupyter : 8888).;wpia::p01::reseau
+<code>Connection refused</code> ou <code>Connection timed out</code> ?;Refused : la machine répond mais rien n'écoute sur ce port. Timed out : personne ne répond (machine éteinte, mauvaise adresse, pare-feu).;wpia::p01::reseau
+Clé publique ou clé privée : laquelle va sur le serveur ?;La clé publique (dans <code>~/.ssh/authorized_keys</code>). La clé privée ne quitte jamais ton ordinateur.;wpia::p01::ssh
+À quoi sert <code>~/.ssh/known_hosts</code> ?;Il garde l'empreinte de chaque serveur déjà rencontré, pour détecter qu'un serveur a changé (réinstallation, ou attaque).;wpia::p01::ssh
+Que fait <code>LocalForward 8888 localhost:8888</code> ?;Ce qui arrive sur le port 8888 de ton ordinateur est transporté par SSH et remis au port 8888 de la machine distante : un tunnel chiffré.;wpia::p01::tunnel
+Que signifie <code>-rwxr-x---</code> ?;"Un fichier ; le propriétaire lit, écrit et exécute ; le groupe lit et exécute ; les autres n'ont aucun droit (chmod 750).";wpia::p01::droits
+<code>kill</code> ou <code>kill -9</code> ?;"D'abord <code>kill</code> (SIGTERM : arrêt propre, le programme peut sauvegarder) ; <code>kill -9</code> (SIGKILL : arrêt immédiat) seulement en dernier recours.";wpia::p01::processus
+Pourquoi lancer un long entraînement dans <code>tmux</code> ?;"La session tmux vit sur le serveur : le programme continue si la connexion SSH coupe ; <code>tmux attach</code> te la rend.";wpia::p01::tmux
+Dans <code>free -h</code>, quelle colonne regarder ?;<code>available</code> : la mémoire réellement disponible, cache libérable compris.;wpia::p01::ressources
+Les trois règles d'un script bash robuste ?;"Des guillemets autour des variables (<code>""$VAR""</code>), <code>set -euo pipefail</code>, et en cas d'erreur un message sur stderr et un code de sortie non nul.";wpia::p01::bash
+Snapshot ou sauvegarde : lequel survit à une panne du disque ?;La sauvegarde, si elle est sur un autre disque. Le snapshot vit sur le même stockage que la VM.;wpia::p01::sauvegarde
+La règle 3-2-1 ?;3 copies des données, sur 2 supports différents, dont 1 hors du lieu.;wpia::p01::sauvegarde
+Comment accéder à son homelab depuis l'extérieur ?;Par un VPN (WireGuard, Tailscale), jamais en ouvrant des ports de la box vers le serveur.;wpia::p01::securite

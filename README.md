@@ -23,7 +23,7 @@ Le détail, compétence par compétence : [`annexes/metiers.md`](annexes/metiers
 | Phase | Modules et projets | Durée |
 |---|---|---|
 | **0 · Prise en main** | [P00 Mode d'emploi du workbook](modules/P00_mode_emploi/01_cours.md) ✅ | 1 h |
-| **1 · L'atelier de l'ingénieur** | P01 Ton homelab : Proxmox, Linux et accès distant · P02 Python et git de pro · P03 Docker et conteneurs | 28 h |
+| **1 · L'atelier de l'ingénieur** | [P01 Ton homelab : Proxmox, Linux et accès distant](modules/P01_homelab/01_cours.md) ✅ · P02 Python et git de pro · P03 Docker et conteneurs | 28 h |
 | **2 · Données et premier modèle en production** | P04 Les données en pratique · P05 Des expériences reproductibles · P06 Servir un modèle · **PJ1** Un modèle tabulaire en production sur ton homelab | 38 h |
 | **3 · PyTorch d'ingénieur** | P07 PyTorch sous le capot · P08 La boucle d'entraînement professionnelle et le débogage · P09 Entraîner vite · P10 Entraîner à plusieurs · **PJ2** TriVision 1 : entraîner le modèle | 53 h |
 | **4 · Industrialiser** | P11 Optimiser l'inférence · P12 Servir et surveiller en production · P13 Keras 3, TensorFlow et JAX · P14 (option) Le C++ utile · **PJ3** TriVision 2 : en production | 46 h (+ 6 h) |
@@ -70,7 +70,7 @@ Une PME trie des objets sur un tapis roulant. Il lui faut un modèle de vision q
 
 1. Installe le dépôt : [`00_setup/README.md`](00_setup/README.md) (cinq commandes).
 2. Lis [P00 · Mode d'emploi](modules/P00_mode_emploi/01_cours.md) : la routine d'un module en une heure.
-3. Fais P01 dès que tu en es au §100.1.3 de workbookIA (s'il n'est pas encore publié, demande sa génération : demande G1 de [`docs/METHODE.md`](docs/METHODE.md)).
+3. Fais [P01](modules/P01_homelab/01_cours.md) dès que tu en es au §100.1.3 de workbookIA : il installe ton homelab et le dépôt sur la VM `dev`.
 
 ```bash
 python tools/start_module.py P00            # copie tes fichiers de travail dans mon_travail/

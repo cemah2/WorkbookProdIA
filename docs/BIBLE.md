@@ -209,7 +209,7 @@ Répartition indicative par module : 5 à 8 🧠, 6 à 10 🔨 et 🐛, 1 à 3 �
   - `--impl=ref` : la référence, qui doit **tout réussir** ;
   - `--impl=stubs` : les stubs, sur lesquels **chaque test doit échouer** (un test qui passe sur un stub ne teste rien).
 - **Un oracle** quand il existe : NumPy, SciPy, scikit-learn, PyTorch, ou un résultat calculé à la main dans le test. Sinon, des propriétés (formes, invariants, cas limites).
-- **Des messages pour un novice** : la première ligne d'un échec dit ce qui était attendu et ce qui a été obtenu (« attendu : 0.75, obtenu : 0.6 ; as-tu compté les vrais négatifs ? »). Le test ne révèle jamais la solution.
+- **Des messages pour un novice** : la première ligne d'un échec dit ce qui était attendu et ce qui a été obtenu (pour une exception attendue, la fixture `expect_error` plutôt que `pytest.raises`, dont le message `DID NOT RAISE` est en anglais et sans « obtenu ») (« attendu : 0.75, obtenu : 0.6 ; as-tu compté les vrais négatifs ? »). Le test ne révèle jamais la solution.
 - Tests qui exigent un outil absent (Docker, GPU, réseau) : marqués (`docker`, `gpu`, `network`) et sautés avec un message si l'outil manque.
 
 ## 12. Labs
@@ -278,3 +278,4 @@ Répartition indicative par module : 5 à 8 🧠, 6 à 10 🔨 et 🐛, 1 à 3 �
 | D5 | 2026-11-27 | Modules numérotés `P00` à `P24` et projets `PJ1` à `PJ5`, pour ne pas confondre avec les chapitres de workbookIA (`ch. 7`, `B7`) et de workbookMaths (`M07`). |
 | D6 | 2026-11-27 | Python 3.13 et versions de workbookIA pour les paquets partagés (environnement commun aux trois dépôts). |
 | D7 | 2026-11-27 | **GPU : Kaggle par défaut** (deux T4, gratuit) ; toute partie 🚀 obligatoire tourne sur Kaggle ; ce qui exige une architecture plus récente (bf16 natif, FlashAttention 2, fp8) est une extension facultative 🚀⁺ sur Colab Pro (L4) ou RunPod. Raison : quelques dizaines d'heures de GPU sur tout le workbook, gratuites ou à quelques euros, contre 550 à 600 € pour une carte (prix de fin 2026). Achat d'une carte possible plus tard (passthrough Proxmox) : D7 sera alors revue. |
+| D8 | 2026-11-27 | `threadpoolctl==3.8.0` figé (lab de P01), déjà installé comme dépendance de scikit-learn 1.6.1. |

@@ -14,4 +14,4 @@ extend-exclude = ["mon_travail"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "PL"]
-ignore = ["PLR2004", "PLR0913"]
+ignore = ["PLR2004", "PLR0913", "PLR0917"]

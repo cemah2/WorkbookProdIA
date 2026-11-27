@@ -42,10 +42,9 @@ def test_min_max_scale_constant_values_give_zeros(kata):
     )
 
 
-def test_min_max_scale_empty_list_raises_value_error(kata):
+def test_min_max_scale_empty_list_raises_value_error(kata, expect_error):
     m = kata("premiers_pas")
-    with pytest.raises(ValueError):
-        m.min_max_scale([])
+    expect_error(ValueError, lambda: m.min_max_scale([]), "min_max_scale([])")
 
 
 def test_min_max_scale_does_not_modify_its_input(kata):
@@ -90,16 +89,14 @@ def test_accuracy_perfect_and_all_wrong(kata):
     assert m.accuracy([1, 2, 3], [0, 0, 0]) == pytest.approx(0.0), "tout faux : attendu 0.0"
 
 
-def test_accuracy_different_lengths_raise_value_error(kata):
+def test_accuracy_different_lengths_raise_value_error(kata, expect_error):
     m = kata("premiers_pas")
-    with pytest.raises(ValueError):
-        m.accuracy([1, 2, 3], [1, 2])
+    expect_error(ValueError, lambda: m.accuracy([1, 2, 3], [1, 2]), "longueurs 3 et 2")
 
 
-def test_accuracy_empty_lists_raise_value_error(kata):
+def test_accuracy_empty_lists_raise_value_error(kata, expect_error):
     m = kata("premiers_pas")
-    with pytest.raises(ValueError):
-        m.accuracy([], [])
+    expect_error(ValueError, lambda: m.accuracy([], []), "accuracy([], [])")
 
 
 # ---------------------------------------------------------------------------

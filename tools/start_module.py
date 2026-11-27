@@ -8,7 +8,7 @@ Usage (from the root of the repository):
 
 What is copied for module P07 (only what exists):
 
-    modules/P07_*/katas/*.py           -> mon_travail/P07_*/katas/
+    modules/P07_*/katas/*              -> mon_travail/P07_*/katas/
     modules/P07_*/06_mes_reponses.md   -> mon_travail/P07_*/06_mes_reponses.md
     modules/P07_*/lab/depart/**        -> mon_travail/P07_*/lab/
 
@@ -69,7 +69,7 @@ def files_to_copy(module: Path, work: Path) -> list[tuple[Path, Path]]:
     pairs: list[tuple[Path, Path]] = []
     katas = module / "katas"
     if katas.is_dir():
-        for src in sorted(katas.glob("*.py")):
+        for src in sorted(p for p in katas.iterdir() if p.is_file()):
             pairs.append((src, target / "katas" / src.name))
     answers = module / "06_mes_reponses.md"
     if answers.is_file():

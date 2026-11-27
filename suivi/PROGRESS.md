@@ -4,9 +4,10 @@
 
 ## Ce que l'apprenant peut faire maintenant
 
-- relire `docs/PLAN.md` (le contrat) et `docs/BIBLE.md` (les règles), et demander des changements **avant** la génération des modules ;
-- installer le dépôt (`00_setup/README.md`) et lire P00 ;
-- lancer la génération de **P01** (demande G1 de `docs/METHODE.md`).
+- relire `docs/PLAN.md` (le contrat) et `docs/BIBLE.md` (les règles), et demander des changements avant la génération des modules suivants ;
+- faire **P01** (pendant le chapitre 0A de workbookIA) : le lab monte le homelab et installe le dépôt sur la VM `dev` ;
+- après 0A : P00, puis les katas de P01 (P01.12 à P01.15) ;
+- lancer la génération de **P02** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -14,8 +15,9 @@
 |---|---|---|---|
 | Spécification, plan, outillage | ✅ | 1 | BIBLE, PLAN, METHODE, conftest (`--impl`), `start_module.py`, `check_repo.py`, `check_env.py`, CI |
 | P00 · Mode d'emploi du workbook | ✅ | 1 | 8 exercices (3 🧠, 2 🔨, 1 🐛, 1 🧪, 1 💼), 14 tests, 13 flashcards |
-| P01 · Ton homelab | 📅 prochain | — | |
-| P02 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| P01 · Ton homelab : Proxmox, Linux et accès distant | ✅ | 3 | 18 exercices (6 🧠, 4 🧪, 1 📏 🔮, 3 🔨, 1 🐛, 3 💼), 33 tests (3 oracles : glibc, `shutil`, `ssh -G`), 18 flashcards, lab en 10 étapes (A à J) |
+| P02 · Python et git de pro | 📅 prochain | — | |
+| P03 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -24,16 +26,29 @@
 | Module | Quoi | État |
 |---|---|---|
 | P00 | le lab P00.7 de bout en bout sur la VM `dev` (bilans attendus mesurés dans l'environnement de génération, Python 3.13) | à faire |
+| P01 | tout le lab (étapes A à J) : commandes `qm` et interface de Proxmox VE 9.x, image Ubuntu 26.04, cloud-init, `sshd -T`, `ufw`, fail2ban, `unattended-upgrades`, sauvegarde `vzdump`, service JupyterLab ; rien de cela n'a pu être exécuté dans l'environnement de génération (pas de Proxmox) | à faire |
+| P01 | P01.9 : `kernel` OpenBLAS et GFLOP/s sur la VM en `host` et en `x86-64-v2-AES` (référence de génération : 79,4 contre 18,4 GFLOP/s en un thread, variantes forcées par `OPENBLAS_CORETYPE`) | à faire |
+| P01 | katas P01.12 à P01.15 sur la VM `dev` (test oracle glibc : niveau 4 attendu en `host`) | à faire |
+| P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
 
-*(aucun)*
+- **P01** : les katas (P01.12 à P01.15) se font après le chapitre 0A et P00, et non pendant 0A comme le reste du module : ils demandent du Python et l'outil de tests de P00. Le plan (§3 et fiche de P01) le précise désormais.
+- **Outillage** : la fixture `kata_file` (conftest) et `start_module.py` gèrent les katas qui ne sont pas du Python (script bash de P01.15, Dockerfile en P03).
 
 ## Correctifs publiés
 
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 3 (2026-11-27) : module P01
+
+- Faits vérifiés par recherche : Proxmox VE 9.2 (mai 2026) ; type de CPU par défaut `x86-64-v2-AES` (niveau 2, sans AVX) ; image `ubuntu-26.04-server-cloudimg-amd64.img` dans `cloud-images.ubuntu.com/releases/resolute/release/` (avec une variante `amd64v3`) ; AVX-512 sur le E-2378G (fiche Intel).
+- Mesure réelle (machine de génération, un thread, matrices 2000 × 2000) : `SkylakeX` 79,4 GFLOP/s, `Haswell` 55,2, `Nehalem` 18,4.
+- Outillage : fixture `kata_file`, copie de tous les fichiers de `katas/`, contrôle des katas non Python dans `check_repo.py`, tests associés.
+- Module P01 complet ; référence verte (33 tests), chaque test échoue sur les stubs.
+- Relecture par un agent jouant l'apprenant novice (lecture seule, katas résolus dans une copie) : 53 remarques, toutes traitées. Les bloquantes : l'avertissement de départ désignait la mauvaise étape ; les numéros de VM 9000 et 101 étaient imposés sans vérifier qu'ils sont libres ; la création de `~/.ssh/config` pouvait produire `config.txt` sous Windows. Les principales autres : `sudo` sans mot de passe avec cloud-init (texte corrigé, étape facultative H7), prédiction 🔮 éventée par la fiche (chiffres retirés de la fiche), tunnel dans un alias à part (`dev-jupyter`), snapshots et type de stockage, Rollback qui laisse la VM arrêtée, codes de récupération de la double authentification, sous-section « Le shell en quelques gestes » (pipe, `grep`, `&&`, `nano`, `rm`, variables d'environnement, PATH), constructions bash du kata P01.15, unités Go et Gio, messages des tests (fixture `expect_error`, message de `test_backup`), test `df` sauté hors Linux.
 
 ### Session 2 (2026-11-27) : plateforme GPU
 

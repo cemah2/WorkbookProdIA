@@ -1,0 +1,15 @@
+# P01 lab: JupyterLab as a systemd USER service on the VM `dev`.
+# Install it with the commands of 03_lab.md, step J.
+# It listens on 127.0.0.1 only: you reach it from your computer through an SSH tunnel.
+
+[Unit]
+Description=JupyterLab (WorkbookProdIA)
+
+[Service]
+# %h is replaced by your home folder (/home/ml)
+WorkingDirectory=%h/WorkbookProdIA
+ExecStart=%h/WorkbookProdIA/.venv/bin/jupyter lab --no-browser --ip=127.0.0.1 --port=8888
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -71,13 +71,18 @@ def module_code(module_dir: Path) -> str:
 
 
 def kata_path(module_dir: Path, name: str, impl: str, root: Path = ROOT) -> Path:
-    """Where the kata file ``<name>.py`` lives for a given implementation."""
+    """Where the kata file lives for a given implementation.
+
+    ``name`` without extension means a Python kata (``<name>.py``); a name with an
+    extension (``backup.sh``, ``Dockerfile.api``) is used as is.
+    """
+    filename = name if "." in name else f"{name}.py"
     if impl == "learner":
-        return root / "mon_travail" / module_dir.name / "katas" / f"{name}.py"
+        return root / "mon_travail" / module_dir.name / "katas" / filename
     if impl == "ref":
-        return module_dir / "solutions" / "katas" / f"{name}.py"
+        return module_dir / "solutions" / "katas" / filename
     if impl == "stubs":
-        return module_dir / "katas" / f"{name}.py"
+        return module_dir / "katas" / filename
     raise ValueError(f"unknown impl {impl!r}; expected one of {IMPLS}")
 
 
@@ -103,26 +108,65 @@ def load_file(path: Path, unique_name: str):
     return module
 
 
-@pytest.fixture
-def kata(request: pytest.FixtureRequest):
-    """Return a loader: ``kata("theme")`` imports the kata file of the current module."""
+def _existing_kata(request: pytest.FixtureRequest, name: str) -> tuple[Path, Path, str]:
+    """(module_dir, path, impl) of a kata file; skip (learner) or fail if it is missing."""
     impl = request.config.getoption("--impl")
     module_dir = module_dir_of(Path(request.node.path))
+    path = kata_path(module_dir, name, impl)
+    if not path.exists():
+        if impl == "learner":
+            rel = path.relative_to(ROOT)
+            pytest.skip(
+                f"{MISSING_MARK} {rel} absent : lance `python tools/start_module.py "
+                f"{module_code(module_dir)}`"
+            )
+        raise FileNotFoundError(f"kata file not found: {path}")
+    return module_dir, path, impl
+
+
+@pytest.fixture
+def kata(request: pytest.FixtureRequest):
+    """Return a loader: ``kata("theme")`` imports the Python kata file of the current module."""
 
     def load(name: str):
-        path = kata_path(module_dir, name, impl)
-        if not path.exists():
-            if impl == "learner":
-                rel = path.relative_to(ROOT)
-                pytest.skip(
-                    f"{MISSING_MARK} {rel} absent : lance `python tools/start_module.py "
-                    f"{module_code(module_dir)}`"
-                )
-            raise FileNotFoundError(f"kata file not found: {path}")
+        module_dir, path, impl = _existing_kata(request, name)
         unique = f"wpia_{module_dir.name}_{name}_{impl}"
         return load_file(path, unique)
 
     return load
+
+
+@pytest.fixture
+def expect_error():
+    """Return a checker: ``expect_error(ValueError, lambda: f(x), "f with x")``.
+
+    Unlike ``pytest.raises``, its failure message follows the workbook rule
+    (first line: what was expected, what was obtained), in French.
+    """
+
+    def check(exc_type: type[BaseException], call, description: str) -> None:
+        try:
+            result = call()
+        except exc_type:
+            return
+        pytest.fail(
+            f"{description} : attendu une exception {exc_type.__name__}, obtenu le résultat "
+            f"{result!r}",
+            pytrace=False,
+        )
+
+    return check
+
+
+@pytest.fixture
+def kata_file(request: pytest.FixtureRequest):
+    """Return a locator: ``kata_file("backup.sh")`` gives the path of a non-Python kata file."""
+
+    def locate(name: str) -> Path:
+        _, path, _ = _existing_kata(request, name)
+        return path
+
+    return locate
 
 
 # ---------------------------------------------------------------------------
@@ -209,7 +253,7 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config: pytest.Config)
         message = (getattr(crash, "message", "") or str(rep.longrepr)).strip().splitlines()
         first = message[0] if message else "?"
         name = rep.nodeid.split("::", 1)[-1]
-        terminalreporter.write_line(f"❌ {name} → {first[:300]}")
+        terminalreporter.write_line(f"❌ {name} → {first[:400]}")
     exercises: dict[str, int] = {}
     for rep in skipped:
         text = str(rep.longrepr)
@@ -234,5 +278,6 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config: pytest.Config)
     terminalreporter.write_line(" · ".join(parts))
     if impl == "learner" and failed:
         terminalreporter.write_line(
-            "Lis la première ligne de chaque échec ci-dessus : elle dit ce qui était attendu."
+            "Lis la ligne → de chaque échec : pour une AssertionError, elle dit ce qui était "
+            "attendu et ce que ton code a renvoyé ; sinon, c'est l'erreur levée par ton code."
         )
