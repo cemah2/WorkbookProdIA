@@ -15,7 +15,7 @@ uv pip install -r requirements.txt
 # à partir de P07 : uv pip install torch==<version de requirements.txt> --index-url https://download.pytorch.org/whl/cpu
 ```
 - Si un téléchargement est bloqué (proxy), le dire dans le rapport ; ne jamais désactiver la vérification TLS.
-- L'environnement de génération n'a ni Proxmox, ni plusieurs VM, ni GPU, et parfois pas Docker : exécuter tout ce qui peut l'être, et lister le reste « à valider sur ton homelab / sur Colab » dans `suivi/PROGRESS.md`. Les sorties citées dans une fiche ou un lab sont des sorties **réelles** (indiquer la machine quand c'est une mesure).
+- L'environnement de génération n'a ni Proxmox, ni plusieurs VM, ni GPU, et parfois pas Docker : exécuter tout ce qui peut l'être, et lister le reste « à valider sur ton homelab / sur Kaggle » dans `suivi/PROGRESS.md`. Les sorties citées dans une fiche ou un lab sont des sorties **réelles** (indiquer la machine quand c'est une mesure).
 
 ## Commandes de vérification
 
@@ -35,6 +35,7 @@ python 00_setup/check_env.py
 - Fiche : structure du §9.3 ; chaque notion suit le schéma du §9.1 ; sections `§1`, `§2`… ; encadrés au format `> 💡 **Titre** — texte.` ; schémas Mermaid pour les architectures.
 - Exercices : titres `### PNN.k — Titre <type> <difficulté> ⏱️ <durée>` numérotés à la suite, mêmes numéros dans `04_indices.md` (sauf 💼) et `05_solutions.md`.
 - Katas : stub = signature typée + docstring complète (anglais) + `raise NotImplementedError("PNN.k")` ; référence de qualité professionnelle ; tests par la fixture `kata("theme")`, avec un oracle quand il existe ; la première ligne d'un message d'échec dit « attendu …, obtenu … » et ne révèle pas la solution ; chaque test doit échouer sur les stubs. Tests qui exigent Docker, un GPU ou le réseau : marqueurs `docker`, `gpu`, `network`.
+- Labs 🚀 : conçus pour les deux T4 gratuites de Kaggle (BIBLE §4.2) ; ce qui exige bf16 natif, FlashAttention 2 ou fp8 devient une extension facultative 🚀⁺ (Colab Pro ou RunPod) avec résultats de référence.
 - Nouveaux paquets : version vérifiée, ajoutée à `requirements.txt` avec le module en commentaire, et notée au §20 de la BIBLE.
 - **Vérification indépendante** (BIBLE §18) : un sous-agent joue l'apprenant novice (lit la fiche, résout les katas sans la référence, liste chaque mot non défini et chaque étape floue) ; traiter ses remarques.
 - Mettre à jour : `annexes/glossaire.md`, `annexes/ressources.md` si besoin, `suivi/PROGRESS.md` (état, à valider, historique), le tableau des modules du `README.md`.

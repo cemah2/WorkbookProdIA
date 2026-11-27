@@ -12,7 +12,7 @@
 | Objectif | **Reconversion** vers les métiers d'ingénieur en IA (§2) | Compétences employables : portfolio GitHub, projets livrés, questions d'entretien, réflexes d'ingénieur |
 | Niveau de départ | **Novice** en informatique de production, en ML et en deep learning | Chaque notion est **expliquée** (§9). Aucun terme, outil, sigle ou commande n'est utilisé sans avoir été présenté |
 | Rythme | **En parallèle** de [workbookIA](https://github.com/cemah2/workbookIA) (la théorie du deep learning) et de [workbookMaths](https://github.com/cemah2/workbookMaths) (les maths) | Chaque module se fait à un moment précis de la progression de workbookIA (`docs/PLAN.md` §3) et ne suppose que les chapitres déjà faits (§3) |
-| Matériel | **Serveur Proxmox** : Xeon E-2378G (8 cœurs / 16 threads, AVX-512), 128 Go de RAM, NVMe 2 To, SSD 2 To, HDD 2 To, **sans GPU** ; Google Colab et Kaggle pour le GPU ; un ordinateur personnel | Le serveur devient le **homelab** du workbook (§4). Tout tourne sur CPU en mode rapide ; les parties qui exigent un GPU NVIDIA sont marquées 🚀 |
+| Matériel | **Serveur Proxmox** : Xeon E-2378G (8 cœurs / 16 threads, AVX-512), 128 Go de RAM, NVMe 2 To, SSD 2 To, HDD 2 To, **sans GPU** ; **Kaggle** (gratuit) pour le GPU, Colab Pro et RunPod en options payantes facultatives ; un ordinateur personnel | Le serveur devient le **homelab** du workbook (§4). Tout tourne sur CPU en mode rapide ; les parties qui exigent un GPU NVIDIA sont marquées 🚀 et tournent sur Kaggle (§4.2) |
 | Langue | Explications en français, code en anglais | §6 |
 
 ## 2. Objectifs et métiers visés
@@ -50,13 +50,19 @@ Règles de sécurité, rappelées à chaque lab concerné : accès SSH par clé 
 ### 4.2 Le GPU
 
 - Le serveur n'a pas de GPU : c'est une contrainte **et** une situation réaliste (beaucoup de modèles tournent en production sur CPU, sur un PC industriel ou en périphérie de réseau). Les modules en tirent parti : inférence optimisée sur CPU, AVX-512, ONNX Runtime, OpenVINO, llama.cpp.
-- Ce qui exige un GPU NVIDIA (vitesse réelle de la précision mixte fp16, TensorRT, kernels Triton, FlashAttention, vLLM, multi-GPU) se fait sur **Google Colab** ou **Kaggle**, marqué 🚀, avec un résultat de référence documenté pour qui ne peut pas l'exécuter.
-- Les projets de fin de filière peuvent demander quelques heures de GPU loué (estimation donnée dans le cahier des charges, toujours facultative).
+- **Plateforme GPU par défaut : Kaggle** (notebooks gratuits, deux GPU NVIDIA T4 de 16 Go, environ 30 h par semaine, sessions de 12 h au maximum ; quota affiché dans les réglages du compte). **Toute partie 🚀 obligatoire doit tourner sur Kaggle, en version gratuite** : précision mixte fp16, TensorRT, kernels Triton, entraînement distribué sur deux GPU (NCCL), petits LLM avec vLLM.
+- **Limites de la T4** (architecture Turing), à signaler dans chaque lab concerné : pas de bf16 natif (émulé, donc lent), pas de FlashAttention 2, pas de fp8. Ce qui en a besoin est une **extension facultative** 🚀⁺, avec ses résultats de référence dans la solution, réalisable sur :
+  - **Colab Pro** (abonnement mensuel, sans engagement) : accès à une L4 (bf16, FlashAttention 2, fp8) ; utile surtout pour P09 et P17 ;
+  - **RunPod** (location à l'heure, facturée à la seconde) : une vraie machine Linux avec SSH et Docker, quand un notebook ne suffit pas (projets PJ3 et PJ4, vLLM sur un modèle plus gros).
+- **Secours gratuits** : Colab gratuit (GPU non garanti, souvent une T4) ; Modal (crédits mensuels gratuits, pour des scripts plutôt que des notebooks).
+- Chaque lab 🚀 donne : la plateforme, le réglage de l'accélérateur (« GPU T4 x2 » sur Kaggle), l'installation des paquets dans la session, la durée et la consommation de quota estimées, et le résultat de référence pour qui ne peut pas l'exécuter.
+- Les tarifs et quotas changent : chaque module qui cite un prix ou un quota le vérifie et le date.
+- Si l'apprenant achète un jour un GPU pour son homelab (passthrough vers la VM `dev`), les parties 🚀 pourront s'y faire : la décision D7 (§20) sera alors revue.
 
 ### 4.3 Budget de temps des scripts
 
 - Chaque kata se teste en moins de **30 s** sur la VM `dev` (`pytest` d'un fichier).
-- Chaque lab a un **mode rapide** (par défaut) qui tient en moins de **10 min** sur la VM `dev`, et un mode complet documenté (durée sur CPU et, s'il y a lieu, sur GPU Colab).
+- Chaque lab a un **mode rapide** (par défaut) qui tient en moins de **10 min** sur la VM `dev`, et un mode complet documenté (durée sur CPU et, s'il y a lieu, sur GPU Kaggle).
 - Graines fixées (`random`, NumPy, PyTorch) ; device : `cuda` si disponible, sinon `cpu`.
 
 ## 5. Stack technique et versions
@@ -174,7 +180,7 @@ Chaque notion nouvelle suit, dans cet ordre :
 | 🧩 **Le minimum à savoir** | version autonome d'une notion pas encore vue dans workbookIA |
 | 🏭 **En entreprise** | la pratique professionnelle, les attentes d'un recruteur |
 | 🖥️ **Homelab** | spécificités du serveur Proxmox (quelle VM, quelles ressources) |
-| 🚀 **GPU** | partie à faire sur Colab ou Kaggle, avec le résultat de référence |
+| 🚀 **GPU** | partie à faire sur Kaggle (gratuit), avec le résultat de référence ; 🚀⁺ : extension facultative sur Colab Pro ou RunPod (§4.2) |
 | 🕰️ **Mise à jour** | ce qui a changé récemment dans l'outil ou la pratique, avec la date et la source |
 
 Format : `> 💡 **Titre de l'encadré** — texte.`
@@ -186,7 +192,7 @@ Format : `> 💡 **Titre de l'encadré** — texte.`
 | 🧠 | **Compréhension** : QCM, vrai ou faux justifié, question courte | `02_exercices.md` | corrigé dans `05_solutions.md` |
 | 🔨 | **Kata** : une fonction ou une classe à coder, d'après un contrat | `katas/` | tests pytest (§11) |
 | 🐛 | **Débogage** : du code, une configuration ou un entraînement cassés à réparer | `katas/` ou lab | tests pytest ou critère observable |
-| 🧪 | **Lab** : une manipulation guidée sur le homelab ou sur Colab | `03_lab.md` | « Résultat attendu » et commande de vérification |
+| 🧪 | **Lab** : une manipulation guidée sur le homelab ou sur Kaggle | `03_lab.md` | « Résultat attendu » et commande de vérification |
 | 🔮 | **Prédiction** : écrire sa prédiction **avant** d'exécuter, puis comparer | dans les labs | corrigé avec la mesure de référence |
 | 📏 | **Mesure** : un benchmark, un tableau de résultats et sa conclusion | dans les labs | ordre de grandeur de référence |
 | 📄 | **Lecture** : trouver une information dans une documentation officielle ou un papier | `02_exercices.md` | corrigé |
@@ -209,10 +215,10 @@ Répartition indicative par module : 5 à 8 🧠, 6 à 10 🔨 et 🐛, 1 à 3 �
 ## 12. Labs
 
 - **Pas à pas numérotés**, chacun avec : ce qu'on fait et pourquoi, la commande ou le code, le **résultat attendu** (sortie réelle), et comment vérifier.
-- En tête de lab : machine utilisée (VM `dev`, VM `services`, Colab…), durée en mode rapide, ce qui sera modifié sur le système, conseil de snapshot.
+- En tête de lab : machine utilisée (VM `dev`, VM `services`, Kaggle…), durée en mode rapide, ce qui sera modifié sur le système, conseil de snapshot.
 - Chaque 🔮 est posé **avant** l'exécution, avec une réponse attendue fermée (un nombre, un choix) ; chaque 📏 donne un tableau à remplir et l'ordre de grandeur de référence mesuré à la génération (machine indiquée).
 - Une section **Nettoyage** en fin de lab (arrêter les services, libérer l'espace), sauf si un module suivant réutilise le résultat (le dire).
-- Ce que Claude ne peut pas exécuter pendant la génération (Proxmox, multi-VM, GPU) est marqué **« à valider sur ton homelab »** ou **« à valider sur Colab »** dans `suivi/PROGRESS.md`.
+- Ce que Claude ne peut pas exécuter pendant la génération (Proxmox, multi-VM, GPU) est marqué **« à valider sur ton homelab »** ou **« à valider sur Kaggle »** dans `suivi/PROGRESS.md`.
 
 ## 13. Indices et solutions
 
@@ -267,7 +273,8 @@ Répartition indicative par module : 5 à 8 🧠, 6 à 10 🔨 et 🐛, 1 à 3 �
 |---|---|---|
 | D1 | 2026-11-27 | La robotique devient une **option compacte** (P21 à P23, PJ5), centrée sur la part IA du métier (géométrie 3D, perception, apprentissage robotique en simulation). Raison : la filière complète (estimation d'état, SLAM, commande, ROS 2, C++ embarqué) demandait environ 110 h de notions sans lien avec les deux autres workbooks, et le métier exige aussi mécanique et électronique, hors périmètre. ROS 2 est présenté, pas pratiqué. |
 | D2 | 2026-11-27 | Filière principale : **ML Engineer** ; filière secondaire : **AI Research Engineer**. |
-| D3 | 2026-11-27 | Le serveur Proxmox (sans GPU) est le **homelab** du workbook ; le GPU passe par Colab et Kaggle (🚀). |
+| D3 | 2026-11-27 | Le serveur Proxmox (sans GPU) est le **homelab** du workbook ; le GPU passe par une plateforme en ligne (🚀, précisé par D7). |
 | D4 | 2026-11-27 | Outillage **léger** par rapport à workbookIA : pas de vérification par empreintes ni de librairie construite au fil des chapitres ; des katas indépendants testés par pytest (`--impl`), des labs avec résultats attendus, des flashcards au format de workbookIA. |
 | D5 | 2026-11-27 | Modules numérotés `P00` à `P24` et projets `PJ1` à `PJ5`, pour ne pas confondre avec les chapitres de workbookIA (`ch. 7`, `B7`) et de workbookMaths (`M07`). |
 | D6 | 2026-11-27 | Python 3.13 et versions de workbookIA pour les paquets partagés (environnement commun aux trois dépôts). |
+| D7 | 2026-11-27 | **GPU : Kaggle par défaut** (deux T4, gratuit) ; toute partie 🚀 obligatoire tourne sur Kaggle ; ce qui exige une architecture plus récente (bf16 natif, FlashAttention 2, fp8) est une extension facultative 🚀⁺ sur Colab Pro (L4) ou RunPod. Raison : quelques dizaines d'heures de GPU sur tout le workbook, gratuites ou à quelques euros, contre 550 à 600 € pour une carte (prix de fin 2026). Achat d'une carte possible plus tard (passthrough Proxmox) : D7 sera alors revue. |

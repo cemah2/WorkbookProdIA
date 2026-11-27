@@ -1,6 +1,6 @@
 # PROGRESS — état de la génération du workbook
 
-> Tenu par Claude à chaque session (docs/BIBLE.md §19). L'apprenant y trouve ce qui est publié, ce qui reste à valider sur son homelab ou sur Colab, et l'historique.
+> Tenu par Claude à chaque session (docs/BIBLE.md §19). L'apprenant y trouve ce qui est publié, ce qui reste à valider sur son homelab ou sur Kaggle, et l'historique.
 
 ## Ce que l'apprenant peut faire maintenant
 
@@ -19,7 +19,7 @@
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
-## À valider sur ton homelab ou sur Colab
+## À valider sur ton homelab ou sur Kaggle
 
 | Module | Quoi | État |
 |---|---|---|
@@ -34,6 +34,12 @@
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 2 (2026-11-27) : plateforme GPU
+
+- Décision D7 (BIBLE §20) : **Kaggle par défaut** pour toutes les parties 🚀 (deux T4 gratuites, environ 30 h par semaine) ; extensions facultatives 🚀⁺ (bf16 natif, FlashAttention 2, fp8) sur Colab Pro (L4) ou RunPod. Raison : quelques dizaines d'heures de GPU sur tout le workbook, contre 550 à 600 € pour une carte fin 2026.
+- Mis à jour : BIBLE §1, §4.2, §9.4, §10, §12 ; PLAN (légende, P09, P10, P11, P17, P19, P20) ; `00_setup/README.md` (mise en route de Kaggle) ; README ; P00 (encadrés) ; `annexes/ressources.md` ; message du marqueur `gpu` de `conftest.py`.
+- Faits vérifiés par recherche (novembre 2026) : quota Kaggle d'environ 30 h par semaine et sessions de 12 h, retrait de la P100 le 15 septembre 2026 ; Colab Pro à 9,99 $ par mois pour 100 unités ; RunPod Community Cloud à partir de 0,22 $/h (RTX 3090) et 0,34 $/h (RTX 4090) ; prix d'une RTX 5060 Ti 16 Go en France autour de 550 à 620 €.
 
 ### Session 1 (2026-11-27) : mise en place
 

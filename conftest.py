@@ -47,7 +47,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "docker: needs a working Docker engine")
-    config.addinivalue_line("markers", "gpu: needs a CUDA GPU (run it on Colab or Kaggle)")
+    config.addinivalue_line("markers", "gpu: needs a CUDA GPU (run it on Kaggle, BIBLE §4.2)")
     config.addinivalue_line("markers", "network: needs internet access")
     config.addinivalue_line("markers", "slow: long test (skip with -m 'not slow')")
 
@@ -155,7 +155,7 @@ def _gpu_available() -> bool:
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     checks = {
         "docker": (_docker_available, "Docker absent ou arrêté (voir le module P03)"),
-        "gpu": (_gpu_available, "pas de GPU CUDA : à lancer sur Colab ou Kaggle (🚀)"),
+        "gpu": (_gpu_available, "pas de GPU CUDA : à lancer sur Kaggle (🚀, BIBLE §4.2)"),
     }
     cache: dict[str, bool] = {}
     for item in items:

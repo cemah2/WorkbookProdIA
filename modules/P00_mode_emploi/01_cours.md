@@ -24,7 +24,7 @@
 4. `python tools/start_module.py P07` copie dans `mon_travail/` ce que tu vas modifier. Tu ne travailles **que** là.
 5. Un **kata** est une fonction à écrire d'après un contrat (sa docstring) ; des tests vérifient ton code.
 6. `python -m pytest modules/P07_… -q` lance ces tests sur ton code ; le bilan affiche ⏳, ❌ et ✅.
-7. Un **lab** est une manipulation guidée sur ton homelab ou sur Colab, avec le résultat attendu à chaque étape.
+7. Un **lab** est une manipulation guidée sur ton homelab ou sur Kaggle (pour le GPU), avec le résultat attendu à chaque étape.
 8. 🔮 : écris ta prédiction **avant** d'exécuter. C'est en se trompant qu'on apprend le plus.
 9. Bloqué 15 minutes → indice 1 ; encore 5 minutes → indice 2, puis indice 3 ; la solution seulement après.
 10. Note chaque séance dans ton journal et commite ton travail : ton dépôt est ton portfolio.
@@ -53,7 +53,7 @@ Chaque module est un dossier de `modules/`, nommé d'après son code et son suje
 |---|---|---|
 | `01_cours.md` | la fiche de cours | tu la lis en premier, section par section |
 | `02_exercices.md` | tous les énoncés, numérotés `P07.1`, `P07.2`… | tu fais les exercices dans l'ordre |
-| `03_lab.md` | le lab : une manipulation guidée pas à pas | tu le suis sur ton homelab ou sur Colab |
+| `03_lab.md` | le lab : une manipulation guidée pas à pas | tu le suis sur ton homelab ou sur Kaggle |
 | `04_indices.md` | trois indices par exercice | seulement quand tu es bloqué (§6) |
 | `05_solutions.md` | les corrigés commentés | après avoir vraiment essayé |
 | `06_mes_reponses.md` | un modèle de feuille de réponses | copié dans `mon_travail/` : tu écris dedans |
@@ -75,7 +75,7 @@ Chaque module est un dossier de `modules/`, nommé d'après son code et son suje
 | 🧩 **Le minimum à savoir** | une notion que tu n'as pas encore vue, réduite à l'essentiel |
 | 🏭 **En entreprise** | comment on fait au travail, ce qu'attend un recruteur |
 | 🖥️ **Homelab** | ce qui concerne ton serveur Proxmox |
-| 🚀 **GPU** | à faire sur Colab ou Kaggle, avec le résultat de référence si tu ne peux pas |
+| 🚀 **GPU** | à faire sur Kaggle (gratuit), avec le résultat de référence si tu ne peux pas ; 🚀⁺ : extension facultative sur Colab Pro ou RunPod (payants) |
 | 🕰️ **Mise à jour** | ce qui a changé récemment dans un outil ou une pratique |
 
 *Exercices : P00.1.*

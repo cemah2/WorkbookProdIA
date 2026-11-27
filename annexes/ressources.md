@@ -2,6 +2,15 @@
 
 > Chaque module cite ses propres ressources, vérifiées à sa génération (BIBLE §17). Cette liste générale donne les références de base, par phase. Toutes sont gratuites ; la plupart sont en anglais.
 
+## GPU en ligne (parties 🚀)
+
+| Ressource | Pour quoi |
+|---|---|
+| [Kaggle Notebooks](https://www.kaggle.com/code) | **la plateforme par défaut** : deux T4 gratuites, environ 30 h par semaine (BIBLE §4.2) |
+| [Google Colab](https://colab.research.google.com/) | secours gratuit ; Colab Pro (payant) donne accès à une L4 pour les extensions 🚀⁺ |
+| [RunPod](https://www.runpod.io/) | location de machines GPU à l'heure, avec SSH (extensions 🚀⁺, projets PJ3 et PJ4) |
+| [Modal](https://modal.com/) | crédits gratuits mensuels pour lancer des scripts sur GPU |
+
 ## Outils de l'ingénieur (phase 1)
 
 | Ressource | Pour quoi |

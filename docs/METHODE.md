@@ -35,7 +35,7 @@ Génère le module {{P01}} en suivant docs/BIBLE.md et docs/PLAN.md.
 Lis d'abord CLAUDE.md, docs/BIBLE.md en entier, la section du module dans docs/PLAN.md et suivi/PROGRESS.md.
 Vérifie tout ce qui est daté (versions d'outils, état de l'art) par recherche web.
 À la fin : python tools/check_repo.py sans problème, PROGRESS.md à jour, commit et push sur main,
-puis un rapport : nombre d'exercices par type, durée estimée, ce qui reste à valider sur mon homelab ou sur Colab, écarts au plan.
+puis un rapport : nombre d'exercices par type, durée estimée, ce qui reste à valider sur mon homelab ou sur Kaggle, écarts au plan.
 ```
 
 ### R · Reprendre une session interrompue

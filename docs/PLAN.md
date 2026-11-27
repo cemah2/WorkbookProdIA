@@ -84,7 +84,7 @@ La règle : **quand tu atteins la ligne de gauche dans workbookIA, fais les modu
 
 ## 5. Les modules
 
-Légende : 🖥️ homelab · 🚀 GPU (Colab ou Kaggle) · durée pour un novice, lecture comprise.
+Légende : 🖥️ homelab · 🚀 GPU sur Kaggle (gratuit) · 🚀⁺ extension facultative sur Colab Pro ou RunPod (BIBLE §4.2) · durée pour un novice, lecture comprise.
 
 ### Phase 0 · Prise en main
 
@@ -204,11 +204,11 @@ Légende : 🖥️ homelab · 🚀 GPU (Colab ou Kaggle) · durée pour un novic
 - **Notions** :
   1. Où passe le temps : chargement des données, calcul, transferts ; `torch.profiler` et lecture d'une trace.
   2. Le goulot du `DataLoader` : workers, format, décodage.
-  3. Précision mixte : fp16 et bf16, `autocast`, `GradScaler` (pourquoi mettre la loss à l'échelle) ; ce que le Xeon du homelab sait faire et ne sait pas faire (🔮) ; vitesse réelle sur GPU 🚀.
+  3. Précision mixte : fp16 et bf16, `autocast`, `GradScaler` (pourquoi mettre la loss à l'échelle) ; ce que le Xeon du homelab sait faire et ne sait pas faire (🔮) ; vitesse réelle en fp16 sur une T4 Kaggle 🚀 ; bf16 natif sur une L4 🚀⁺.
   4. La mémoire : activations, gradients, états de l'optimiseur (Adam garde deux valeurs par paramètre) ; accumulation de gradient ; *activation checkpointing*.
   5. `torch.compile` : capture de graphe, recompilations ; `channels_last`.
   6. Calcul ou bande passante : l'intuition du modèle *roofline*.
-- **Exercices** : 🧠 ×6 ; 🔨 ×4 (estimer la mémoire d'un entraînement ; accumulation de gradient équivalente à un grand batch, testée ; un chronomètre correct avec échauffement et synchronisation ; compter les FLOPs d'une couche linéaire) ; 🐛 ×1 (un `DataLoader` lent) ; 🧪 ×2 (profiler et accélérer un entraînement sur le homelab ; précision mixte sur Colab 🚀) ; 📏 ×2 avec 🔮 (accélération de `torch.compile` ; bf16 sur le Xeon et sur un GPU) ; 💼 ×3.
+- **Exercices** : 🧠 ×6 ; 🔨 ×4 (estimer la mémoire d'un entraînement ; accumulation de gradient équivalente à un grand batch, testée ; un chronomètre correct avec échauffement et synchronisation ; compter les FLOPs d'une couche linéaire) ; 🐛 ×1 (un `DataLoader` lent) ; 🧪 ×2 (profiler et accélérer un entraînement sur le homelab ; précision mixte fp16 sur Kaggle 🚀) ; 📏 ×2 avec 🔮 (accélération de `torch.compile` ; bf16 sur le Xeon, sur une T4 où il est émulé, et sur une L4 🚀⁺) ; 💼 ×3.
 
 #### P10 · Entraîner à plusieurs — 8 h 🖥️ 🚀
 - **Quand** : après P09. **Métiers** : MLE, R&D.
@@ -219,8 +219,8 @@ Légende : 🖥️ homelab · 🚀 GPU (Colab ou Kaggle) · durée pour un novic
   3. DDP : `torchrun`, `DistributedSampler` et `set_epoch`, synchronisation des gradients, batch effectif et learning rate, sauvegarde par le seul rang 0.
   4. Plusieurs nœuds sur le homelab : les VM `worker-1` et `worker-2`, le réseau, les ports.
   5. FSDP et ZeRO : découper paramètres, gradients et états de l'optimiseur ; surcouches (Accelerate, Lightning).
-  6. Multi-GPU 🚀 : Kaggle ou location ponctuelle.
-- **Exercices** : 🧠 ×6 ; 🔨 ×4 (un *all-reduce* moyen avec `torch.distributed` sur gloo, testé en multi-processus ; vérifier la partition d'un `DistributedSampler` ; équivalence DDP et grand batch ; sauvegarde sûre en distribué) ; 🐛 ×2 (`set_epoch` oublié ; tous les rangs écrivent le checkpoint) ; 🧪 ×2 (DDP multi-processus sur la VM `dev` ; DDP sur deux VM avec `torchrun --nnodes=2`) ; 📏 ×1 avec 🔮 (efficacité du passage à l'échelle) ; 💼 ×3.
+  6. Multi-GPU 🚀 : DDP sur les deux T4 de Kaggle, avec le backend NCCL.
+- **Exercices** : 🧠 ×6 ; 🔨 ×4 (un *all-reduce* moyen avec `torch.distributed` sur gloo, testé en multi-processus ; vérifier la partition d'un `DistributedSampler` ; équivalence DDP et grand batch ; sauvegarde sûre en distribué) ; 🐛 ×2 (`set_epoch` oublié ; tous les rangs écrivent le checkpoint) ; 🧪 ×3 (DDP multi-processus sur la VM `dev` ; DDP sur deux VM avec `torchrun --nnodes=2` ; DDP sur deux GPU Kaggle 🚀) ; 📏 ×1 avec 🔮 (efficacité du passage à l'échelle) ; 💼 ×3.
 
 ### Phase 4 · Industrialiser
 
@@ -232,9 +232,9 @@ Légende : 🖥️ homelab · 🚀 GPU (Colab ou Kaggle) · durée pour un novic
   2. Exporter : `torch.export`, ONNX ; ONNX Runtime (optimisations de graphe, fournisseurs d'exécution).
   3. Quantification : échelle et point zéro, int8 ; dynamique, statique avec calibration, entraînement conscient de la quantification (QAT) ; par tenseur ou par canal.
   4. Élagage (*pruning*) structuré et non structuré ; distillation (pont : divergence KL, ch. 6).
-  5. Le CPU du homelab : AVX-512, OpenVINO ; TensorRT sur GPU 🚀.
+  5. Le CPU du homelab : AVX-512, OpenVINO ; TensorRT sur une T4 Kaggle 🚀.
   6. Vérifier qu'on n'a rien cassé : parité numérique, budget de perte d'accuracy.
-- **Exercices** : 🧠 ×6 ; 🔨 ×5 (quantifier et déquantifier par tenseur et par canal, comparé à PyTorch ; un banc de mesure avec échauffement et percentiles ; la loss de distillation ; un contrôle de parité ONNX et PyTorch ; un élagage par magnitude) ; 🐛 ×1 (un export ONNX aux axes dynamiques oubliés) ; 🧪 ×2 (le modèle TriVision en fp32, ONNX Runtime, int8 et OpenVINO sur le Xeon ; TensorRT sur Colab 🚀) ; 📏 ×1 avec 🔮 (le tableau latence et accuracy) ; 💼 ×3.
+- **Exercices** : 🧠 ×6 ; 🔨 ×5 (quantifier et déquantifier par tenseur et par canal, comparé à PyTorch ; un banc de mesure avec échauffement et percentiles ; la loss de distillation ; un contrôle de parité ONNX et PyTorch ; un élagage par magnitude) ; 🐛 ×1 (un export ONNX aux axes dynamiques oubliés) ; 🧪 ×2 (le modèle TriVision en fp32, ONNX Runtime, int8 et OpenVINO sur le Xeon ; TensorRT sur Kaggle 🚀) ; 📏 ×1 avec 🔮 (le tableau latence et accuracy) ; 💼 ×3.
 
 #### P12 · Servir et surveiller en production — 10 h 🖥️
 - **Quand** : après P11. **Métiers** : MLE.
@@ -297,9 +297,9 @@ Légende : 🖥️ homelab · 🚀 GPU (Colab ou Kaggle) · durée pour un novic
   1. Pré-normalisation et RMSNorm ; SwiGLU.
   2. RoPE (pont : rotations, MB3) ; contexte long.
   3. Attention multi-requêtes et groupée (MQA, GQA) ; cache KV.
-  4. Attention efficace : `scaled_dot_product_attention`, le principe de FlashAttention (tuiles, accès mémoire).
+  4. Attention efficace : `scaled_dot_product_attention`, le principe de FlashAttention (tuiles, accès mémoire) ; FlashAttention 2 mesuré sur une L4 🚀⁺ (la T4 ne le gère pas).
   5. Mélange d'experts (MoE) : routage, équilibrage de charge.
-  6. Entraîner un petit LLM sur le homelab (CPU, 128 Go), puis sur GPU 🚀 ; perplexité.
+  6. Entraîner un petit LLM sur le homelab (CPU, 128 Go), puis sur les T4 de Kaggle 🚀 ; perplexité.
   7. Lois d'échelle : paramètres et tokens, une mini-expérience.
 - **Exercices** : 🧠 ×6 ; 🔨 ×6 (RMSNorm comparé à `torch.nn.RMSNorm` ; RoPE et sa propriété de position relative ; GQA comparée à l'attention de référence ; SwiGLU ; génération avec cache KV égale au recalcul complet ; un routeur MoE top-k avec sa loss d'équilibrage) ; 🧪 ×1 (entraîner le nano-LLM) ; 📏 ×2 avec 🔮 (mini loi d'échelle sur 4 tailles ; accélération du cache KV) ; 💼 ×3.
 
@@ -319,7 +319,7 @@ Légende : 🖥️ homelab · 🚀 GPU (Colab ou Kaggle) · durée pour un novic
 - **Quand** : après P09 et P17. **Métiers** : R&D.
 - **Pourquoi** : les gains de performance les plus importants viennent parfois d'un kernel écrit sur mesure ; savoir le faire distingue un profil R&D.
 - **Notions** : architecture d'un GPU (SM, warps, mémoires globale, partagée, registres) ; opérations limitées par la mémoire ou par le calcul ; fusionner des opérations ; Triton (programmes, blocs, masques, `tl.load`, `tl.store`) ; addition de vecteurs, softmax fusionné, produit de matrices par tuiles ; lire un kernel CUDA ; le code Triton généré par `torch.compile`.
-- **Exercices** : 🧠 ×4 ; 🔨 ×3 (kernels Triton testés contre PyTorch ; les tests tournent sur CPU grâce au mode interpréteur de Triton) ; 📏 ×1 avec 🔮 (softmax fusionné contre PyTorch sur un GPU T4 🚀) ; 💼 ×2.
+- **Exercices** : 🧠 ×4 ; 🔨 ×3 (kernels Triton testés contre PyTorch ; les tests tournent sur CPU grâce au mode interpréteur de Triton) ; 📏 ×1 avec 🔮 (softmax fusionné contre PyTorch sur une T4 Kaggle 🚀) ; 💼 ×2.
 
 #### P20 · Les LLM en production — 8 h 🖥️ 🚀
 - **Quand** : après B4. **Métiers** : MLE (et R&D).
@@ -328,10 +328,10 @@ Légende : 🖥️ homelab · 🚀 GPU (Colab ou Kaggle) · durée pour un novic
   1. Les contraintes : mémoire = paramètres × octets par paramètre, taille du cache KV.
   2. Quantifier un LLM : int8 et int4, par groupes, GPTQ et AWQ (principes), le format GGUF.
   3. llama.cpp sur le Xeon du homelab (AVX-512, 128 Go de RAM) ; une API compatible OpenAI sur le homelab.
-  4. Servir à grande échelle : vLLM, PagedAttention, batching continu 🚀.
+  4. Servir à grande échelle : vLLM, PagedAttention, batching continu (petit modèle sur une T4 Kaggle 🚀 ; modèle plus gros sur RunPod 🚀⁺).
   5. Fine-tuning efficace : LoRA et QLoRA (pont : B4).
   6. Évaluer un LLM : benchmarks, LLM juge et ses pièges ; garde-fous ; coûts.
-- **Exercices** : 🧠 ×5 ; 🔨 ×4 (estimer la mémoire du cache KV ; quantification int4 par groupes et son erreur ; simuler un ordonnanceur de batching continu ; fusionner un adaptateur LoRA, résultat identique) ; 🧪 ×2 (llama.cpp et son API sur le homelab ; vLLM sur Colab 🚀) ; 📏 ×1 avec 🔮 (tokens par seconde selon la quantification et le nombre de threads) ; 💼 ×3.
+- **Exercices** : 🧠 ×5 ; 🔨 ×4 (estimer la mémoire du cache KV ; quantification int4 par groupes et son erreur ; simuler un ordonnanceur de batching continu ; fusionner un adaptateur LoRA, résultat identique) ; 🧪 ×2 (llama.cpp et son API sur le homelab ; vLLM sur Kaggle 🚀) ; 📏 ×1 avec 🔮 (tokens par seconde selon la quantification et le nombre de threads) ; 💼 ×3.
 
 ### Phase 6 · Option vision 3D et IA incarnée
 

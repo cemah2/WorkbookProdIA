@@ -51,7 +51,13 @@ Puis ouvre `modules/P00_mode_emploi/01_cours.md`.
 
 ## Et le GPU ?
 
-Ton serveur n'a pas de GPU. Les parties qui en ont besoin sont marquées 🚀 : elles se font sur [Google Colab](https://colab.research.google.com/) ou [Kaggle](https://www.kaggle.com/code), et chaque lab concerné donne ses propres instructions. Tout le reste tourne sur le homelab.
+Ton serveur n'a pas de GPU. Les parties qui en ont besoin sont marquées 🚀 et se font sur **[Kaggle](https://www.kaggle.com/code)**, gratuitement : des notebooks avec deux GPU NVIDIA T4, environ 30 heures par semaine. Tout le reste tourne sur le homelab.
+
+1. Crée un compte Kaggle et **vérifie-le avec ton numéro de téléphone** (sans vérification, pas de GPU ni d'accès à Internet depuis les notebooks).
+2. Dans un notebook : panneau de droite, **Settings → Accelerator → GPU T4 x2**, et **Internet → On**.
+3. Ton quota restant s'affiche dans les réglages de ton compte. Il compte le temps où la session est ouverte, même si le GPU ne calcule pas : arrête la session dès que tu as fini.
+
+Chaque lab 🚀 donne ses propres instructions (paquets à installer, durée, quota consommé). Les quelques extensions marquées 🚀⁺ demandent un GPU plus récent que la T4 ; elles sont **facultatives** (Colab Pro ou location à l'heure sur RunPod, payants), et leurs résultats de référence sont dans les solutions.
 
 ## Mettre à jour le workbook
 

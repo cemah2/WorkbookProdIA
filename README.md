@@ -1,6 +1,6 @@
 # WorkbookProdIA : la pratique de l'ingénieur en IA
 
-Un cahier d'exercices **pratique**, en français, pour apprendre les gestes du métier d'ingénieur en IA : entraîner un modèle proprement et vite, l'optimiser, le mettre en production et le surveiller, lire un papier et le reproduire. Tout se fait sur une vraie infrastructure : **ton serveur Proxmox**, transformé en homelab, avec Colab et Kaggle pour le GPU.
+Un cahier d'exercices **pratique**, en français, pour apprendre les gestes du métier d'ingénieur en IA : entraîner un modèle proprement et vite, l'optimiser, le mettre en production et le surveiller, lire un papier et le reproduire. Tout se fait sur une vraie infrastructure : **ton serveur Proxmox**, transformé en homelab, avec Kaggle (gratuit) pour le GPU.
 
 Il se suit **en parallèle** de deux workbooks plus théoriques, du même auteur :
 - [workbookIA](https://github.com/cemah2/workbookIA) : le deep learning, de la théorie à la pratique ;
@@ -85,7 +85,7 @@ python -m pytest modules/P00_mode_emploi -q # teste ton code : ⏳ pas encore fa
 | VM `services` | registre d'images, puis MLflow, PostgreSQL, MinIO, Prometheus, Grafana | P03 (complétée en P05 et P12) |
 | VM `worker-1` et `worker-2` | entraînement distribué sur plusieurs nœuds, cluster Kubernetes (k3s) | P10, P12 |
 
-Le serveur n'a pas de GPU : c'est réaliste (beaucoup de modèles tournent en production sur CPU), et les modules en tirent parti (AVX-512, ONNX Runtime, OpenVINO, llama.cpp). Les parties qui exigent un GPU NVIDIA sont marquées 🚀 et se font sur Colab ou Kaggle.
+Le serveur n'a pas de GPU : c'est réaliste (beaucoup de modèles tournent en production sur CPU), et les modules en tirent parti (AVX-512, ONNX Runtime, OpenVINO, llama.cpp). Les parties qui exigent un GPU NVIDIA sont marquées 🚀 et se font gratuitement sur Kaggle (deux GPU T4) ; quelques extensions facultatives (🚀⁺) demandent un GPU plus récent, sur Colab Pro ou RunPod.
 
 ## Structure du dépôt
 
