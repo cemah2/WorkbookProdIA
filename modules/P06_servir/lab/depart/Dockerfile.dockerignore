@@ -1,0 +1,9 @@
+# Read by "docker build -f lab/Dockerfile ..." (a Dockerfile-specific ignore file, next to it).
+# The build context is mon_travail/P06_servir: send only what the Dockerfile copies.
+*
+!katas/predict_api.py
+!katas/startup.py
+!lab/requirements-api.txt
+!lab/model_loader.py
+!lab/serve.py
+!lab/model/

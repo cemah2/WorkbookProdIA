@@ -1,0 +1,19 @@
+# P06 lab, step F: the digits API on the VM services (image built at step D).
+# The image comes from the private registry of P03 (localhost:5000 on services); its tag,
+# hence the version of the model, comes from the .env file of this folder (API_TAG).
+#   docker compose up -d --wait
+
+services:
+  api:
+    image: localhost:5000/trivision-api:${API_TAG}
+    environment:
+      WEB_CONCURRENCY: "2"            # two uvicorn workers on the 4 vCPU of services
+    ports:
+      - "127.0.0.1:8000:8000"         # loopback only: reached by SSH tunnel (services-api)
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped

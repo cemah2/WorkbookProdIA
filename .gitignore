@@ -39,6 +39,7 @@ downloads/
 *.pkl
 *.pickle
 *.joblib
+*.skops
 *.pt
 *.pth
 *.ckpt
@@ -57,6 +58,10 @@ multirun/
 wandb/
 lightning_logs/
 .dvc/cache/
+# P06 lab: the exported model, the test images and the load-test results
+mon_travail/*/lab/model/
+mon_travail/*/lab/samples.json
+mon_travail/*/lab/results_*.csv
 
 # ---------------------------------------------------------------
 # Editors and OS

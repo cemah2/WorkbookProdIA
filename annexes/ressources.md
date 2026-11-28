@@ -47,7 +47,12 @@
 | [Documentation de Hydra](https://hydra.cc/docs/intro/) | configuration : composition, surcharges, balayages (P05) |
 | [Tutoriel d'Optuna](https://optuna.readthedocs.io/en/stable/tutorial/index.html) | recherche d'hyperparamètres, élagage (P05) |
 | [J. Bergstra et Y. Bengio, « Random Search for Hyper-Parameter Optimization », JMLR 2012](https://www.jmlr.org/papers/v13/bergstra12a.html) | pourquoi le hasard bat la grille (P05) |
-| [Documentation de FastAPI](https://fastapi.tiangolo.com/) | API d'inférence |
+| [Documentation de FastAPI](https://fastapi.tiangolo.com/) | API d'inférence ; la page « Lifespan Events » pour charger un modèle au démarrage (P06) |
+| [Documentation de pydantic, « Strict Mode »](https://pydantic.dev/docs/validation/latest/concepts/strict_mode/) | valider sans conversion silencieuse (P06) |
+| [scikit-learn, « Model persistence »](https://scikit-learn.org/1.6/model_persistence.html) | `pickle`, `joblib`, skops, ONNX : risques et limites (P06) |
+| [Documentation de skops](https://skops.readthedocs.io/en/latest/persistence.html) | sauvegarde sûre des modèles scikit-learn (P06) |
+| [Documentation de locust](https://docs.locust.io/en/stable/running-without-web-ui.html) | tests de charge, mode sans interface (P06) |
+| [MDN, « HTTP response status codes »](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status) | les codes de statut HTTP, expliqués (P06) |
 | [Documentation d'ONNX Runtime](https://onnxruntime.ai/docs/) | inférence optimisée |
 | [Documentation de Kubernetes](https://kubernetes.io/fr/docs/home/) (en partie en français) | déploiement, orchestration |
 

@@ -10,7 +10,8 @@
 - pendant la partie I de workbookIA : **P03** (Docker et conteneurs), qui crée aussi la VM `services` ;
 - après le checkpoint CP1 de workbookIA : **P04** (les données en pratique), qui installe Garage sur la VM `services` ;
 - après le chapitre 9 de workbookIA : **P05** (des expériences reproductibles), qui installe MLflow sur la VM `services` ;
-- lancer la génération de **P06** (demande G1 de `docs/METHODE.md`).
+- après le checkpoint CP3 de workbookIA : **P06** (servir un modèle), qui déploie l'API du modèle de chiffres sur la VM `services` ;
+- lancer la génération de **PJ1** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -23,8 +24,9 @@
 | P03 · Docker et conteneurs | ✅ | 5 | 17 exercices (6 🧠, 3 🔨, 2 🐛, 2 🧪, 1 📏 🔮, 3 💼), 21 tests dont 6 qui appellent Docker (BuildKit et `docker compose config` comme oracles), 20 flashcards, lab en 7 étapes (A à G) : `textstats` conteneurisé, `wordstore` et PostgreSQL avec Compose, registre privé sur la VM `services` |
 | P04 · Les données en pratique | ✅ | 6 | 20 exercices (6 🧠, 6 🔨, 2 🐛, 1 📏 🔮, 2 🧪, 3 💼), 31 tests (oracles : pandas pour les requêtes SQL et le port Polars, dix tableaux corrompus pour le schéma, espion de `pd.read_csv`, partition abîmée), 20 flashcards, lab en 7 étapes (A à G) sur un journal synthétique de 2 millions d'événements : CSV et Parquet, DuckDB, Polars, pandera, PostgreSQL 18, DVC et Garage |
 | P05 · Des expériences reproductibles | ✅ | 7 | 17 exercices (6 🧠, 4 🔨, 1 🐛, 1 📏 🔮, 2 🧪, 3 💼), 43 tests (oracles : `FixedTrial` d'Optuna rejoué contre les plis, `MlflowClient` relu sur un stockage SQLite, sous-processus avec deux `PYTHONHASHSEED` ; mutants vérifiés : ordre des `suggest_*` inversé, colonnes triées), 19 flashcards, lab en 6 étapes (A à F) : pile MLflow (PostgreSQL 18, Garage) sur la VM `services`, dispersion due à la graine, Hydra et MLflow, balayage Optuna, registre et run reproduit |
-| P06 · Servir un modèle | 📅 prochain | — | |
-| P07 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| P06 · Servir un modèle | ✅ | 8 | 17 exercices (6 🧠, 4 🔨, 2 🐛, 1 🧪, 1 📏 🔮, 3 💼), 58 tests (oracles : `np.percentile`, `TestClient`, `/openapi.json` ; neuf API boguées pour le kata de tests P06.8 ; lifespan comptée par un faux chargeur), 20 flashcards, lab en 6 étapes (A à F) : export du modèle depuis le registre MLflow, API FastAPI sur `dev`, latence, image Docker avec le modèle, débit selon les workers (locust), déploiement sur `services` et retour arrière |
+| PJ1 · Un modèle tabulaire en production sur ton homelab | 📅 prochain | — | |
+| P07 à P24, PJ2 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -46,6 +48,9 @@
 | P05 | étape B : pile MLflow sur la VM `services` (`docker compose build` sur place, image de 1,16 Go ; `compose.override.yaml` de Garage et réseau externe `services` ; bucket et clé dédiés ; `up -d --wait`, 48,7 s à la génération), tunnel `services-mlflow` depuis `dev` et depuis le portable ; toute la pile a été exécutée en local à la génération | à faire |
 | P05 | interface web de MLflow 3.18 : vue de comparaison, coordonnées parallèles, onglet Models et alias `champion` (vérifiés par l'API à la génération, pas à l'écran) | à faire |
 | P05 | étapes C à F sur la VM `dev` : durées sur 12 vCPU (mesurées à la génération sur 2 vCPU : balayage de 30 essais en 76 s ; les scores, l'empreinte des données et les meilleurs hyperparamètres doivent se retrouver à l'identique, ils ne dépendent pas du nombre de cœurs) | à faire |
+| P06 | étape F : image poussée par le tunnel `services-registry`, `compose.yaml` et `.env` copiés par `scp`, `docker compose up -d --wait` sur la VM `services`, tunnel `services-api` ; retour arrière (alias `champion` déplacé, image `digits-v1`, puis retour à `digits-v2`) ; tout a été exécuté à la génération avec un registre et un Compose locaux, et un stockage MLflow local à la place du serveur | à faire |
+| P06 | étape B5 : la page `/docs` (Swagger UI) dans le navigateur, par un tunnel depuis ton ordinateur (vérifiée par `curl` et `/openapi.json` à la génération, pas à l'écran) | à faire |
+| P06 | étapes C et E sur la VM `dev` : latences et débits sur des cœurs plus rapides, `taskset -c 2-11` pour locust (à la génération, 2 vCPU : locust partageait les cœurs de l'API) ; les rapports (1 image contre 100, 1 worker contre 2) et la forme du tableau doivent se retrouver | à faire |
 | P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
@@ -59,11 +64,21 @@
 
 - **P05** : le jeu de données est celui des chiffres manuscrits de scikit-learn (`load_digits`), en attendant les images de TriVision (P08) ; le 🔮 du plan est un 📏 🔮 (prédiction puis mesure de la dispersion due à la graine, lab étape C) ; les deux 🧪 sont découpés en P05.13 (pile MLflow et entraînements Hydra, étapes A, B et D) et P05.14 (balayage Optuna, registre et run reproduit, étapes E et F) ; MLflow écoute sur le port **5001** de la VM `services` (le 5000 est pris par le registre de P03) ; le serveur est une image construite par le kit (décision D13).
 
+- **P06** : le modèle servi est **embarqué dans l'image** (une étiquette par version, exportée du registre MLflow) au lieu d'être chargé depuis le registre au démarrage ; les deux stratégies sont comparées dans la fiche (§4) (décision D14). La mesure 📏 🔮 (P06.14) porte sur l'image limitée à 2 cœurs (`--cpuset-cpus`), avec uvicorn 0.55.0 : uvicorn 0.53.0 (version de workbookIA, sur la VM `dev`) ajoute 40 ms par requête en mode multi-workers ; elle couvre aussi l'inférence par lots (notion 6 du plan). Le 🐛 « une API qui accepte des entrées invalides » (P06.11) porte sur un autre schéma (des colis : `Literal`, booléen strict, champ obligatoire) que le kata P06.7, pour pratiquer d'autres contraintes. locust est un outil installé à part (`uv tool install`), pas un paquet de `requirements.txt`. Le module dure 8 h 20 au lieu de 8 h (les katas, dont celui qui fait écrire les tests d'une API contre neuf versions boguées, prennent 2 h 20).
+
 ## Correctifs publiés
 
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 8 (2026-11-28) : module P06
+
+- Faits vérifiés par recherche et à l'exécution : FastAPI 0.141.1 (version de workbookIA ; 0.165.0 publiée), uvicorn 0.53.0 sur la VM et 0.55.0 dans l'image (la 0.53.0 et la 0.54.0 créent leur socket sans protocole en mode multi-workers : pas de `TCP_NODELAY`, +40 ms par requête gardée ouverte, mesuré et corrigé en 0.55.0), pydantic 2.13.5 (mode souple et `strict=True` vérifiés), Starlette 1.10 et `httpx2` 2.16.2, skops 0.16.0, joblib 1.6.0, locust 2.47.0 (outil à part : conflit avec `requests==2.32.4`), PEP 779 (Python 3.14 sans GIL, officiel mais optionnel), lifespan de FastAPI (`on_event` ignoré si une lifespan est fournie) (décision D14).
+- Kit du lab : `export_model.py` (alias → version → dossier MLflow), `model_loader.py` (vérifie la version de scikit-learn, types de confiance de `MLmodel`, `n_jobs=1`), `serve.py` (assemble les katas P06.10 et P06.7), `samples.py`, `bench_latency.py` (kata P06.9), `locustfile.py`, `batch_predict.py`, `Dockerfile` et `Dockerfile.dockerignore`, `requirements-api.txt`, `compose.yaml`.
+- Tout le lab hors Proxmox exécuté (2 vCPU, registre et Compose locaux, stockage MLflow local) : export de la version 2 ; API sur `dev` (p50 11,8 ms pour une image, 20,8 ms pour 100) ; image de 511 Mo (contexte 17,36 Mo ; uv emprunté par `RUN --mount`, dépendances figées par `uv pip compile`) ; débit à 16 utilisateurs et 2 cœurs : 39,7 / 151,7 / 148,3 req/s pour 1, 2 et 4 workers, 153 / 337 / 639 Mio ; par lots 22 475 images/s, accuracy 0,9733 ; déploiement et retour arrière (`digits-v1` puis `digits-v2` en 6,4 s). Mesures du cours : `pickle` qui exécute du code au chargement, joblib 13,3 Mo / 0,05 s contre skops 17,3 Mo / 0,19 s, `n_jobs=-1` 44,5 ms contre 11,2 ms, `async def` 107 req/s mais `/health` à 0,93–1,17 s contre `def` 38 req/s et 0,05–0,14 s.
+- Katas : `predict_api.py` (P06.7), `api_checks.py` (P06.8, neuf API boguées), `latency.py` (P06.9), `startup.py` (P06.10), `lenient_api.py` (P06.11, 🐛), `slow_api.py` (P06.12, 🐛) ; référence verte (58 tests), chaque test échoue sur les stubs.
+- Relecture par un agent jouant l'apprenant novice (katas résolus sans la référence, lab A à F rejoué avec Docker, registre et Compose locaux) : 34 remarques, toutes traitées, aucune bloquante. Les principales : la fiche donnait le tableau des débits selon les workers, résultat du 🔮 de l'étape E1 (retiré de la fiche, résultats du lab dans un bloc à ouvrir après la prédiction, exemples de la loi de Little changés) ; `Literal` exigé par P06.11 mais absent de la fiche (paragraphe ajouté, sortie réelle) ; le piège du NaN précisé (`null` avec un type de retour, 500 sans) ; Docker Compose ne redémarre pas un conteneur `unhealthy` et ne répartit pas le trafic (réservé à Kubernetes) ; colonne `model_version` ajoutée au script par lots ; image entièrement figée (`requirements-api.in` et `uv pip compile`) et uv emprunté par `RUN --mount` (511 Mo au lieu de 574) ; thread logiciel défini et distingué du thread matériel de P01 ; `APIRouter`, Swagger UI, PEP, *keep-alive*, `await` définis ; tailles et temps de chargement remesurés sur la forêt du lab (skops 17,3 Mo et 0,19 s, joblib 13,3 Mo et 0,05 s, chargeur 0,15 à 0,25 s) ; titre de l'application ajouté au contrat de P06.10 ; deux cas de plus pour P06.11 (longueur en texte, poids booléen) ; `from __future__ import annotations` retiré des katas (piège d'un import local de `Request`) ; indices 3 de P06.10 et P06.12 allégés ; durée portée à 8 h 20.
 
 ### Session 7 (2026-11-28) : module P05
 
