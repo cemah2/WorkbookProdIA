@@ -29,6 +29,8 @@
 | [Documentation de GitHub Actions](https://docs.github.com/fr/actions) | intégration continue |
 | [The Twelve-Factor App](https://12factor.net/fr/) (en français) | configuration par l'environnement et autres règles des applications modernes |
 | [Documentation de Docker](https://docs.docker.com/) | images, conteneurs, Compose |
+| [Using uv in Docker](https://docs.astral.sh/uv/guides/integration/docker/) | Dockerfiles de projets Python gérés par uv |
+| [Documentation de Trivy](https://trivy.dev/) | analyse des vulnérabilités des images |
 
 ## Données, expériences, production (phases 2 et 4)
 

@@ -1,0 +1,22 @@
+# P03.8 · The .dockerignore of an ML project. Complete YOUR copy
+# (mon_travail/P03_docker/katas/.dockerignore).
+#
+# A .dockerignore lists, one pattern per line, what `docker build` must NOT send to the
+# builder. Rules (P03 §3): a pattern is relative to the root of the build context;
+# `*` matches anything except "/", `**` any number of folders; a pattern that matches a
+# folder excludes everything inside it; a line starting with `!` re-includes what an
+# earlier line excluded; the last matching line wins; `#` starts a comment.
+#
+# Contract. These must be EXCLUDED:
+#   - the git history (.git) and the virtual environment (.venv);
+#   - the Python caches, at ANY depth: __pycache__ folders, *.pyc files, .pytest_cache;
+#   - the notebook checkpoints, at any depth: .ipynb_checkpoints folders;
+#   - the secrets: .env;
+#   - the datasets: the data folder at the root;
+#   - the model weights, at any depth: *.pt, *.onnx and *.safetensors files.
+# These must be KEPT: src/ (the code), tests/, pyproject.toml, uv.lock, README.md,
+# Dockerfile, and .env.example (it documents the variables, without their values).
+#
+# Test it:  python -m pytest modules/P03_docker/tests/test_dockerignore.py -q
+
+.git

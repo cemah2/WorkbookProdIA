@@ -7,7 +7,8 @@
 - relire `docs/PLAN.md` (le contrat) et `docs/BIBLE.md` (les règles), et demander des changements avant la génération des modules suivants ;
 - faire **P01** (pendant le chapitre 0A de workbookIA) : le lab monte le homelab et installe le dépôt sur la VM `dev` ;
 - après 0A : P00, puis les katas de P01 (P01.12 à P01.15), puis **P02** (Python et git de pro) ;
-- lancer la génération de **P03** (demande G1 de `docs/METHODE.md`).
+- pendant la partie I de workbookIA : **P03** (Docker et conteneurs), qui crée aussi la VM `services` ;
+- lancer la génération de **P04** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -17,8 +18,9 @@
 | P00 · Mode d'emploi du workbook | ✅ | 1 | 8 exercices (3 🧠, 2 🔨, 1 🐛, 1 🧪, 1 💼), 14 tests, 13 flashcards |
 | P01 · Ton homelab : Proxmox, Linux et accès distant | ✅ | 3 | 18 exercices (6 🧠, 4 🧪, 1 📏 🔮, 3 🔨, 1 🐛, 3 💼), 33 tests (3 oracles : glibc, `shutil`, `ssh -G`), 18 flashcards, lab en 10 étapes (A à J) |
 | P02 · Python et git de pro | ✅ | 4 | 19 exercices (6 🧠, 5 🔨, 2 🐛, 3 🧪, 3 💼), 60 tests (oracle `Counter`, six mutants pour le kata de tests), 20 flashcards, lab en 7 étapes (A à G, G facultative) sur un vrai projet `textstats` |
-| P03 · Docker et conteneurs | 📅 prochain | — | |
-| P04 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| P03 · Docker et conteneurs | ✅ | 5 | 17 exercices (6 🧠, 3 🔨, 2 🐛, 2 🧪, 1 📏 🔮, 3 💼), 21 tests dont 6 qui appellent Docker (BuildKit et `docker compose config` comme oracles), 20 flashcards, lab en 7 étapes (A à G) : `textstats` conteneurisé, `wordstore` et PostgreSQL avec Compose, registre privé sur la VM `services` |
+| P04 · Les données en pratique | 📅 prochain | — | |
+| P05 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -32,12 +34,16 @@
 | P01 | katas P01.12 à P01.15 sur la VM `dev` (test oracle glibc : niveau 4 attendu en `host`) | à faire |
 | P02 | le lab sur la VM `dev` : clé SSH pour GitHub (`ssh -T git@github.com`), dépôt public `textstats`, **premier passage de la CI GitHub Actions** (matrice 3.13 et 3.14, `setup-uv@v10.4.0`, cache ; la matrice a été essayée en local avec `UV_PYTHON=3.14 uv sync --locked`), pull request avec revue et Squash and merge, ruleset de l'étape E1 ; tout le reste du lab (uv, ruff, mypy, pytest-cov, pre-commit, stats_report, conflits) a été exécuté dans l'environnement de génération | à faire |
 | P02 | étape G facultative (runner auto-hébergé sur un dépôt privé) | à faire |
+| P03 | étape A : installation de Docker Engine 29.x depuis le dépôt officiel sur Ubuntu 26.04 (`docker.sources`, groupe `docker`) ; `ss -tlnp` de l'étape B2 | à faire |
+| P03 | étape G : VM `services` (clone 102, deux clés SSH dans cloud-init), Docker, registre `registry:3` sur la boucle locale, tunnel SSH depuis `dev` (`LocalForward`), `push` depuis `dev` et `pull` sur `services` ; le registre, le `push` et le `pull` ont été exécutés en local à la génération | à faire |
+| P03 | durées des étapes C et D sur la VM `dev` (12 vCPU) : mesurées à la génération sur 2 vCPU (les tailles, mesurées sur les images de base officielles, doivent se retrouver) | à faire |
 | P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
 
 - **P01** : les katas (P01.12 à P01.15) se font après le chapitre 0A et P00, et non pendant 0A comme le reste du module : ils demandent du Python et l'outil de tests de P00. Le plan (§3 et fiche de P01) le précise désormais.
 - **Outillage** : la fixture `kata_file` (conftest) et `start_module.py` gèrent les katas qui ne sont pas du Python (script bash de P01.15, Dockerfile en P03).
+- **P03** : durée annoncée 9 h au lieu de 8 h (le lab crée aussi la VM `services`) ; le 🐛 « un conteneur qui ne voit pas sa base » est une étape du lab (P03.13, critère observable) et non un kata, parce qu'il se comprend en lisant les journaux d'une vraie pile Compose ; Trivy tourne dans un conteneur tiré de `ghcr.io` (pas de paquet système à installer) ; le kit `wordstore` (service web minimal, bibliothèque standard et psycopg) a été créé pour ce module et resservira.
 - **P02** : le kata 🔨 « des tests paramétrés » du plan est un kata de **conception de cas de test** (P02.9, l'apprenant écrit les cas, six mutants les éprouvent) ; le 🐛 « import qui ne marche qu'à la racine » est dans le lab (P02.14) et non un kata, parce qu'il dépend de la façon de lancer Python ; `typer` est présenté en variante d'argparse, sans exercice ; le runner auto-hébergé est une étape facultative (G), sur un dépôt privé.
 
 ## Correctifs publiés
@@ -45,6 +51,14 @@
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 5 (2026-11-28) : module P03
+
+- Faits vérifiés par recherche : Docker Engine supporte Ubuntu 26.04 (dépôt officiel, fichier `docker.sources`) ; containerd image store par défaut depuis Docker Engine 29.0 ; ports publiés qui contournent `ufw` (page d'installation de Docker) ; limites de Docker Hub (100 téléchargements par 6 h sans compte, 200 avec) ; changement du chemin des données de `postgres:18` (`/var/lib/postgresql`) ; motif d'usage de uv dans Docker ; incident de la chaîne d'approvisionnement de Trivy (19 mars 2026, source Wiz) ; versions : Docker Engine 29.10.1, Compose 5.8.1, Buildx 0.39.1, Distribution 3.1.2, PostgreSQL 18.7 et 19.0, Trivy 0.76.2, NVIDIA Container Toolkit 1.20.2, `nvidia/cuda:13.5.0-base-ubuntu24.04`, psycopg 3.3.9, uv 0.13.10 (décision D11).
+- Environnement de génération : Docker 29.9.3 (démon lancé dans la session) ; les conteneurs y passent par un proxy qui intercepte TLS. Les builds ont utilisé des images de base `python:3.13*` locales enrichies du certificat du proxy ; les tailles publiées ont été remesurées sur les images officielles, le certificat n'étant monté que pendant les `RUN` (secret BuildKit), donc absent des images.
+- Tout le lab hors Proxmox exécuté : `hello-world`, premiers pas, contexte de 107,96 Mo puis 128,86 ko, mesures des trois Dockerfiles de `textstats` (1,87 Go / 240 Mo / 176 Mo ; à froid 16 s / 4,0 s / 2,2 s ; rebuild 10 s / 0,6 s / 0,6 s, médianes de trois mesures), `wordstore` et PostgreSQL 18 avec Compose (bug `localhost`, course au démarrage sans `healthcheck`, secret illisible pour l'utilisateur 10001, persistance avec `down` et perte avec `down -v`), `docker stop` (10,1 s et code 137 sans gestionnaire de `SIGTERM`, 0,2 s avec), OOM à 64 Mo, Trivy (2 914 contre 233 vulnérabilités ; 6 graves corrigeables), secrets dans `docker history` et secret BuildKit, registre `registry:3` avec `push` et `pull`.
+- Katas : `wordstore.Dockerfile` (P03.7), `.dockerignore` (P03.8, règles de Docker portées en Python et vérifiées contre BuildKit sur cinq variantes), `compose.yaml` (P03.9), `cache.Dockerfile` (P03.10) ; référence verte (21 tests), chaque test échoue sur les stubs. Le test de cache utilise des valeurs uniques à chaque lancement (sinon un ancien build en cache le faisait passer sur le stub, repéré par `check_repo.py`).
+- Relecture par un agent jouant l'apprenant novice (katas résolus sans la référence, lab B à G rejoué avec Docker) : 26 remarques, toutes traitées. Les bloquantes : `wordstore` utilisé avant d'être présenté (présentation ajoutée au cours §1) ; un `ENTRYPOINT` passait le test statique de P03.7 mais cassait les tests dynamiques et l'étape E1 (contrat et test exigent un `CMD`, le test d'UID force `--entrypoint id`) ; la taille du contexte à l'étape C2 était un delta de BuildKit (`docker builder prune -af` ajouté et expliqué). Les principales autres : `docker stop` de 10 s en B3 annoncé ; options de uv et rôle de `README.md` expliqués au §3 ; `root` du conteneur = `root` de l'hôte (§4) ; le `compose.yaml` complet de la solution retiré de la fiche (exemple `notes-db` exécuté, plus des fragments validés par `docker compose config`) ; `CMD-SHELL`, `timeout` et `retries` expliqués ; `mem_limit` accepté ; `interval` exigé ; `psql` expliqué avec sa sortie ; consigne de Trivy pour retrouver les totaux ; renvois à la BIBLE remplacés ; listes d'exercices des sections ; tailles remesurées sur les images officielles (et piège de `docker images --tree`) ; une dizaine de termes définis ; deux flashcards (registre, `EXPOSE`).
 
 ### Session 4 (2026-11-27) : module P02
 

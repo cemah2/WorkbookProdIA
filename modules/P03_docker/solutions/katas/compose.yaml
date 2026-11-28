@@ -1,0 +1,50 @@
+# P03.9 · wordstore and its PostgreSQL database, with Docker Compose (reference).
+# Run it from the folder that contains this file, the wordstore/ folder and db_password.txt:
+#   docker compose up -d --build
+
+services:
+  db:
+    image: postgres:18                     # a major version, never latest
+    environment:
+      POSTGRES_USER: wordstore
+      POSTGRES_DB: wordstore
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password   # read from the secret, not written here
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql        # PostgreSQL 18+: mount the parent folder
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wordstore -d wordstore"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+    # No `ports:` here: the database is reachable from the other services only.
+
+  app:
+    build: ./wordstore                     # the Dockerfile of P03.7, copied to wordstore/Dockerfile
+    environment:
+      DB_HOST: db                          # the name of the service, resolved by Docker's DNS
+      DB_NAME: wordstore
+      DB_USER: wordstore
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    ports:
+      - "127.0.0.1:8000:8000"              # published on the host's loopback only
+    depends_on:
+      db:
+        condition: service_healthy         # wait until pg_isready succeeds
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    restart: unless-stopped
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

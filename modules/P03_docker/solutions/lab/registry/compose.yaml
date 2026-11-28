@@ -1,0 +1,15 @@
+# P03 lab, step G: a private image registry on the VM services.
+# Copy this folder to the VM services, then:  docker compose up -d
+services:
+  registry:
+    image: registry:3                      # Distribution 3.x, the reference registry
+    ports:
+      - "127.0.0.1:5000:5000"              # loopback only: the VM dev comes through an SSH tunnel
+    volumes:
+      - registry-data:/var/lib/registry    # the images survive the container
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"   # allows deleting images through the API
+    restart: unless-stopped
+
+volumes:
+  registry-data:

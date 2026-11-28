@@ -1,0 +1,29 @@
+# P03.9 · wordstore and its PostgreSQL database, with Docker Compose. Write YOUR copy
+# (mon_travail/P03_docker/katas/compose.yaml).
+#
+# In the lab (step E), this file sits next to the wordstore/ folder (which contains the
+# Dockerfile of P03.7, renamed Dockerfile) and to db_password.txt.
+#
+# Contract:
+#   - two services, named db and app;
+#   - db:
+#       * image postgres:18 (a major version: never latest);
+#       * user and database both named wordstore (POSTGRES_USER, POSTGRES_DB);
+#       * the password read from the secret db_password (POSTGRES_PASSWORD_FILE pointing to
+#         /run/secrets/db_password): no password written in this file;
+#       * its data in a named volume db-data, mounted at /var/lib/postgresql (PostgreSQL 18+);
+#       * a healthcheck that runs pg_isready, every few seconds (interval: without it,
+#         Docker waits 30 s before the first check);
+#       * NOT published on the host (no ports);
+#   - app:
+#       * built from the folder ./wordstore;
+#       * DB_HOST, DB_NAME, DB_USER and DB_PASSWORD_FILE, so that it reaches db with the
+#         same secret;
+#       * container port 8000 published on port 8000 of the host, on 127.0.0.1 only;
+#       * started only once db is healthy;
+#       * at most 256M of memory (deploy.resources.limits.memory, or mem_limit);
+#   - top-level: the volume db-data, and the secret db_password read from ./db_password.txt.
+#
+# Test it:  python -m pytest modules/P03_docker/tests/test_compose.py -q
+
+services: {}

@@ -1,0 +1,10 @@
+[project]
+name = "wordstore"
+version = "0.1.0"
+description = "A tiny web service that counts words and keeps the totals in PostgreSQL."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = ["psycopg[binary]>=3.3.9"]
+
+[dependency-groups]
+dev = ["pytest==8.4.2"]

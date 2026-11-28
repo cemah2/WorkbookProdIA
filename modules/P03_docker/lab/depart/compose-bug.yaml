@@ -1,0 +1,33 @@
+# P03.13 · wordstore cannot reach its database: run it, find out why (lab, step E1), then fix it.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: wordstore
+      POSTGRES_DB: wordstore
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql
+
+  app:
+    build: ./wordstore
+    environment:
+      DB_HOST: localhost
+      DB_NAME: wordstore
+      DB_USER: wordstore
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - db
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

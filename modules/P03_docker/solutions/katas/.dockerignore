@@ -1,0 +1,23 @@
+# P03.8 · The .dockerignore of an ML project (reference).
+
+# Version control and local environments
+.git
+.venv
+
+# Python caches, at any depth (a bare `__pycache__` would match the root only)
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+
+# Notebook checkpoints, at any depth
+**/.ipynb_checkpoints
+
+# Secrets: never in an image. The example file, without values, stays.
+.env
+!.env.example
+
+# Datasets and model weights: mounted or downloaded at run time, not baked into the image
+data
+**/*.pt
+**/*.onnx
+**/*.safetensors
