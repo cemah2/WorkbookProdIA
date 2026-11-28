@@ -146,8 +146,8 @@ Légende : 🖥️ homelab · 🚀 GPU sur Kaggle (gratuit) · 🚀⁺ extension
   2. SQL : `SELECT`, `WHERE`, `GROUP BY`, `JOIN`, fonctions de fenêtre ; DuckDB (SQL sur des fichiers), puis PostgreSQL dans Docker.
   3. pandas performant et Polars (exécution paresseuse) ; quand changer d'outil.
   4. Valider les données : schéma, contraintes, tests de données (pandera).
-  5. Versionner les données : DVC avec un stockage MinIO sur le homelab ; traçabilité ; pont : data cards (ch. 29).
-- **Exercices** : 🧠 ×6 ; 🔨 ×6 (requêtes SQL vérifiées contre un résultat attendu ; un calcul pandas porté en Polars ; un schéma de validation ; une fonction de lecture par morceaux) ; 🐛 ×2 (un pipeline qui laisse passer des données corrompues ; une jointure qui duplique des lignes) ; 🧪 ×2 (PostgreSQL dans Docker et chargement d'un dataset ; DVC avec MinIO) ; 📏 ×1 avec 🔮 (CSV ou Parquet : taille, temps de lecture d'une colonne) ; 💼 ×3.
+  5. Versionner les données : DVC avec un stockage objet S3 (Garage) sur le homelab ; traçabilité ; fiche des données (🧩, le ch. 29 viendra plus tard).
+- **Exercices** : 🧠 ×6 ; 🔨 ×6 (requêtes SQL vérifiées contre un résultat attendu ; un calcul pandas porté en Polars ; un schéma de validation ; une fonction de lecture par morceaux) ; 🐛 ×2 (un pipeline qui laisse passer des données corrompues ; une jointure qui duplique des lignes) ; 🧪 ×2 (PostgreSQL dans Docker et chargement d'un dataset ; DVC avec Garage) ; 📏 ×1 avec 🔮 (CSV ou Parquet : taille, temps de lecture d'une colonne) ; 💼 ×3.
 
 #### P05 · Des expériences reproductibles — 8 h 🖥️
 - **Quand** : après ch. 9. **Métiers** : MLE, R&D.
@@ -156,7 +156,7 @@ Légende : 🖥️ homelab · 🚀 GPU sur Kaggle (gratuit) · 🚀⁺ extension
   1. Qu'est-ce qu'une expérience : code, données, configuration, environnement et graine en entrée ; métriques et artefacts en sortie.
   2. Reproductibilité : graines, déterminisme, versions figées, empreinte des données.
   3. Configuration : dataclasses, YAML, Hydra (composition, surcharges en ligne de commande, balayages).
-  4. Suivi d'expériences avec MLflow : runs, paramètres, métriques, artefacts, registre de modèles ; un serveur MLflow sur la VM `services` (PostgreSQL + MinIO, Docker Compose).
+  4. Suivi d'expériences avec MLflow : runs, paramètres, métriques, artefacts, registre de modèles ; un serveur MLflow sur la VM `services` (PostgreSQL + Garage, le stockage S3 installé en P04, Docker Compose).
   5. Recherche d'hyperparamètres : grille, aléatoire, Optuna (TPE, élagage) ; comparer honnêtement (pont : validation, ch. 8).
 - **Exercices** : 🧠 ×6 ; 🔨 ×4 (`seed_everything` ; une configuration validée par dataclass ; journaliser un run dans MLflow, testé sur un stockage local ; un objectif Optuna) ; 🐛 ×1 (un script dont le résultat change à chaque exécution) ; 🧪 ×2 (déployer la pile MLflow ; un balayage Optuna sur un modèle scikit-learn, analysé dans l'interface MLflow) ; 🔮 ×1 (l'écart de score dû à la seule graine) ; 💼 ×3.
 

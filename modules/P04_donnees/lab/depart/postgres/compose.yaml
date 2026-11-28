@@ -1,0 +1,32 @@
+# P04 lab, part F: a PostgreSQL 18 database for the TriVision log, on the VM dev.
+# Before the first start, create the password file (as in P03, lab step E0):
+#   openssl rand -hex 16 > db_password.txt && chmod 644 db_password.txt
+# Then: docker compose up -d
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: trivision
+      POSTGRES_DB: trivision
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - pg-data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5432:5432"   # reachable from the VM itself only (your Python scripts)
+    shm_size: 256mb             # shared memory for the parallel workers of PostgreSQL
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trivision -d trivision"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+volumes:
+  pg-data:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

@@ -1,0 +1,21 @@
+# P04 lab, part G: configuration of Garage (S3-compatible object storage), VM services.
+# One node, one copy of each object: enough for a homelab (the Proxmox backups of the
+# VM protect the data). The secrets are NOT here: they come from the .env file.
+
+metadata_dir = "/var/lib/garage/meta"   # the index of the objects (small, on the VM disk)
+data_dir = "/var/lib/garage/data"       # the objects themselves
+db_engine = "sqlite"
+replication_factor = 1                  # a single node: a single copy
+
+# 0.0.0.0: every IPv4 address of the container. (The documentation of Garage writes [::],
+# IPv6, which fails with "Address family not supported" where IPv6 is disabled.)
+rpc_bind_addr = "0.0.0.0:3901"          # port used between Garage nodes (one node here)
+rpc_public_addr = "127.0.0.1:3901"
+
+[s3_api]
+s3_region = "garage"                    # S3 clients must announce this region
+api_bind_addr = "0.0.0.0:3900"          # the S3 API: the port used by DVC (and MLflow, P05)
+root_domain = ".s3.garage.localhost"
+
+[admin]
+api_bind_addr = "0.0.0.0:3903"          # administration API (health, metrics)

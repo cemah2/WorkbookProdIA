@@ -25,6 +25,12 @@ scikit-learn==1.6.1
 # --- Specific to this workbook ----------------------------------------
 threadpoolctl==3.8.0  # P01 lab (bench_matmul.py); already a dependency of scikit-learn
 pyyaml==6.0.4         # P02 tests (ci.yml kata); already a dependency of jupyterlab
+pyarrow==26.0.1       # P04 (Parquet, pandas engine="pyarrow")
+duckdb==2.0.1         # P04 (SQL on files)
+polars==2.2.0         # P04 (lazy DataFrames)
+pandera==0.36.0       # P04 (data validation: import pandera.pandas)
+psycopg[binary]==3.3.9  # P04 (PostgreSQL client)
+# DVC (P04) is a command-line tool, installed apart: uv tool install "dvc[s3]==3.67.1"
 
 # --- Tests and notebooks (same versions as workbookIA) ----------------
 pytest==8.4.2

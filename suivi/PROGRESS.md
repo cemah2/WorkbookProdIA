@@ -8,7 +8,8 @@
 - faire **P01** (pendant le chapitre 0A de workbookIA) : le lab monte le homelab et installe le dépôt sur la VM `dev` ;
 - après 0A : P00, puis les katas de P01 (P01.12 à P01.15), puis **P02** (Python et git de pro) ;
 - pendant la partie I de workbookIA : **P03** (Docker et conteneurs), qui crée aussi la VM `services` ;
-- lancer la génération de **P04** (demande G1 de `docs/METHODE.md`).
+- après le checkpoint CP1 de workbookIA : **P04** (les données en pratique), qui installe Garage sur la VM `services` ;
+- lancer la génération de **P05** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -19,8 +20,9 @@
 | P01 · Ton homelab : Proxmox, Linux et accès distant | ✅ | 3 | 18 exercices (6 🧠, 4 🧪, 1 📏 🔮, 3 🔨, 1 🐛, 3 💼), 33 tests (3 oracles : glibc, `shutil`, `ssh -G`), 18 flashcards, lab en 10 étapes (A à J) |
 | P02 · Python et git de pro | ✅ | 4 | 19 exercices (6 🧠, 5 🔨, 2 🐛, 3 🧪, 3 💼), 60 tests (oracle `Counter`, six mutants pour le kata de tests), 20 flashcards, lab en 7 étapes (A à G, G facultative) sur un vrai projet `textstats` |
 | P03 · Docker et conteneurs | ✅ | 5 | 17 exercices (6 🧠, 3 🔨, 2 🐛, 2 🧪, 1 📏 🔮, 3 💼), 21 tests dont 6 qui appellent Docker (BuildKit et `docker compose config` comme oracles), 20 flashcards, lab en 7 étapes (A à G) : `textstats` conteneurisé, `wordstore` et PostgreSQL avec Compose, registre privé sur la VM `services` |
-| P04 · Les données en pratique | 📅 prochain | — | |
-| P05 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| P04 · Les données en pratique | ✅ | 6 | 20 exercices (6 🧠, 6 🔨, 2 🐛, 1 📏 🔮, 2 🧪, 3 💼), 31 tests (oracles : pandas pour les requêtes SQL et le port Polars, dix tableaux corrompus pour le schéma, espion de `pd.read_csv`, partition abîmée), 20 flashcards, lab en 7 étapes (A à G) sur un journal synthétique de 2 millions d'événements : CSV et Parquet, DuckDB, Polars, pandera, PostgreSQL 18, DVC et Garage |
+| P05 · Des expériences reproductibles | 📅 prochain | — | |
+| P06 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -37,6 +39,8 @@
 | P03 | étape A : installation de Docker Engine 29.x depuis le dépôt officiel sur Ubuntu 26.04 (`docker.sources`, groupe `docker`) ; `ss -tlnp` de l'étape B2 | à faire |
 | P03 | étape G : VM `services` (clone 102, deux clés SSH dans cloud-init), Docker, registre `registry:3` sur la boucle locale, tunnel SSH depuis `dev` (`LocalForward`), `push` depuis `dev` et `pull` sur `services` ; le registre, le `push` et le `pull` ont été exécutés en local à la génération | à faire |
 | P03 | durées des étapes C et D sur la VM `dev` (12 vCPU) : mesurées à la génération sur 2 vCPU (les tailles, mesurées sur les images de base officielles, doivent se retrouver) | à faire |
+| P04 | étape G : Garage sur la VM `services` (kit copié par `scp`, `.env` créé sur place, image `dxflrs/garage:v2.6.0` tirée de Docker Hub), tunnel `services-s3` depuis `dev`, `ssh services 'grep …'` pour la clé ; Garage, DVC (`push`, `pull`, `checkout`) et les empreintes ont été exécutés en local à la génération | à faire |
+| P04 | étapes A à F sur la VM `dev` : `/data/trivision` sur le SSD, durées sur 12 vCPU (mesurées à la génération sur 2 vCPU : les tailles, comptes, moyennes et empreintes doivent se retrouver), `uv tool install` de DVC et `~/.local/bin` dans le `PATH` d'Ubuntu 26.04 | à faire |
 | P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
@@ -46,11 +50,22 @@
 - **P03** : durée annoncée 9 h au lieu de 8 h (le lab crée aussi la VM `services`) ; le 🐛 « un conteneur qui ne voit pas sa base » est une étape du lab (P03.13, critère observable) et non un kata, parce qu'il se comprend en lisant les journaux d'une vraie pile Compose ; Trivy tourne dans un conteneur tiré de `ghcr.io` (pas de paquet système à installer) ; le kit `wordstore` (service web minimal, bibliothèque standard et psycopg) a été créé pour ce module et resservira.
 - **P02** : le kata 🔨 « des tests paramétrés » du plan est un kata de **conception de cas de test** (P02.9, l'apprenant écrit les cas, six mutants les éprouvent) ; le 🐛 « import qui ne marche qu'à la racine » est dans le lab (P02.14) et non un kata, parce qu'il dépend de la façon de lancer Python ; `typer` est présenté en variante d'argparse, sans exercice ; le runner auto-hébergé est une étape facultative (G), sur un dépôt privé.
 
+- **P04** : le stockage S3 est **Garage** et non MinIO (décision D12 : MinIO communautaire archivé) ; le journal de TriVision est **synthétique** (`make_trivision.py`, déterministe), le vrai dataset d'images n'arrivant qu'en P08 ; le 🧪 « PostgreSQL dans Docker » commence par la validation du journal avec le kata P04.9 (lab, étape E) ; le 📏 🔮 couvre aussi DuckDB et Polars sur les mêmes fichiers (lab, étapes C et D) ; la fiche des données est un encadré 🧩 (le chapitre 29 de workbookIA vient bien plus tard) et non un 🔗 Pont ; la fiche dépasse la fourchette de la BIBLE (environ 11 000 mots hors code, contre 9 000 au plus) et le module dure 10 h 30 au lieu de 10 h : les cinq notions du plan y deviennent huit sections (PostgreSQL, Polars et le stockage objet demandent chacun une section complète), et la relecture novice a fait ajouter une trentaine de définitions (règle d'explication, BIBLE §9, prioritaire).
+
 ## Correctifs publiés
 
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 6 (2026-11-28) : module P04
+
+- Faits vérifiés par recherche : pandas 3.0.0 (21 janvier 2026 : type `str`, Copy-on-Write) ; Polars 2.0 (6 octobre 2026 : moteur en flux par défaut, ordre des lignes non garanti après `group_by` et `join`) ; DuckDB 2.0.0 LTS (21 octobre 2026, support jusqu'en octobre 2027, fichiers de base illisibles par les versions 1.x) ; MinIO communautaire (images arrêtées en octobre 2025, maintenance le 3 décembre 2025, dépôt archivé en février puis le 25 avril 2026), d'où Garage 2.6.0 (AGPL-3.0) ; versions : PyArrow 26.0.1, DuckDB 2.0.1, Polars 2.2.0, pandera 0.36.0, psycopg 3.3.9, DVC 3.67.1 et dvc-s3, PostgreSQL 18.7 ; *skip scan* des index B-tree depuis PostgreSQL 18 (`Index Searches`) (décision D12).
+- Générateur `make_trivision.py` (journal synthétique déterministe : 2 001 988 événements sur 28 jours, cinq défauts plantés et des poids manquants légitimes).
+- Tout le lab hors Proxmox exécuté : CSV 105,1 Mio contre Parquet 26,4 Mio (zstd) et 33,0 Mio (snappy) ; `read_csv` 1,25 s, 4,33 s avec `parse_dates`, 0,26 s avec `engine="pyarrow"` ; une colonne en 0,34 s (CSV) contre 0,011 s (Parquet) ; DuckDB 0,215 s contre 0,015 s ; plans de Polars ; validation pandera (7 201 lignes invalides) ; PostgreSQL 18 dans Compose (`COPY` de 2 millions de lignes en 2,2 s, refus de la clé primaire, `Seq Scan` 68 ms contre index 3,8 ms, table propre de 1 996 772 lignes avec contraintes) ; Garage en un nœud et DVC (`push`, perte et `pull`, deuxième version dédoublonnée, `checkout`). Mesures du cours : vectorisé 2,1 ms contre `apply` 254 ms ; `INSERT` 122 µs, `executemany` 11 µs, `COPY` 1 µs par ligne.
+- Katas : `queries.py` (P04.7), `polars_port.py` (P04.8), `schema.py` (P04.9), `chunks.py` (P04.10), `formats.py` (P04.11), `dtypes.py` (P04.12), `clean_pipeline.py` (P04.13, 🐛), `join_bug.py` (P04.14, 🐛) ; référence verte (32 tests), chaque test échoue sur les stubs ; mutants vérifiés (lecture sans tri, `keep="last"`, borne de date sans fuseau).
+- Relecture par un agent jouant l'apprenant novice (katas résolus sans la référence, lab A à G rejoué avec Docker, Garage en local) : 36 remarques, toutes traitées. Les bloquantes : la docstring de P04.7 promettait des requêtes valables sur PostgreSQL, où `ROUND(double precision, integer)` n'existe pas (promesse retirée, piège ajouté au cours §5) ; un indice de P04.12 affirmait qu'un `bool` est « entier » pour pandas. Les principales autres : `merge`, `CASE WHEN`, `count(*) FILTER`, `BETWEEN`, sous-requête et `parse_dates` expliqués au cours ; piège des dates avec fuseau dans pandera ; messages du test de schéma lisibles (règle qui plante détectée, colonne en faute vérifiée) ; tests renforcés (entrée mélangée pour `read_day`, première occurrence pour le nettoyage) ; rythme du journal et scénario de volume corrigés ; plan du *skip scan* remesuré juste après `ANALYZE` ; quatre indices trop complets réduits ; percentiles en 🔗 Pont vers workbookIA ch. 2 ; une vingtaine de termes définis.
+- `.gitignore` : fichiers de mot de passe des labs exclus (`db_password.txt`, `*password*.txt`), l'apprenant commitant `mon_travail/`.
 
 ### Session 5 (2026-11-28) : module P03
 

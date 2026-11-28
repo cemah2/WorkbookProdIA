@@ -37,6 +37,12 @@
 | Ressource | Pour quoi |
 |---|---|
 | [Documentation de DuckDB](https://duckdb.org/docs/) | SQL sur des fichiers |
+| [Documentation d'Apache Parquet](https://parquet.apache.org/docs/) | le format en colonnes : groupes de lignes, encodages, statistiques (P04) |
+| [Documentation de PostgreSQL, « Using EXPLAIN »](https://www.postgresql.org/docs/current/using-explain.html) | lire un plan d'exécution (P04) |
+| [Guide de l'utilisateur de Polars](https://docs.pola.rs/) | DataFrames paresseux, moteur en flux (P04) |
+| [Documentation de pandera](https://pandera.readthedocs.io/) | schémas de validation des données (P04) |
+| [Documentation de DVC](https://doc.dvc.org/) | versionner les données (P04) |
+| [Documentation de Garage](https://garagehq.deuxfleurs.fr/documentation/quick-start/) | stockage objet S3 auto-hébergé (P04) |
 | [Documentation de MLflow](https://mlflow.org/docs/latest/) | suivi d'expériences, registre de modèles |
 | [Documentation de FastAPI](https://fastapi.tiangolo.com/) | API d'inférence |
 | [Documentation d'ONNX Runtime](https://onnxruntime.ai/docs/) | inférence optimisée |

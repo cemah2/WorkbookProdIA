@@ -25,6 +25,8 @@ htmlcov/
 *.key
 id_rsa*
 id_ed25519*
+db_password.txt
+*password*.txt
 
 # ---------------------------------------------------------------
 # Heavy or downloaded data, model weights and experiment outputs

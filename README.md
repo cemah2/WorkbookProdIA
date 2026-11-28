@@ -24,7 +24,7 @@ Le détail, compétence par compétence : [`annexes/metiers.md`](annexes/metiers
 |---|---|---|
 | **0 · Prise en main** | [P00 Mode d'emploi du workbook](modules/P00_mode_emploi/01_cours.md) ✅ | 1 h |
 | **1 · L'atelier de l'ingénieur** | [P01 Ton homelab : Proxmox, Linux et accès distant](modules/P01_homelab/01_cours.md) ✅ · [P02 Python et git de pro](modules/P02_python_git/01_cours.md) ✅ · [P03 Docker et conteneurs](modules/P03_docker/01_cours.md) ✅ | 28 h |
-| **2 · Données et premier modèle en production** | P04 Les données en pratique · P05 Des expériences reproductibles · P06 Servir un modèle · **PJ1** Un modèle tabulaire en production sur ton homelab | 38 h |
+| **2 · Données et premier modèle en production** | [P04 Les données en pratique](modules/P04_donnees/01_cours.md) ✅ · P05 Des expériences reproductibles · P06 Servir un modèle · **PJ1** Un modèle tabulaire en production sur ton homelab | 38 h |
 | **3 · PyTorch d'ingénieur** | P07 PyTorch sous le capot · P08 La boucle d'entraînement professionnelle et le débogage · P09 Entraîner vite · P10 Entraîner à plusieurs · **PJ2** TriVision 1 : entraîner le modèle | 53 h |
 | **4 · Industrialiser** | P11 Optimiser l'inférence · P12 Servir et surveiller en production · P13 Keras 3, TensorFlow et JAX · P14 (option) Le C++ utile · **PJ3** TriVision 2 : en production | 46 h (+ 6 h) |
 | **5 · R&D** | P15 Du papier au code · P16 Méthodologie expérimentale et stabilité d'entraînement · P17 Le Transformer moderne · P18 Apprentissage auto-supervisé et modèles de fondation en vision · P19 Écrire des kernels GPU · P20 Les LLM en production · **PJ4** Reproduire et étendre un papier | 68 h |
@@ -82,7 +82,7 @@ python -m pytest modules/P00_mode_emploi -q # teste ton code : ⏳ pas encore fa
 | Machine (Proxmox) | Rôle | Créée au module |
 |---|---|---|
 | VM `dev` (Ubuntu Server 26.04 LTS) | développement, entraînement sur CPU, notebooks, Docker | P01 |
-| VM `services` | registre d'images, puis MLflow, PostgreSQL, MinIO, Prometheus, Grafana | P03 (complétée en P05 et P12) |
+| VM `services` | registre d'images, stockage objet S3 (Garage), puis MLflow, PostgreSQL, Prometheus, Grafana | P03 (complétée en P04, P05 et P12) |
 | VM `worker-1` et `worker-2` | entraînement distribué sur plusieurs nœuds, cluster Kubernetes (k3s) | P10, P12 |
 
 Le serveur n'a pas de GPU : c'est réaliste (beaucoup de modèles tournent en production sur CPU), et les modules en tirent parti (AVX-512, ONNX Runtime, OpenVINO, llama.cpp). Les parties qui exigent un GPU NVIDIA sont marquées 🚀 et se font gratuitement sur Kaggle (deux GPU T4) ; quelques extensions facultatives (🚀⁺) demandent un GPU plus récent, sur Colab Pro ou RunPod.

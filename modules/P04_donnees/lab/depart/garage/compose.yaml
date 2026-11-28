@@ -1,0 +1,24 @@
+# P04 lab, part G: Garage, an S3-compatible object storage, on the VM services.
+# Before the first start, create the .env file with the secrets (lab, step G2).
+# Then: docker compose up -d
+
+services:
+  garage:
+    image: dxflrs/garage:v2.6.0
+    # --single-node: configure a cluster of one node; --default-bucket: create the bucket
+    # GARAGE_DEFAULT_BUCKET and an access key from the GARAGE_DEFAULT_* variables of .env
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    env_file: .env
+    environment:
+      GARAGE_DEFAULT_BUCKET: trivision-data
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    ports:
+      - "127.0.0.1:3900:3900"   # S3 API, on the loopback of services: reached by SSH tunnel
+    restart: unless-stopped
+
+volumes:
+  garage-meta:
+  garage-data:

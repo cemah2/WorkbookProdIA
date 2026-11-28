@@ -47,7 +47,7 @@ Ton serveur Proxmox va te servir de **homelab** (laboratoire à la maison) : un 
 flowchart TB
     subgraph PVE["Serveur Proxmox (Xeon E-2378G, 128 Go)"]
         DEV["VM dev — P01<br/>développement, entraînement sur CPU, notebooks"]
-        SRV["VM services — P03, P05, P12<br/>MLflow, PostgreSQL, MinIO, registre, Grafana"]
+        SRV["VM services — P03, P04, P05, P12<br/>registre, Garage (S3), MLflow, PostgreSQL, Grafana"]
         W["VM worker-1 et worker-2 — P10, P12<br/>entraînement distribué, Kubernetes"]
     end
     PC["Ton ordinateur<br/>VS Code, navigateur"] -- SSH --> DEV
