@@ -177,3 +177,20 @@ def test_check_project_reports_grid_and_hints(tmp_path):
     problems = check_repo.check_project(project)
     assert any("19.5" in p for p in problems), problems
     assert any("J2" in p for p in problems), problems
+
+
+def test_expect_error_reports_a_wrong_exception(expect_error):
+    def wrong_exception():
+        raise IndexError("step must be positive")
+
+    expected = "attendu une exception ValueError, obtenu IndexError"
+    with pytest.raises(pytest.fail.Exception, match=expected):
+        expect_error(ValueError, wrong_exception, "un pas négatif")
+
+
+def test_expect_error_lets_not_implemented_through(expect_error):
+    def not_written_yet():
+        raise NotImplementedError("P00.1")
+
+    with pytest.raises(NotImplementedError):
+        expect_error(ValueError, not_written_yet, "un kata pas encore écrit")

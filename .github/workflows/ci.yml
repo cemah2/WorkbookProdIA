@@ -17,8 +17,10 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - name: Install the pinned dependencies
-        run: pip install -r requirements.txt
+      - name: Install the pinned dependencies (PyTorch CPU first, see requirements.txt)
+        run: |
+          pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
       - name: Check the repository (tools/check_repo.py)
         run: python tools/check_repo.py
 

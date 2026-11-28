@@ -64,6 +64,10 @@
 | Ressource | Pour quoi |
 |---|---|
 | [Documentation et tutoriels de PyTorch](https://pytorch.org/tutorials/) | la référence ; en particulier les tutoriels sur le profilage, la précision mixte et le distribué |
+| [PyTorch, « Tensor Views »](https://docs.pytorch.org/docs/2.11/tensor_view.html) | la liste des opérations qui rendent des vues (P07) |
+| [PyTorch, « Autograd mechanics »](https://docs.pytorch.org/docs/2.11/notes/autograd.html) | le graphe, le compteur de versions, `no_grad` et `inference_mode` (P07) |
+| [PyTorch, « Extending PyTorch »](https://docs.pytorch.org/docs/2.11/notes/extending.html) | écrire une `torch.autograd.Function` (P07) |
+| [E. Yang, « PyTorch internals »](http://blog.ezyang.com/2019/05/pytorch-internals/) | stockage, pas et autograd vus de l'intérieur, par un développeur de PyTorch (P07) |
 | [Dive into Deep Learning](https://d2l.ai/) | un livre gratuit avec du code PyTorch, JAX et TensorFlow côte à côte |
 | [Understanding Deep Learning](https://udlbook.github.io/udlbook/) (S. Prince) | un livre gratuit, clair, à jour sur les architectures modernes |
 | [nanoGPT](https://github.com/karpathy/nanoGPT) (A. Karpathy) | un GPT minimal et lisible, base du module P17 |

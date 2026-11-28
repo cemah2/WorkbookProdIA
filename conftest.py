@@ -149,6 +149,14 @@ def expect_error():
             result = call()
         except exc_type:
             return
+        except NotImplementedError:
+            raise  # a kata not written yet: shown as ⏳, not as a wrong exception
+        except Exception as other:  # any other exception is a bug of the code under test
+            pytest.fail(
+                f"{description} : attendu une exception {exc_type.__name__}, obtenu "
+                f"{type(other).__name__} : {other}",
+                pytrace=False,
+            )
         pytest.fail(
             f"{description} : attendu une exception {exc_type.__name__}, obtenu le résultat "
             f"{result!r}",

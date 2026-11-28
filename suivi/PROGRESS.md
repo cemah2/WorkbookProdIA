@@ -12,7 +12,8 @@
 - après le chapitre 9 de workbookIA : **P05** (des expériences reproductibles), qui installe MLflow sur la VM `services` ;
 - après le checkpoint CP3 de workbookIA : **P06** (servir un modèle), qui déploie l'API du modèle de chiffres sur la VM `services` ;
 - après P06 : le projet **PJ1** (un modèle tabulaire en production sur ton homelab), dans ton propre dépôt GitHub public, à partir du kit `projets/PJ1_maintenance/depart/` ;
-- lancer la génération de **P07** (demande G1 de `docs/METHODE.md`).
+- après le chapitre 20 de workbookIA : **P07** (PyTorch sous le capot), sur la VM `dev` ;
+- lancer la génération de **P08** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -27,8 +28,9 @@
 | P05 · Des expériences reproductibles | ✅ | 7 | 17 exercices (6 🧠, 4 🔨, 1 🐛, 1 📏 🔮, 2 🧪, 3 💼), 43 tests (oracles : `FixedTrial` d'Optuna rejoué contre les plis, `MlflowClient` relu sur un stockage SQLite, sous-processus avec deux `PYTHONHASHSEED` ; mutants vérifiés : ordre des `suggest_*` inversé, colonnes triées), 19 flashcards, lab en 6 étapes (A à F) : pile MLflow (PostgreSQL 18, Garage) sur la VM `services`, dispersion due à la graine, Hydra et MLflow, balayage Optuna, registre et run reproduit |
 | P06 · Servir un modèle | ✅ | 8 | 17 exercices (6 🧠, 4 🔨, 2 🐛, 1 🧪, 1 📏 🔮, 3 💼), 58 tests (oracles : `np.percentile`, `TestClient`, `/openapi.json` ; neuf API boguées pour le kata de tests P06.8 ; lifespan comptée par un faux chargeur), 20 flashcards, lab en 6 étapes (A à F) : export du modèle depuis le registre MLflow, API FastAPI sur `dev`, latence, image Docker avec le modèle, débit selon les workers (locust), déploiement sur `services` et retour arrière |
 | PJ1 · Un modèle tabulaire en production sur ton homelab | ✅ | 9 | maintenance prédictive sur AI4I 2020 (UCI, CC BY 4.0) ; cahier des charges en six jalons (16 h), grille sur 20, indices, kit (stubs avec contrats, 15 tests de contrat), solution de référence complète (34 tests, MLflow, registre et promotion sur le coût en validation croisée, API, image, Compose, CI, script des tableaux de la model card) |
-| P07 · PyTorch sous le capot | 📅 prochain | — | |
-| P08 à P24, PJ2 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| P07 · PyTorch sous le capot | ✅ | 10 | 19 exercices (6 🧠, 6 🔨, 2 🐛, 1 📄, 1 🧪 🔮 📏, 3 💼), 44 tests (oracles : PyTorch lui-même pour les pas, `F.silu` et `gradcheck`, `nn.BatchNorm1d(affine=False)`, `torch.fake_quantize_per_tensor_affine`, `torch.linalg.lstsq`), 20 flashcards, lab en 6 étapes (A à F) : anatomie des tenseurs, vues et copies, coût de la disposition mémoire, types numériques selon le processeur, mémoire gardée par l'autograd, hooks sur un réseau aux ReLU mortes |
+| P08 · La boucle d'entraînement professionnelle et le débogage | 📅 prochain | — | |
+| P09 à P24, PJ2 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -55,6 +57,9 @@
 | P06 | étapes C et E sur la VM `dev` : latences et débits sur des cœurs plus rapides, `taskset -c 2-11` pour locust (à la génération, 2 vCPU : locust partageait les cœurs de l'API) ; les rapports (1 image contre 100, 1 worker contre 2) et la forme du tableau doivent se retrouver | à faire |
 | PJ1 | la solution de référence sur le homelab : serveur MLflow de `services` (tunnel `services-mlflow`), registre de `services` (tunnel `services-registry`), Compose sur `services` (port 8010, tunnel `services-maint`) ; à la génération, tout a été exécuté avec un serveur MLflow local (SQLite), un registre `registry:3` et Compose locaux, sur 2 vCPU (latence p50 8,2 ms, p99 12,9 ms ; 151 req/s à 16 utilisateurs, locust sur les mêmes cœurs) | à faire |
 | PJ1 | Trivy sur une base `python:3.13-slim` fraîchement tirée : la faille HIGH de `libzstd1` (corrigée dans Debian 13 en `1.5.7+dfsg-1+deb13u1`) doit disparaître ; la base locale de génération était plus ancienne | à faire |
+| P07 | étape A : installation de PyTorch 2.11.0 CPU sur la VM `dev` (`2.11.0+cpu 12 AVX512` attendu) | à faire |
+| P07 | étape D : types numériques sur le Xeon E-2378G (sans `avx512_bf16`, `amx_bf16` ni `avx512_fp16`) : bfloat16 et float16 devraient être bien plus lents que float32 ; la génération ne l'a que simulé (instructions interdites à oneDNN et MKL) | à faire |
+| P07 | étapes C, E et F sur 12 vCPU : durées plus courtes, rapports à retrouver (étape C : `x + x.t()` environ 5 fois `x + x`) | à faire |
 | P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
@@ -72,11 +77,21 @@
 
 - **PJ1** : le plan ne fixait pas le jeu de données : *AI4I 2020 Predictive Maintenance* (UCI, CC BY 4.0), synthétique, choisi pour un vrai problème de coût (classes déséquilibrées, fuite à éviter, seuil métier) entraînable en quelques secondes sur CPU (décision D15). Le projet se fait dans un dépôt GitHub à part, que l'apprenant crée à partir du kit `depart/` (et non dans `mon_travail/`) ; la correction (demande C) pointe vers ce dépôt. L'outillage du workbook vérifie désormais les projets (`check_repo.py`) et sa CI rejoue celle de la solution (job `pj1-solution`). Durée annoncée **16 h** au lieu de 12 h : la relecture novice estimait 18 à 22 h pour la première version ; les explications ajoutées et la réorganisation du jalon J2 la ramènent vers 16 h (à confirmer par ton retour d'étude, demande E).
 
+- **P07** : un exercice 📄 ajouté (P07.15, la page « Tensor Views » de la documentation), non prévu au plan ; le 🧪 avec 🔮 et 📏 est un seul exercice (P07.16), en six étapes. PyTorch entre dans l'environnement du workbook (version CPU installée avant `requirements.txt`, décision D16). Durée annoncée 11 h au lieu des 10 h du plan, d'après l'estimation de la relecture novice (11 h 30 à 12 h 30 pour la première version, avant les explications ajoutées).
+
 ## Correctifs publiés
 
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 10 (2026-11-28) : module P07
+
+- Faits vérifiés par recherche et à l'exécution : PyTorch 2.11.0 (version stable ; la version CPU embarque MKL et oneDNN 3.10.2, et occupe 721 Mo une fois installée) ; `torch.finfo` des quatre types réels (plus grand float16 65 504, plus petit normal $6{,}1 \times 10^{-5}$, annulation sous $3 \times 10^{-8}$) ; accumulation bloquée à 256 en float16 et à 32 en bfloat16 en ajoutant 0,1 ; règles de promotion (y compris la division d'entiers qui rend un float32) ; débordement circulaire d'int8 ; `setup_context` depuis PyTorch 2.0 et `torch.library.custom_op` depuis 2.4 ; avertissement de `.grad` sur un tenseur non feuille ; erreurs « graphe déjà libéré » et « compteur de version » ; `zero_grad` qui met `None` par défaut ; initialisation de `nn.Linear` ; `torch.fake_quantize_per_tensor_affine` et son gradient.
+- Mesures (CPU de génération, 2 vCPU avec `amx_bf16`, `avx512_bf16` et `avx512_fp16`) : coût des dispositions mémoire (`x + x.t()` 5,3 fois `x + x`, environ 30 fois sans le coût d'allocation ; produit de matrices insensible à la transposition) ; vitesse des types numériques en natif et en émulant un processeur sans instructions bfloat16 ni float16 (`ONEDNN_MAX_CPU_ISA`, `MKL_ENABLE_INSTRUCTIONS`) ; mémoire gardée pour la passe arrière d'un MLP et effet de `torch.inference_mode`.
+- Kit de départ du lab : six scripts (anatomie d'un tenseur, quiz des vues en 12 cas, trois mesures, inspection d'un MLP qui réutilise les katas de l'apprenant) ; 8 katas, 44 tests (tous rouges sur les stubs, verts sur la référence).
+- Outillage : PyTorch CPU installé avant `requirements.txt` (README d'installation, `check_env.py`, CI) ; `expect_error` affiche désormais le type et le message obtenus (2 tests d'outillage ajoutés).
+- Relecture par un agent jouant l'apprenant novice (fiche lue, katas résolus sans la référence, lab exécuté) : 31 remarques, toutes traitées. Les principales : la fiche donnait les mesures du lab avant ses 🔮 (mesures repliées dans des blocs à ouvrir après le lab) ; six indices 3 donnaient la solution complète (allégés) ; la justification de `gradgradcheck` était fausse (P07.18) ; les données de P07.14 manquaient à l'énoncé ; le tableau de promotion oubliait la division d'entiers ; seuil d'annulation du float16 erroné à plusieurs endroits ; gestionnaire de contexte, méthode statique, noyau de calcul, VNNI, oneDNN, embedding et point zéro non expliqués ; le coût d'allocation faussait la mesure de `x + x` (lignes `out=` ajoutées) ; durée sous-estimée (11 h annoncées au lieu de 10 h).
 
 ### Session 9 (2026-11-28) : projet PJ1
 

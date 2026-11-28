@@ -55,14 +55,22 @@ def pinned_requirements() -> dict[str, str | None]:
     return pins
 
 
+# Packages installed from another index than PyPI, before requirements.txt (P07).
+SPECIAL_INSTALL = {
+    "torch": "`uv pip install torch=={version} --index-url https://download.pytorch.org/whl/cpu`",
+}
+
+
 def check_packages() -> None:
     for name, wanted in pinned_requirements().items():
         try:
             installed = metadata.version(name)
         except metadata.PackageNotFoundError:
-            report("❌", name, "absent : `uv pip install -r requirements.txt`")
+            remedy = SPECIAL_INSTALL.get(name, "`uv pip install -r requirements.txt`")
+            report("❌", name, "absent : " + remedy.format(version=wanted))
             continue
-        if wanted is None or installed == wanted:
+        # a local version label (2.11.0+cpu: the CPU build) is the same version
+        if wanted is None or installed.split("+", 1)[0] == wanted:
             report("✅", name, installed)
         else:
             report("⚠️", name, f"{installed} (référence : {wanted})")

@@ -26,8 +26,11 @@ cd WorkbookProdIA
 ```bash
 uv venv --python 3.13 .venv          # crée .venv/ avec Python 3.13 (téléchargé s'il manque)
 source .venv/bin/activate            # active l'environnement : ton invite commence par (.venv)
+uv pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu   # PyTorch, version CPU
 uv pip install -r requirements.txt   # installe les versions figées du workbook
 ```
+
+PyTorch (utilisé à partir du module P07) s'installe **avant** le reste, depuis le dépôt de paquets de PyTorch, rubrique `cpu` : le paquet de PyPI embarque les bibliothèques CUDA (plusieurs gigaoctets), inutiles sans GPU. `requirements.txt` demande la même version, que la version CPU (`2.11.0+cpu`) satisfait. Le module P07 (lab, étape A) explique ces commandes.
 
 À chaque nouvelle session de terminal, réactive l'environnement avec `source .venv/bin/activate`.
 
