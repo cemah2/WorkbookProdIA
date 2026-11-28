@@ -11,7 +11,10 @@ Checks (docs/BIBLE.md §8, §11, §13, §16, §18):
 3. katas: every stub has a reference with the same public functions, classes and parameters;
 4. flashcards: header ``front;back;tags``, three fields, tags ``wpia::pNN::…``;
 5. tests: the reference passes everything (``--impl=ref``) and every test fails on the stubs
-   (``--impl=stubs``).
+   (``--impl=stubs``);
+6. projects (§14): README.md, GRILLE.md, 04_indices.md and depart/ exist (solution/ for PJ1
+   and PJ2); the grid totals 20 points; every milestone ``### JN · …`` of the README has its
+   hints ``### JN — …``.
 Exit code 0 when everything is fine, 1 otherwise.
 """
 
@@ -42,6 +45,10 @@ REQUIRED_FILES = (
 )
 REQUIRED_DIRS = ("katas", "tests", "solutions/katas")
 HEADING = re.compile(r"^### (P\d{2})\.(\d+) — (.+)$", re.MULTILINE)
+PROJECT_FILES = ("README.md", "GRILLE.md", "04_indices.md")
+PROJECTS_WITH_SOLUTION = ("PJ1", "PJ2")
+MILESTONE = re.compile(r"^### (J\d+) · ", re.MULTILINE)
+MILESTONE_HINT = re.compile(r"^### (J\d+) — ", re.MULTILINE)
 
 
 def exercise_headings(path: Path) -> dict[int, str]:
@@ -164,6 +171,41 @@ def check_flashcards(module: Path) -> list[str]:
     return problems
 
 
+def grid_points(path: Path) -> float:
+    """Sum of the "Points" column of every table of a grid (decimal comma accepted)."""
+    total, column = 0.0, None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            column = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if column is None:
+            column = cells.index("Points") if "Points" in cells else -1
+        elif column >= 0 and not set(cells[column]) <= set("-: "):
+            total += float(cells[column].replace(",", "."))
+    return total
+
+
+def check_project(project: Path) -> list[str]:
+    problems = [f"fichier manquant : {n}" for n in PROJECT_FILES if not (project / n).is_file()]
+    needed = ["depart"] + (["solution"] if project.name[:3] in PROJECTS_WITH_SOLUTION else [])
+    problems += [f"dossier manquant : {d}/" for d in needed if not (project / d).is_dir()]
+    if problems:
+        return problems
+    total = grid_points(project / "GRILLE.md")
+    if abs(total - 20) > 1e-9:
+        problems.append(f"GRILLE.md : total de {total:g} points au lieu de 20")
+    milestones = MILESTONE.findall((project / "README.md").read_text(encoding="utf-8"))
+    hints = MILESTONE_HINT.findall((project / "04_indices.md").read_text(encoding="utf-8"))
+    if milestones != hints:
+        problems.append(f"jalons du README {milestones} ≠ indices {hints}")
+    return problems
+
+
+def published_projects() -> list[Path]:
+    return sorted(p for p in (ROOT / "projets").glob("PJ*_*") if p.is_dir())
+
+
 def run_pytest(targets: list[Path], impl: str) -> tuple[int, dict[str, str]]:
     """Run pytest; return (exit code, {test id: outcome})."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -241,6 +283,10 @@ def main(argv: list[str] | None = None) -> int:
         status = "✅" if not found else "❌"
         print(f"{status} {module.name}")
         problems += [f"{module.name} : {p}" for p in found]
+    for project in [] if args.modules else published_projects():
+        found = check_project(project)
+        print(f"{'✅' if not found else '❌'} {project.name}")
+        problems += [f"{project.name} : {p}" for p in found]
     if not args.no_pytest:
         problems += check_tests(modules)
         infra = ROOT / "tests"

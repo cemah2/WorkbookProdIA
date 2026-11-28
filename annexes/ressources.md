@@ -53,6 +53,9 @@
 | [Documentation de skops](https://skops.readthedocs.io/en/latest/persistence.html) | sauvegarde sûre des modèles scikit-learn (P06) |
 | [Documentation de locust](https://docs.locust.io/en/stable/running-without-web-ui.html) | tests de charge, mode sans interface (P06) |
 | [MDN, « HTTP response status codes »](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status) | les codes de statut HTTP, expliqués (P06) |
+| [scikit-learn, « Tuning the decision threshold for class prediction »](https://scikit-learn.org/1.6/modules/classification_threshold.html) | `TunedThresholdClassifierCV`, choisir le seuil d'après un coût (PJ1) |
+| [AI4I 2020 Predictive Maintenance Dataset (UCI)](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset) | le jeu de données de PJ1 : variables, règles qui ont produit les pannes, licence CC BY 4.0 |
+| [M. Mitchell et al., « Model Cards for Model Reporting », FAT* 2019](https://arxiv.org/abs/1810.03993) | l'article qui propose les model cards (PJ1) |
 | [Documentation d'ONNX Runtime](https://onnxruntime.ai/docs/) | inférence optimisée |
 | [Documentation de Kubernetes](https://kubernetes.io/fr/docs/home/) (en partie en français) | déploiement, orchestration |
 

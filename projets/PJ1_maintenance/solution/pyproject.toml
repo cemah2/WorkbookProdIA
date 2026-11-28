@@ -1,0 +1,50 @@
+[project]
+name = "trivision-maintenance"
+version = "0.1.0"
+description = "Predictive maintenance for TriVision's machines: a model, its API and its deployment."
+readme = "README.md"
+requires-python = ">=3.13"
+# What the API needs at run time (the Docker image installs only these).
+dependencies = [
+    "fastapi==0.141.1",
+    "uvicorn==0.55.0",
+    "pydantic==2.13.5",
+    "numpy==2.1.3",
+    "pandas==2.2.3",
+    "scipy==1.16.3",
+    "scikit-learn==1.6.1",
+    "skops==0.16.0",
+    "pyyaml==6.0.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "maintenance"  # the package is src/maintenance, not src/trivision_maintenance
+
+[dependency-groups]
+# Training and data validation: on the VM dev and in the CI, not in the image.
+train = ["mlflow==3.18.0", "pandera==0.36.0"]
+# Development tools.
+dev = ["httpx2==2.16.2", "pytest==8.4.2", "ruff==0.17.6"]
+
+[tool.uv]
+# `uv sync` installs both groups; the Dockerfile asks for none (--no-default-groups).
+default-groups = ["dev", "train"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]  # the rules of P02 (lab, step C)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    # scikit-learn 1.6.1 still passes an option that SciPy 1.16 deprecates: harmless here.
+    "ignore:scipy.optimize. The `disp` and `iprint` options:DeprecationWarning",
+]

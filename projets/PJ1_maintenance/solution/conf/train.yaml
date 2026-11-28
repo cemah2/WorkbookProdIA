@@ -1,0 +1,17 @@
+# Training configuration, read by `python -m maintenance.train` (maintenance/config.py).
+seed: 0
+test_size: 0.2            # put aside once, used once (P05 §6)
+cv_folds: 5
+cost:                     # the business cost of a decision, in arbitrary units
+  missed_failure: 10      # a failure we did not see coming (false negative)
+  needless_inspection: 1  # an inspection that finds nothing (false positive)
+model:
+  kind: hgb               # hgb (gradient boosting) or logreg (the baseline)
+  learning_rate: 0.1
+  max_iter: 100           # scikit-learn's defaults: chosen BEFORE looking at the test set
+  max_leaf_nodes: 31
+promotion:
+  min_recall: 0.8         # a candidate below this recall on the test set is never promoted
+mlflow:
+  experiment: pj1-maintenance
+  registered_model: pj1-maintenance

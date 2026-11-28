@@ -1,0 +1,18 @@
+# Deployment on the `services` VM (P03, P06): the image comes from the private registry.
+#   cp .env.example .env ; docker compose up -d ; docker compose ps
+name: trivision-maintenance  # the project name: the container is trivision-maintenance-api-1
+services:
+  api:
+    image: localhost:5000/trivision-maintenance:${API_TAG:?set API_TAG in .env}
+    environment:
+      WEB_CONCURRENCY: "2"            # two worker processes (P06 §5), on the 4 vCPU of services
+    ports:
+      - "127.0.0.1:8010:8000"         # loopback only: reached through an SSH tunnel
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s

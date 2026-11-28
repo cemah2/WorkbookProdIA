@@ -1,0 +1,9 @@
+# TODO (J4): the deployment on the `services` VM (P03 §6, P06 lab step F).
+# - one service `api`, image localhost:5000/trivision-maintenance:${API_TAG} (API_TAG comes
+#   from a .env file that is not versioned; give a .env.example);
+# - WEB_CONCURRENCY "2", port published on the loopback only (127.0.0.1:8010 -> 8000);
+# - restart unless-stopped, and a healthcheck on /health (python and urllib: no curl in the
+#   image).
+services:
+  api:
+    image: localhost:5000/trivision-maintenance:${API_TAG:?set API_TAG in .env}

@@ -18,8 +18,10 @@
 | assert | — | instruction Python qui vérifie une condition et lève une `AssertionError` si elle est fausse ; c'est l'outil de base d'un test | P00 |
 | AVX-512 | — | jeu d'instructions vectorielles d'Intel qui traite 16 nombres de 32 bits en une instruction ; présent sur le Xeon E-2378G | P01 |
 | balayage | *sweep, multirun* | lancement d'une exécution par combinaison de valeurs de réglages (`python train.py -m a=1,2`) | P05 |
+| baseline (modèle de référence) | *baseline* | modèle simple (une régression logistique, par exemple) qui fixe le score à battre ; un modèle plus complexe ne vaut que s'il fait nettement mieux | PJ1 |
 | bilan des tests | *test summary* | résumé affiché à la fin de `pytest` : ✅ réussis, ❌ à corriger, ⏳ pas encore faits, 📂 sans copie | P00 |
 | bind mount | — | montage d'un dossier ou d'un fichier de l'hôte dans un conteneur (`-v /chemin:/dans/le/conteneur`) | P03 |
+| BOM | *byte order mark* | « marque d'ordre des octets » : trois octets invisibles (`EF BB BF`) au début de certains fichiers UTF-8 ; pandas les retire avec `encoding="utf-8-sig"` | PJ1 |
 | borne | *constraint* | dans `pyproject.toml`, les versions d'une dépendance que le projet accepte (`pandas>=2.2`) | P02 |
 | boucle d'événements | *event loop* | fil d'exécution unique qui passe d'une tâche à l'autre chaque fois que l'une attend (réseau, disque) ; un calcul long dedans bloque tout | P06 |
 | branche | *branch* | ligne de travail parallèle dans git ; chaque changement vit sur sa branche avant d'être fusionné dans `main` | P02 |
@@ -28,6 +30,7 @@
 | BuildKit | — | le moteur de construction des images de Docker (journal `#1 … DONE`, `CACHED`) | P03 |
 | cache de build | *build cache* | couches déjà construites que Docker réutilise tant que l'instruction et tout ce qui la précède n'ont pas changé | P03 |
 | cache de CI | *CI cache* | fichiers conservés d'un passage de la CI à l'autre (les paquets téléchargés), pour aller plus vite | P02 |
+| calibration (des scores) | *calibration* | qualité d'un score qui se lit comme une probabilité : parmi les exemples notés 0,2, environ 20 % sont positifs | PJ1 |
 | certificat | *certificate* | carte d'identité numérique d'un serveur, qui permet au navigateur de vérifier une connexion `https` | P01 |
 | cgroups | *control groups* | mécanisme du noyau Linux qui mesure et limite les ressources (mémoire, CPU) d'un groupe de processus | P03 |
 | clé primaire, clé étrangère | *primary key, foreign key* | colonne qui identifie chaque ligne de façon unique ; colonne qui fait référence à la clé primaire d'une autre table | P04 |
@@ -49,6 +52,7 @@
 | `COPY` (PostgreSQL) | — | commande qui charge un flux de données (un CSV) d'un bloc, bien plus vite que des `INSERT` ligne par ligne | P04 |
 | CORS | *Cross-Origin Resource Sharing* | règles qui disent quelles pages web d'autres sites un navigateur laisse appeler un serveur (`--cors-allowed-origins` de MLflow) | P05 |
 | couche | *layer* | ensemble de fichiers ajoutés ou modifiés par une instruction d'un Dockerfile ; une image est une pile de couches | P03 |
+| coût des décisions | *decision cost* | somme des coûts des erreurs d'un classifieur sur un jeu de données (en PJ1 : 10 par panne manquée, 1 par inspection inutile) | PJ1 |
 | couverture | *coverage* | part des lignes du code exécutées par les tests ; montre le code jamais testé, ne prouve pas qu'il est juste | P02 |
 | CTE | *Common Table Expression* | résultat intermédiaire nommé par `WITH nom AS (…)` dans une requête SQL | P04 |
 | CVE | *Common Vulnerabilities and Exposures* | faille de sécurité publiée, avec un identifiant (`CVE-2026-…`) et une gravité (LOW à CRITICAL) | P03 |
@@ -96,6 +100,7 @@
 | forêt aléatoire | *random forest* | ensemble d'arbres de décision entraînés sur des tirages au hasard des exemples et des features ; prédit la classe majoritaire | P05 |
 | formateur | *formatter* | outil qui réécrit la mise en page du code selon un style fixe (`ruff format`) | P02 |
 | forme exec | *exec form* | commande écrite comme un tableau JSON (`CMD ["python", "app.py"]`), lancée sans shell intermédiaire | P03 |
+| fuite de données | *data leakage* | information donnée au modèle à l'entraînement mais inconnue au moment de décider (en PJ1 : les modes de panne) ; score flatteur, modèle inutilisable | PJ1 |
 | Garage | — | logiciel libre de stockage objet compatible S3, léger, pour l'auto-hébergement (installé sur la VM `services`) | P04 |
 | gestionnaire de contexte | *context manager* | objet utilisé avec `with`, qui agit à l'entrée et à la sortie du bloc (`open` ferme le fichier) ; `@asynccontextmanager` en fabrique un à partir d'une fonction à `yield` | P06 |
 | GIL | *Global Interpreter Lock* | verrou de CPython qui ne laisse qu'un thread à la fois exécuter du code Python dans un processus ; d'où les workers pour utiliser plusieurs cœurs | P06 |
@@ -116,7 +121,9 @@
 | inférence | *inference* | utilisation d'un modèle entraîné pour prédire sur de nouvelles entrées | P06 |
 | inférence en ligne, par lots | *online, batch inference* | en ligne : une réponse à chaque requête, avec une faible latence ; par lots : un grand ensemble noté d'un coup, à un moment choisi | P06 |
 | intégration continue | *continuous integration, CI* | installation, contrôles et tests relancés automatiquement à chaque modification poussée | P02 |
+| intervalle de Wilson | *Wilson score interval* | intervalle de confiance d'une proportion (un recall, par exemple), fiable même près de 0 ou de 1 ; `binomtest(k, n).proportion_ci(method="wilson")` | PJ1 |
 | ISO 8601 | — | norme d'écriture des dates et heures : `2026-03-02T00:00:00.338Z` (`Z` : UTC) | P04 |
+| jalon | *milestone* | étape d'un projet, avec un critère observable « fini quand » | PJ1 |
 | jeu de données | *dataset* | ensemble de données rassemblées pour un usage (entraîner, évaluer, analyser) | P04 |
 | jointure | *join* | opération qui relie les lignes de deux tables selon une condition ; interne (`JOIN`) ou externe gauche (`LEFT JOIN`) | P04 |
 | joker | *wildcard* | caractère qui remplace d'autres caractères dans un nom : `*.csv` désigne tous les fichiers en `.csv` | P01 |
@@ -136,15 +143,18 @@
 | loi de Little | *Little's law* | dans un système stable, requêtes en cours = débit × latence moyenne (L = λW) | P06 |
 | LXC | *Linux Containers* | conteneur qui imite un système Linux complet, proposé par Proxmox | P01 |
 | machine virtuelle (VM) | *virtual machine* | ordinateur simulé par un hyperviseur, avec son propre noyau et son propre système | P01 |
+| maintenance prédictive | *predictive maintenance* | intervenir sur une machine avant la panne, quand ses mesures l'annoncent (et non après la panne, ni à date fixe) | PJ1 |
 | malédiction du vainqueur | *winner's curse* | le meilleur de N essais bruités surestime son vrai score, parce qu'il a eu en partie de la chance | P05 |
 | matrice | *matrix* | dans GitHub Actions, le même job lancé avec plusieurs valeurs (plusieurs versions de Python) | P02 |
 | menteur constant | *constant liar* | stratégie de TPE qui compte comme mauvais les essais encore en cours, pour que des essais parallèles n'explorent pas tous le même coin (active par défaut depuis Optuna 5) | P05 |
 | merge | — | fusion de deux branches par un commit de fusion ; l'histoire réelle est conservée | P02 |
+| métrique métier | *business metric* | mesure qui traduit l'objectif réel (un coût, un gain) ; c'est elle qui juge le modèle, les métriques techniques aident à le comprendre | PJ1 |
 | middleware | — | couche de code qui examine chaque requête avant l'application (et chaque réponse après) ; celui de MLflow vérifie l'en-tête `Host` | P05 |
 | MLflow | — | logiciel libre de suivi d'expériences et de gestion de modèles (runs, paramètres, métriques, artefacts, registre) | P05 |
 | MLOps | — | ensemble des pratiques qui mettent le ML en production de façon fiable : suivi d'expériences, registre, déploiement, surveillance | P05 |
 | mode paresseux | *lazy mode* | en Polars, construction d'un plan de requête exécuté seulement par `collect()`, après optimisation | P04 |
 | mode strict (pydantic) | *strict mode* | validation sans conversion : `"3"` et `true` sont refusés pour un nombre (`Field(strict=True)`) ; par défaut pydantic convertit (mode souple) | P06 |
+| model card | — (fiche du modèle) | document court versionné avec le modèle : usage prévu et exclu, données, performances globales et par sous-groupe, limites (Mitchell et al., 2019) | PJ1 |
 | modèle (de VM) | *template* | VM figée qui sert de point de départ ; on la clone, on ne la démarre plus | P01 |
 | modèle journalisé | *logged model* | modèle sauvegardé avec un run MLflow, rechargeable par `runs:/<run_id>/model` ; à ne pas confondre avec un modèle inscrit au registre (*registered model*) | P05 |
 | moindre privilège | *least privilege* | règle qui ne donne à chaque programme que les droits dont il a besoin (une clé Garage limitée au bucket de MLflow) | P05 |
@@ -184,6 +194,7 @@
 | PostgreSQL | — | système de gestion de base de données relationnel en mode client-serveur (port 5432), avec transactions et contraintes | P04 |
 | pre-commit | — | outil qui lance des contrôles (ruff, espaces, YAML) avant chaque commit, et refuse le commit s'ils échouent | P02 |
 | processus | *process* | programme en cours d'exécution, identifié par son PID | P01 |
+| promotion (d'un modèle) | *promotion* | passage d'une version du registre au statut de modèle servi (alias `champion`) ; en PJ1, par un script qui vérifie des règles | PJ1 |
 | publier un port | *publish a port* | relier un port de l'hôte à un port d'un conteneur (`-p 127.0.0.1:8000:8000`) | P03 |
 | pull request | *PR, merge request* | page GitHub qui propose de fusionner une branche : modifications, CI, commentaires et approbation | P02 |
 | pydantic | — | bibliothèque Python de validation de données à partir de classes annotées (`BaseModel`, `Field`) | P06 |
@@ -211,6 +222,7 @@
 | secret (Compose) | — | fichier de l'hôte fourni à un service dans `/run/secrets/<nom>`, sans apparaître dans `compose.yaml` ni dans `docker inspect` | P03 |
 | sérialiser, désérialiser | *serialize, deserialize* | écrire un objet en octets dans un fichier ; reconstruire l'objet à partir de ces octets | P06 |
 | service | *service, daemon* | programme qui tourne en arrière-plan, géré par systemd (`systemctl`) | P01 |
+| seuil de décision | *decision threshold* | score à partir duquel on décide « positif » ; un hyperparamètre de décision, choisi d'après les coûts sur l'entraînement, jamais sur le test | PJ1 |
 | shell | — | programme qui lit et exécute les commandes tapées dans le terminal (`bash` sur Ubuntu) | P01 |
 | signal | *signal* | message envoyé à un processus : SIGTERM (arrêt propre, `kill`), SIGKILL (arrêt immédiat, `kill -9`) | P01 |
 | skops | — | format de sauvegarde des modèles scikit-learn qui n'exécute pas de code au chargement et refuse les types inconnus | P05 |

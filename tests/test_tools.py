@@ -159,3 +159,21 @@ def test_learner_mode_reports_todo_and_missing(tmp_path):
     assert "⏳ à faire : P42.1 (1 test)" in proc.stdout
     assert "📂 1 sans copie" in proc.stdout
     assert "✅ 1 réussi(s)" in proc.stdout
+
+
+def test_check_project_of_pj1_is_clean():
+    assert check_repo.check_project(ROOT / "projets" / "PJ1_maintenance") == []
+
+
+def test_check_project_reports_grid_and_hints(tmp_path):
+    project = tmp_path / "PJ1_demo"
+    (project / "depart").mkdir(parents=True)
+    (project / "solution").mkdir()
+    (project / "README.md").write_text("### J1 · Data (1 h)\n\n### J2 · Model (2 h)\n")
+    (project / "04_indices.md").write_text("### J1 — Data\n")
+    (project / "GRILLE.md").write_text(
+        "| Critère | Points | Ce qu'on vérifie |\n|---|---|---|\n| a | 1,5 | x |\n| b | 18 | y |\n"
+    )
+    problems = check_repo.check_project(project)
+    assert any("19.5" in p for p in problems), problems
+    assert any("J2" in p for p in problems), problems

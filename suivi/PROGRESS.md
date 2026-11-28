@@ -11,7 +11,8 @@
 - après le checkpoint CP1 de workbookIA : **P04** (les données en pratique), qui installe Garage sur la VM `services` ;
 - après le chapitre 9 de workbookIA : **P05** (des expériences reproductibles), qui installe MLflow sur la VM `services` ;
 - après le checkpoint CP3 de workbookIA : **P06** (servir un modèle), qui déploie l'API du modèle de chiffres sur la VM `services` ;
-- lancer la génération de **PJ1** (demande G1 de `docs/METHODE.md`).
+- après P06 : le projet **PJ1** (un modèle tabulaire en production sur ton homelab), dans ton propre dépôt GitHub public, à partir du kit `projets/PJ1_maintenance/depart/` ;
+- lancer la génération de **P07** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -25,8 +26,9 @@
 | P04 · Les données en pratique | ✅ | 6 | 20 exercices (6 🧠, 6 🔨, 2 🐛, 1 📏 🔮, 2 🧪, 3 💼), 31 tests (oracles : pandas pour les requêtes SQL et le port Polars, dix tableaux corrompus pour le schéma, espion de `pd.read_csv`, partition abîmée), 20 flashcards, lab en 7 étapes (A à G) sur un journal synthétique de 2 millions d'événements : CSV et Parquet, DuckDB, Polars, pandera, PostgreSQL 18, DVC et Garage |
 | P05 · Des expériences reproductibles | ✅ | 7 | 17 exercices (6 🧠, 4 🔨, 1 🐛, 1 📏 🔮, 2 🧪, 3 💼), 43 tests (oracles : `FixedTrial` d'Optuna rejoué contre les plis, `MlflowClient` relu sur un stockage SQLite, sous-processus avec deux `PYTHONHASHSEED` ; mutants vérifiés : ordre des `suggest_*` inversé, colonnes triées), 19 flashcards, lab en 6 étapes (A à F) : pile MLflow (PostgreSQL 18, Garage) sur la VM `services`, dispersion due à la graine, Hydra et MLflow, balayage Optuna, registre et run reproduit |
 | P06 · Servir un modèle | ✅ | 8 | 17 exercices (6 🧠, 4 🔨, 2 🐛, 1 🧪, 1 📏 🔮, 3 💼), 58 tests (oracles : `np.percentile`, `TestClient`, `/openapi.json` ; neuf API boguées pour le kata de tests P06.8 ; lifespan comptée par un faux chargeur), 20 flashcards, lab en 6 étapes (A à F) : export du modèle depuis le registre MLflow, API FastAPI sur `dev`, latence, image Docker avec le modèle, débit selon les workers (locust), déploiement sur `services` et retour arrière |
-| PJ1 · Un modèle tabulaire en production sur ton homelab | 📅 prochain | — | |
-| P07 à P24, PJ2 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| PJ1 · Un modèle tabulaire en production sur ton homelab | ✅ | 9 | maintenance prédictive sur AI4I 2020 (UCI, CC BY 4.0) ; cahier des charges en six jalons (16 h), grille sur 20, indices, kit (stubs avec contrats, 15 tests de contrat), solution de référence complète (34 tests, MLflow, registre et promotion sur le coût en validation croisée, API, image, Compose, CI, script des tableaux de la model card) |
+| P07 · PyTorch sous le capot | 📅 prochain | — | |
+| P08 à P24, PJ2 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -51,6 +53,9 @@
 | P06 | étape F : image poussée par le tunnel `services-registry`, `compose.yaml` et `.env` copiés par `scp`, `docker compose up -d --wait` sur la VM `services`, tunnel `services-api` ; retour arrière (alias `champion` déplacé, image `digits-v1`, puis retour à `digits-v2`) ; tout a été exécuté à la génération avec un registre et un Compose locaux, et un stockage MLflow local à la place du serveur | à faire |
 | P06 | étape B5 : la page `/docs` (Swagger UI) dans le navigateur, par un tunnel depuis ton ordinateur (vérifiée par `curl` et `/openapi.json` à la génération, pas à l'écran) | à faire |
 | P06 | étapes C et E sur la VM `dev` : latences et débits sur des cœurs plus rapides, `taskset -c 2-11` pour locust (à la génération, 2 vCPU : locust partageait les cœurs de l'API) ; les rapports (1 image contre 100, 1 worker contre 2) et la forme du tableau doivent se retrouver | à faire |
+| PJ1 | la solution de référence sur le homelab : serveur MLflow de `services` (tunnel `services-mlflow`), registre de `services` (tunnel `services-registry`), Compose sur `services` (port 8010, tunnel `services-maint`) ; à la génération, tout a été exécuté avec un serveur MLflow local (SQLite), un registre `registry:3` et Compose locaux, sur 2 vCPU (latence p50 8,2 ms, p99 12,9 ms ; 151 req/s à 16 utilisateurs, locust sur les mêmes cœurs) | à faire |
+| PJ1 | la CI de la solution sur GitHub (`setup-uv@v10.4.0`, téléchargement des données depuis l'archive UCI, Docker du runner) : rejouée en local à la génération, et par le job `pj1-solution` de la CI du workbook | à faire |
+| PJ1 | Trivy sur une base `python:3.13-slim` fraîchement tirée : la faille HIGH de `libzstd1` (corrigée dans Debian 13 en `1.5.7+dfsg-1+deb13u1`) doit disparaître ; la base locale de génération était plus ancienne | à faire |
 | P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
@@ -66,11 +71,22 @@
 
 - **P06** : le modèle servi est **embarqué dans l'image** (une étiquette par version, exportée du registre MLflow) au lieu d'être chargé depuis le registre au démarrage ; les deux stratégies sont comparées dans la fiche (§4) (décision D14). La mesure 📏 🔮 (P06.14) porte sur l'image limitée à 2 cœurs (`--cpuset-cpus`), avec uvicorn 0.55.0 : uvicorn 0.53.0 (version de workbookIA, sur la VM `dev`) ajoute 40 ms par requête en mode multi-workers ; elle couvre aussi l'inférence par lots (notion 6 du plan). Le 🐛 « une API qui accepte des entrées invalides » (P06.11) porte sur un autre schéma (des colis : `Literal`, booléen strict, champ obligatoire) que le kata P06.7, pour pratiquer d'autres contraintes. locust est un outil installé à part (`uv tool install`), pas un paquet de `requirements.txt`. Le module dure 8 h 20 au lieu de 8 h (les katas, dont celui qui fait écrire les tests d'une API contre neuf versions boguées, prennent 2 h 20).
 
+- **PJ1** : le plan ne fixait pas le jeu de données : *AI4I 2020 Predictive Maintenance* (UCI, CC BY 4.0), synthétique, choisi pour un vrai problème de coût (classes déséquilibrées, fuite à éviter, seuil métier) entraînable en quelques secondes sur CPU (décision D15). Le projet se fait dans un dépôt GitHub à part, que l'apprenant crée à partir du kit `depart/` (et non dans `mon_travail/`) ; la correction (demande C) pointe vers ce dépôt. L'outillage du workbook vérifie désormais les projets (`check_repo.py`) et sa CI rejoue celle de la solution (job `pj1-solution`). Durée annoncée **16 h** au lieu de 12 h : la relecture novice estimait 18 à 22 h pour la première version ; les explications ajoutées et la réorganisation du jalon J2 la ramènent vers 16 h (à confirmer par ton retour d'étude, demande E).
+
 ## Correctifs publiés
 
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 9 (2026-11-28) : projet PJ1
+
+- Faits vérifiés par recherche et à l'exécution : fiche UCI du jeu AI4I 2020 (licence CC BY 4.0, DOI, article de S. Matzka, règles de génération des pannes, proportions annoncées 50/30/20 contre 60/30/10 dans le fichier, 51 pannes TWF et 5 RNF annoncées contre 46 et 19) ; empreinte SHA-256 du CSV ; BOM en tête du fichier (gardé par le module `csv`, retiré par pandas) ; `TunedThresholdClassifierCV` et `make_scorer` de scikit-learn 1.6.1 ; types non sûrs de skops pour le pipeline réglé (3) et pour le `TunedThresholdClassifierCV` entier (9) ; message d'erreur de MLflow quand un type n'est pas déclaré ; `Literal[MACHINE_TYPES]` avec pydantic 2.13 ; intervalle de Wilson avec `scipy.stats.binomtest`.
+- Expériences (2 vCPU) : baseline logistique (coût 308 sur le test), gradient boosting (117, recall 0,853, precision 0,773, seuil 0,040), forêt aléatoire (108, mais 9 s d'entraînement contre 1,6 s : non retenue, l'écart de coût restant dans le bruit) ; scores non calibrés (taux réel de pannes de 37,5 % pour des scores moyens de 0,097).
+- Solution de référence exécutée de bout en bout, avec un serveur MLflow local (SQLite), un registre `registry:3` et Compose locaux : trois runs (baseline refusée pour son recall, gradient boosting promu, variante non commitée et plus coûteuse en validation croisée refusée), export, image de 694 Mo (159 Mo compressés ; `pip` retiré, une faille HIGH restante dans `libzstd1`), déploiement, retour arrière en 4 s, cohérence entraînement-service vérifiée, latence et test de charge ; CI rejouée sur un clone neuf.
+- Kit de départ : stubs dérivés de la solution (contrats en anglais), parties « tuyauterie » fournies, 15 tests de contrat (échouent tous sur les stubs, sauf les 5 de `data.py` fourni ; tous verts avec le code de la solution), squelettes commentés (Dockerfile, Compose, CI), plans de README et de model card.
+- Outillage : `check_repo.py` vérifie les projets (fichiers, total de la grille, jalons et indices) ; job `pj1-solution` dans la CI du workbook.
+- Relecture par un agent jouant l'apprenant novice (jalons J1 à J5 faits sans la solution, avec MLflow, Docker et Compose locaux ; J6 calculé) : 27 remarques, toutes traitées. Les principales : le jalon J2 faisait sauvegarder le modèle avant de chercher les types de confiance (sauvegarde en échec, résumé jamais affiché : résumé désormais imprimé avant, étapes réordonnées, critères d'examen des types) ; la vérification de l'échec de la CI ne déclenchait rien sans pull request ; l'affirmation sur le BOM était fausse pour pandas ; la règle ruff `PLC0415` contredisait le contrat de `schema.py` (règles ramenées à celles de P02) ; `coerce`, `FunctionTransformer`, `make_scorer` et Mermaid n'étaient pas expliqués ; la promotion départageait les modèles sur le test, contre la règle de P05 §6 (elle compare désormais le coût en validation croisée) ; la solution ne remplissait pas sa propre grille sur l'exploration des données et ne donnait aucun script pour les tableaux de la model card (section « The data » et `report.py` ajoutés) ; durée sous-estimée (16 h annoncées au lieu de 12 h).
 
 ### Session 8 (2026-11-28) : module P06
 

@@ -21,3 +21,34 @@ jobs:
         run: pip install -r requirements.txt
       - name: Check the repository (tools/check_repo.py)
         run: python tools/check_repo.py
+
+  # The reference solutions of the projects (docs/BIBLE.md §14): the same steps as their own
+  # CI (projets/PJ1_maintenance/solution/.github/workflows/ci.yml), run from their folder.
+  pj1-solution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: projets/PJ1_maintenance/solution
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+      - run: uv run python -m maintenance.train --local model
+      - run: docker build -t trivision-maintenance:ci .
+      - name: smoke test
+        run: |
+          docker run -d --name api -p 8000:8000 trivision-maintenance:ci
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          curl -sf localhost:8000/health
+          curl -sf -X POST localhost:8000/predict -H 'Content-Type: application/json' \
+            -d '{"readings": [{"type": "L", "air_temperature_k": 302.0,
+                 "process_temperature_k": 310.5, "rotational_speed_rpm": 1400,
+                 "torque_nm": 60.0, "tool_wear_min": 220}]}'
+      - if: failure()
+        run: docker logs api

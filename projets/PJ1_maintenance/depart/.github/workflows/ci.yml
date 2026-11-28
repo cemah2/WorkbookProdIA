@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run pytest
+      # TODO (J5): ruff check and ruff format --check (P02 §5).
+
+  # TODO (J5): a second job `image`, at the same level as `test`, that:
+  # - runs only if `test` passed: the key `needs: test` makes a job wait for another one and
+  #   skips it if that one failed (jobs run in parallel otherwise);
+  # - installs uv and the project like `test`, then trains a real model without MLflow
+  #   (uv run python -m maintenance.train --local model) and builds the image;
+  # - starts the container (docker run -d -p 8000:8000 ...) and queries /health and
+  #   /predict with `curl -sf`: -f makes curl exit with an error code when the server answers
+  #   an HTTP error, so the step (and the CI) fails; -s hides the progress bar;
+  # - prints the container's logs only when something failed: a last step with
+  #   `if: failure()` and `run: docker logs <name>`.
