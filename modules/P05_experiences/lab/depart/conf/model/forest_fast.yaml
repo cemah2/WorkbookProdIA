@@ -1,0 +1,4 @@
+# A smaller, faster forest: python train.py model=forest_fast
+n_estimators: 20
+max_depth: 8
+min_samples_leaf: 2

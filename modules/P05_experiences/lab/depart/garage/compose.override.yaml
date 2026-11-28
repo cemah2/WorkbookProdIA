@@ -1,0 +1,12 @@
+# P05 lab, step B2: attach Garage (P04) to the shared Docker network "services", where the
+# MLflow server finds it by its name (http://garage:3900). Copy this file next to the
+# compose.yaml of Garage: Compose merges a compose.override.yaml automatically.
+services:
+  garage:
+    networks:
+      - default
+      - services
+
+networks:
+  services:
+    external: true

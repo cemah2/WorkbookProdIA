@@ -49,6 +49,7 @@ downloads/
 *.tar.gz
 *.zip
 mlruns/
+mlflow.db
 mlartifacts/
 runs/
 outputs/

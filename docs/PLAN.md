@@ -158,7 +158,7 @@ Légende : 🖥️ homelab · 🚀 GPU sur Kaggle (gratuit) · 🚀⁺ extension
   3. Configuration : dataclasses, YAML, Hydra (composition, surcharges en ligne de commande, balayages).
   4. Suivi d'expériences avec MLflow : runs, paramètres, métriques, artefacts, registre de modèles ; un serveur MLflow sur la VM `services` (PostgreSQL + Garage, le stockage S3 installé en P04, Docker Compose).
   5. Recherche d'hyperparamètres : grille, aléatoire, Optuna (TPE, élagage) ; comparer honnêtement (pont : validation, ch. 8).
-- **Exercices** : 🧠 ×6 ; 🔨 ×4 (`seed_everything` ; une configuration validée par dataclass ; journaliser un run dans MLflow, testé sur un stockage local ; un objectif Optuna) ; 🐛 ×1 (un script dont le résultat change à chaque exécution) ; 🧪 ×2 (déployer la pile MLflow ; un balayage Optuna sur un modèle scikit-learn, analysé dans l'interface MLflow) ; 🔮 ×1 (l'écart de score dû à la seule graine) ; 💼 ×3.
+- **Exercices** : 🧠 ×6 ; 🔨 ×4 (`seed_everything` ; une configuration validée par dataclass ; journaliser un run dans MLflow, testé sur un stockage local ; un objectif Optuna) ; 🐛 ×1 (un script dont le résultat change à chaque exécution) ; 🧪 ×2 (déployer la pile MLflow et y suivre des entraînements configurés par Hydra ; un balayage Optuna sur un modèle scikit-learn, analysé dans l'interface MLflow, et un run reproduit) ; 🔮 ×1 avec 📏 (l'écart de score dû à la seule graine) ; 💼 ×3.
 
 #### P06 · Servir un modèle — 8 h 🖥️
 - **Quand** : après CP3. **Métiers** : MLE.

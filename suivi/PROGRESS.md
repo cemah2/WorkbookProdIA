@@ -9,7 +9,8 @@
 - après 0A : P00, puis les katas de P01 (P01.12 à P01.15), puis **P02** (Python et git de pro) ;
 - pendant la partie I de workbookIA : **P03** (Docker et conteneurs), qui crée aussi la VM `services` ;
 - après le checkpoint CP1 de workbookIA : **P04** (les données en pratique), qui installe Garage sur la VM `services` ;
-- lancer la génération de **P05** (demande G1 de `docs/METHODE.md`).
+- après le chapitre 9 de workbookIA : **P05** (des expériences reproductibles), qui installe MLflow sur la VM `services` ;
+- lancer la génération de **P06** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -21,8 +22,9 @@
 | P02 · Python et git de pro | ✅ | 4 | 19 exercices (6 🧠, 5 🔨, 2 🐛, 3 🧪, 3 💼), 60 tests (oracle `Counter`, six mutants pour le kata de tests), 20 flashcards, lab en 7 étapes (A à G, G facultative) sur un vrai projet `textstats` |
 | P03 · Docker et conteneurs | ✅ | 5 | 17 exercices (6 🧠, 3 🔨, 2 🐛, 2 🧪, 1 📏 🔮, 3 💼), 21 tests dont 6 qui appellent Docker (BuildKit et `docker compose config` comme oracles), 20 flashcards, lab en 7 étapes (A à G) : `textstats` conteneurisé, `wordstore` et PostgreSQL avec Compose, registre privé sur la VM `services` |
 | P04 · Les données en pratique | ✅ | 6 | 20 exercices (6 🧠, 6 🔨, 2 🐛, 1 📏 🔮, 2 🧪, 3 💼), 31 tests (oracles : pandas pour les requêtes SQL et le port Polars, dix tableaux corrompus pour le schéma, espion de `pd.read_csv`, partition abîmée), 20 flashcards, lab en 7 étapes (A à G) sur un journal synthétique de 2 millions d'événements : CSV et Parquet, DuckDB, Polars, pandera, PostgreSQL 18, DVC et Garage |
-| P05 · Des expériences reproductibles | 📅 prochain | — | |
-| P06 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| P05 · Des expériences reproductibles | ✅ | 7 | 17 exercices (6 🧠, 4 🔨, 1 🐛, 1 📏 🔮, 2 🧪, 3 💼), 43 tests (oracles : `FixedTrial` d'Optuna rejoué contre les plis, `MlflowClient` relu sur un stockage SQLite, sous-processus avec deux `PYTHONHASHSEED` ; mutants vérifiés : ordre des `suggest_*` inversé, colonnes triées), 19 flashcards, lab en 6 étapes (A à F) : pile MLflow (PostgreSQL 18, Garage) sur la VM `services`, dispersion due à la graine, Hydra et MLflow, balayage Optuna, registre et run reproduit |
+| P06 · Servir un modèle | 📅 prochain | — | |
+| P07 à P24, PJ1 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -41,6 +43,9 @@
 | P03 | durées des étapes C et D sur la VM `dev` (12 vCPU) : mesurées à la génération sur 2 vCPU (les tailles, mesurées sur les images de base officielles, doivent se retrouver) | à faire |
 | P04 | étape G : Garage sur la VM `services` (kit copié par `scp`, `.env` créé sur place, image `dxflrs/garage:v2.6.0` tirée de Docker Hub), tunnel `services-s3` depuis `dev`, `ssh services 'grep …'` pour la clé ; Garage, DVC (`push`, `pull`, `checkout`) et les empreintes ont été exécutés en local à la génération | à faire |
 | P04 | étapes A à F sur la VM `dev` : `/data/trivision` sur le SSD, durées sur 12 vCPU (mesurées à la génération sur 2 vCPU : les tailles, comptes, moyennes et empreintes doivent se retrouver), `uv tool install` de DVC et `~/.local/bin` dans le `PATH` d'Ubuntu 26.04 | à faire |
+| P05 | étape B : pile MLflow sur la VM `services` (`docker compose build` sur place, image de 1,16 Go ; `compose.override.yaml` de Garage et réseau externe `services` ; bucket et clé dédiés ; `up -d --wait`, 48,7 s à la génération), tunnel `services-mlflow` depuis `dev` et depuis le portable ; toute la pile a été exécutée en local à la génération | à faire |
+| P05 | interface web de MLflow 3.18 : vue de comparaison, coordonnées parallèles, onglet Models et alias `champion` (vérifiés par l'API à la génération, pas à l'écran) | à faire |
+| P05 | étapes C à F sur la VM `dev` : durées sur 12 vCPU (mesurées à la génération sur 2 vCPU : balayage de 30 essais en 76 s ; les scores, l'empreinte des données et les meilleurs hyperparamètres doivent se retrouver à l'identique, ils ne dépendent pas du nombre de cœurs) | à faire |
 | P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
@@ -52,11 +57,21 @@
 
 - **P04** : le stockage S3 est **Garage** et non MinIO (décision D12 : MinIO communautaire archivé) ; le journal de TriVision est **synthétique** (`make_trivision.py`, déterministe), le vrai dataset d'images n'arrivant qu'en P08 ; le 🧪 « PostgreSQL dans Docker » commence par la validation du journal avec le kata P04.9 (lab, étape E) ; le 📏 🔮 couvre aussi DuckDB et Polars sur les mêmes fichiers (lab, étapes C et D) ; la fiche des données est un encadré 🧩 (le chapitre 29 de workbookIA vient bien plus tard) et non un 🔗 Pont ; la fiche dépasse la fourchette de la BIBLE (environ 11 000 mots hors code, contre 9 000 au plus) et le module dure 10 h 30 au lieu de 10 h : les cinq notions du plan y deviennent huit sections (PostgreSQL, Polars et le stockage objet demandent chacun une section complète), et la relecture novice a fait ajouter une trentaine de définitions (règle d'explication, BIBLE §9, prioritaire).
 
+- **P05** : le jeu de données est celui des chiffres manuscrits de scikit-learn (`load_digits`), en attendant les images de TriVision (P08) ; le 🔮 du plan est un 📏 🔮 (prédiction puis mesure de la dispersion due à la graine, lab étape C) ; les deux 🧪 sont découpés en P05.13 (pile MLflow et entraînements Hydra, étapes A, B et D) et P05.14 (balayage Optuna, registre et run reproduit, étapes E et F) ; MLflow écoute sur le port **5001** de la VM `services` (le 5000 est pris par le registre de P03) ; le serveur est une image construite par le kit (décision D13).
+
 ## Correctifs publiés
 
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 7 (2026-11-28) : module P05
+
+- Faits vérifiés par recherche : MLflow 3.18.0 (LoggedModel `models:/m-…`, modèles scikit-learn au format skops par défaut, intergiciel de sécurité de `mlflow server` limité par défaut à `localhost` et aux adresses privées) ; Optuna 5.1.0 (TPE multivarié par défaut, arguments optionnels nommés : `suggest_int(…, step=…)` et `log=…`) ; Hydra 1.3.8 (stable, 1.4 en développement ; sans `version_base`, avertissement et changement de dossier vers `outputs/`) ; OmegaConf 2.3.1 ; pièges de PyYAML 1.1 (`1e-3`, `no`, `3.10`, `012`) vérifiés à l'exécution ; jeu `digits` (UCI, CC BY 4.0) ; Bergstra et Bengio 2012 (décision D13).
+- Kit du lab : `Dockerfile` et `compose.yaml` du serveur MLflow (PostgreSQL 18, Garage par le réseau externe `services`, port 5001), `compose.override.yaml` pour Garage, `train.py` (Hydra), `seed_spread.py`, `sweep.py` (Optuna, runs imbriqués, registre et alias `champion`), `reproduce.py`.
+- Tout le lab hors Proxmox exécuté (2 vCPU) : pile MLflow prête en 48,7 s ; dispersion due à la graine (modèle seul : écart max 1,78 point, écart type 0,45 ; découpage seul : 2,67 et 0,65) ; `train.py` 0,9762 ± 0,0087 ; balayage de 30 essais (4 élagués) en 76 s, meilleur 0,9792 en validation croisée, 0,9733 sur le test, rejoué à l'identique ; run reproduit à partir de MLflow.
+- Katas : `seeds.py` (P05.7), `config.py` (P05.8), `tracking.py` (P05.9), `search.py` (P05.10), `unstable.py` (P05.11, 🐛) ; référence verte (43 tests), chaque test échoue sur les stubs. Mode complet du balayage (100 essais) : 263 s, 5 élagués, même meilleur essai.
+- Relecture par un agent jouant l'apprenant novice (katas résolus sans la référence, lab A à F rejoué avec Docker, Garage et la pile MLflow en local) : 36 remarques, toutes traitées. Les principales : le lab ne faisait pas commiter les katas avant le premier run (`git_dirty` à `true`, étape F faussée) et la définition de « dépôt modifié » oubliait les fichiers non suivis ; l'ordre des `suggest_*` n'était pas imposé alors qu'il change toute la recherche (2 essais élagués et un autre meilleur essai avec l'ordre inverse : contrat et test ajoutés) ; `reproduce.py` passait un `str` à `load_config` ; la commande de contrôle de l'étape B6 était fausse (requête `GET` avec `max_results` à la place) ; deux affirmations fausses du cours corrigées (un script qui plante sans `with` laisse un run `FINISHED`, pas `RUNNING` ; l'élagage n'arrête un essai qu'après deux folds au plus tôt, d'après sa meilleure valeur) ; `random_state=None` tire dans le générateur global de NumPy ; `1.0e5` reste un texte pour PyYAML ; vocabulaire « journalisé » et « inscrit au registre » séparé ; journalisation de fichiers et registre montrés au cours avec une sortie réelle ; en-tête HTTP, middleware, SQLite, URI, CORS et une dizaine de sigles définis ; prédiction 🔮 de l'étape C protégée (`<details>`, feuille sans les mesures) ; test de l'ordre des colonnes pour le 🐛 ; source officielle des notes d'Optuna 5 ; quatorze termes ajoutés au glossaire.
 
 ### Session 6 (2026-11-28) : module P04
 

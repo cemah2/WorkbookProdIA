@@ -1,0 +1,10 @@
+# P05 lab, step D: the configuration of train.py, read by Hydra.
+defaults:
+  - model: forest        # the file conf/model/forest.yaml goes under the key "model"
+  - _self_               # then this file (its values win over the defaults above)
+
+experiment: p05-train    # the MLflow experiment
+seed: 0
+data:
+  test_size: 0.25
+  stratify: true

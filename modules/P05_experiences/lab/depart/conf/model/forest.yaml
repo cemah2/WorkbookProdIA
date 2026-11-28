@@ -1,0 +1,4 @@
+# A random forest (P05 §6), the default.
+n_estimators: 100
+max_depth: null          # no limit
+min_samples_leaf: 1

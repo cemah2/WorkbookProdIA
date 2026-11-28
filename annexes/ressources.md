@@ -44,6 +44,9 @@
 | [Documentation de DVC](https://doc.dvc.org/) | versionner les données (P04) |
 | [Documentation de Garage](https://garagehq.deuxfleurs.fr/documentation/quick-start/) | stockage objet S3 auto-hébergé (P04) |
 | [Documentation de MLflow](https://mlflow.org/docs/latest/) | suivi d'expériences, registre de modèles |
+| [Documentation de Hydra](https://hydra.cc/docs/intro/) | configuration : composition, surcharges, balayages (P05) |
+| [Tutoriel d'Optuna](https://optuna.readthedocs.io/en/stable/tutorial/index.html) | recherche d'hyperparamètres, élagage (P05) |
+| [J. Bergstra et Y. Bengio, « Random Search for Hyper-Parameter Optimization », JMLR 2012](https://www.jmlr.org/papers/v13/bergstra12a.html) | pourquoi le hasard bat la grille (P05) |
 | [Documentation de FastAPI](https://fastapi.tiangolo.com/) | API d'inférence |
 | [Documentation d'ONNX Runtime](https://onnxruntime.ai/docs/) | inférence optimisée |
 | [Documentation de Kubernetes](https://kubernetes.io/fr/docs/home/) (en partie en français) | déploiement, orchestration |

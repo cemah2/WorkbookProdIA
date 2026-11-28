@@ -1,0 +1,54 @@
+# P05 lab, step B: the MLflow tracking server on the VM services.
+# Before the first start: the shared network (docker network create services), Garage attached
+# to it (step B2), and the .env file with the secrets (step B4, model: .env.example).
+# Then: docker compose up -d --build
+
+services:
+  mlflow-db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_DB: mlflow
+      POSTGRES_PASSWORD: ${MLFLOW_DB_PASSWORD}       # read from .env by Compose
+    volumes:
+      - mlflow-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlflow -d mlflow"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+  mlflow:
+    build: .
+    image: trivision-mlflow:3.18.0
+    environment:
+      # runs, parameters, metrics, registered models: in PostgreSQL
+      MLFLOW_BACKEND_STORE_URI: postgresql://mlflow:${MLFLOW_DB_PASSWORD}@mlflow-db:5432/mlflow
+      # artifacts (files, models): in the Garage bucket "mlflow", served through this server
+      MLFLOW_ARTIFACTS_DESTINATION: s3://mlflow
+      MLFLOW_S3_ENDPOINT_URL: http://garage:3900
+      AWS_ACCESS_KEY_ID: ${GARAGE_MLFLOW_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${GARAGE_MLFLOW_SECRET}
+      AWS_DEFAULT_REGION: garage
+    ports:
+      - "127.0.0.1:5001:5000"     # loopback of services only: reached by SSH tunnel
+    networks:
+      - default
+      - services                  # the shared network, where "garage" is known by its name
+    healthcheck:                  # healthy once /health answers (about 30 s after start)
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      mlflow-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  services:
+    external: true                # created once, outside this file
+
+volumes:
+  mlflow-db-data:
