@@ -13,7 +13,8 @@
 - après le checkpoint CP3 de workbookIA : **P06** (servir un modèle), qui déploie l'API du modèle de chiffres sur la VM `services` ;
 - après P06 : le projet **PJ1** (un modèle tabulaire en production sur ton homelab), dans ton propre dépôt GitHub public, à partir du kit `projets/PJ1_maintenance/depart/` ;
 - après le chapitre 20 de workbookIA : **P07** (PyTorch sous le capot), sur la VM `dev` ;
-- lancer la génération de **P08** (demande G1 de `docs/METHODE.md`).
+- après le chapitre 23 de workbookIA : **P08** (la boucle d'entraînement professionnelle et le débogage), sur la VM `dev`, avec le serveur MLflow de `services` ; il télécharge aussi le dataset de TriVision (TrashNet) dans `/data/trivision` ;
+- lancer la génération de **P09** (demande G1 de `docs/METHODE.md`).
 
 ## État des modules
 
@@ -29,8 +30,9 @@
 | P06 · Servir un modèle | ✅ | 8 | 17 exercices (6 🧠, 4 🔨, 2 🐛, 1 🧪, 1 📏 🔮, 3 💼), 58 tests (oracles : `np.percentile`, `TestClient`, `/openapi.json` ; neuf API boguées pour le kata de tests P06.8 ; lifespan comptée par un faux chargeur), 20 flashcards, lab en 6 étapes (A à F) : export du modèle depuis le registre MLflow, API FastAPI sur `dev`, latence, image Docker avec le modèle, débit selon les workers (locust), déploiement sur `services` et retour arrière |
 | PJ1 · Un modèle tabulaire en production sur ton homelab | ✅ | 9 | maintenance prédictive sur AI4I 2020 (UCI, CC BY 4.0) ; cahier des charges en six jalons (16 h), grille sur 20, indices, kit (stubs avec contrats, 15 tests de contrat), solution de référence complète (34 tests, MLflow, registre et promotion sur le coût en validation croisée, API, image, Compose, CI, script des tableaux de la model card) |
 | P07 · PyTorch sous le capot | ✅ | 10 | 19 exercices (6 🧠, 6 🔨, 2 🐛, 1 📄, 1 🧪 🔮 📏, 3 💼), 44 tests (oracles : PyTorch lui-même pour les pas, `F.silu` et `gradcheck`, `nn.BatchNorm1d(affine=False)`, `torch.fake_quantize_per_tensor_affine`, `torch.linalg.lstsq`), 20 flashcards, lab en 6 étapes (A à F) : anatomie des tenseurs, vues et copies, coût de la disposition mémoire, types numériques selon le processeur, mémoire gardée par l'autograd, hooks sur un réseau aux ReLU mortes |
-| P08 · La boucle d'entraînement professionnelle et le débogage | 📅 prochain | — | |
-| P09 à P24, PJ2 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
+| P08 · La boucle d'entraînement professionnelle et le débogage | ✅ | 11 | 21 exercices (6 🧠, 5 🔨, 5 🐛, 2 🧪 🔮 📏, 3 💼), 36 tests (oracles : `pad_sequence`, un entraînement d'une traite comparé au bit près à une reprise, `F.cross_entropy` sur tout le jeu, la limite de stabilité $2/\lambda_{\max}$, `torch.linalg.lstsq` ; mutants vérifiés pour le checkpoint), 20 flashcards, lab en 8 étapes (A à H) : Fashion-MNIST entraîné par un script de production suivi dans MLflow, contrôles d'avant entraînement, range test, reprise au bit près ; dataset de TriVision (TrashNet) téléchargé, vérifié, découpé, mis en cache ; enquête sur un entraînement cassé (trois bugs) |
+| P09 · Entraîner vite | 📅 prochain | — | |
+| P10 à P24, PJ2 à PJ5 | 📅 planifiés | — | voir `docs/PLAN.md` |
 
 ✅ publié · 🛠️ en cours · 📅 planifié
 
@@ -60,6 +62,11 @@
 | P07 | étape A : installation de PyTorch 2.11.0 CPU sur la VM `dev` (`2.11.0+cpu 12 AVX512` attendu) | à faire |
 | P07 | étape D : types numériques sur le Xeon E-2378G (sans `avx512_bf16`, `amx_bf16` ni `avx512_fp16`) : bfloat16 et float16 devraient être bien plus lents que float32 ; la génération ne l'a que simulé (instructions interdites à oneDNN et MKL) | à faire |
 | P07 | étapes C, E et F sur 12 vCPU : durées plus courtes, rapports à retrouver (étape C : `x + x.t()` environ 5 fois `x + x`) | à faire |
+| P08 | étape A : torchvision 0.26.0 CPU sur la VM `dev` (`2.11.0+cpu 0.26.0+cpu` attendu), Fashion-MNIST dans `/data/fashion-mnist` (82 Mo) | à faire |
+| P08 | étapes B à F sur 12 vCPU : durées plus courtes ; losses et accuracies identiques ou presque (mesurées à la génération sur 2 vCPU) ; la reprise doit rester **identique au bit** sur la VM ; `threads` = 12 dans MLflow | à faire |
+| P08 | interface web de MLflow : comparaison des runs `lr-…`, statut `FAILED` puis `FINISHED` du run `resumed`, courbe continue (vérifiés par l'API à la génération, pas à l'écran) | à faire |
+| P08 | étape G : téléchargement de TrashNet depuis Hugging Face sur le homelab, `/data/trivision` ; `bench_loading.py` avec 4 et 8 workers sur 12 vCPU (à la génération, 2 vCPU : les workers ne gagnaient plus rien au-delà de 2) | à faire |
+| P08 | étape H : l'enquête sur la VM `dev` (référence corrigée : `val_acc` 0,651 à l'epoch 15 sur 2 vCPU) | à faire |
 | P01 | `sudo` sans mot de passe pour l'utilisateur créé par cloud-init, et l'étape facultative H7 (fichier `/etc/sudoers.d/90-cloud-init-users`) ; messages exacts d'Ubuntu 26.04 (outils de base en Rust, `sudo-rs`) | à faire |
 
 ## Écarts par rapport au plan
@@ -79,11 +86,21 @@
 
 - **P07** : un exercice 📄 ajouté (P07.15, la page « Tensor Views » de la documentation), non prévu au plan ; le 🧪 avec 🔮 et 📏 est un seul exercice (P07.16), en six étapes. PyTorch entre dans l'environnement du workbook (version CPU installée avant `requirements.txt`, décision D16). Durée annoncée 11 h au lieu des 10 h du plan, d'après l'estimation de la relecture novice (11 h 30 à 12 h 30 pour la première version, avant les explications ajoutées).
 
+- **P08** : les deux 🧪 du plan contiennent chacun des 🔮 et des 📏 (P08.17 : loss initiale, surapprentissage, range test, trois learning rates, reprise ; P08.18 : décoder ou lire un cache, selon le nombre de workers) ; les cinq 🐛 du plan sont des katas, et l'enquête « la loss ne baisse pas » est l'étape H du lab, sur un script à trois bugs différents des katas. Le dataset de TriVision est choisi (TrashNet, décision D17) et son découpage figé est versionné dans le kit (`trivision_split.csv`) ; torchvision entre dans l'environnement. La fiche dépasse la fourchette de la BIBLE (environ 10 800 mots hors code, contre 9 000 au plus) : la boucle, le checkpoint et le débogage étaient en partie vus au ch. 23 de workbookIA, mais la règle d'explication (BIBLE §9) impose de redéfinir chaque terme, et le parcours AI Research Engineer, qui saute P04 et P06, demande deux encadrés 🧩 (remplissage et masque ; empreinte et fiche des données). Les katas de débogage ont des noms neutres (`validation_bug.py`, `classifier_bug.py`…), pour ne pas annoncer le bug. Durée annoncée **12 h** au lieu de 10 h, d'après l'estimation de la relecture novice (12 h 30).
+
 ## Correctifs publiés
 
 *(aucun)*
 
 ## Historique des sessions
+
+### Session 11 (2026-12-01) : module P08
+
+- Faits vérifiés par recherche et à l'exécution : torchvision 0.26.0 (version de workbookIA, roue CPU de 1,8 Mo) ; graines des workers (`random`, `torch` et l'ancien générateur global de NumPy fixés par PyTorch ; un générateur objet copié tel quel : tirages dupliqués) ; dataset itérable lu en entier par chaque worker ; messages exacts de `default_collate`, de `pin_memory` sans GPU, du trop grand nombre de workers, de `PicklingError` avec `forkserver` (Python 3.14 : `forkserver` par défaut sous Linux) ; `weights_only=True` refuse l'état de l'ancien générateur global de NumPy et accepte `bit_generator.state` ; checkpoint tronqué ; checkpoint GPU sur une machine sans GPU ; `detect_anomaly` ; `Changing param values is not allowed` de MLflow ; statut `FAILED` d'un run quitté par une exception ; range test de Smith (section 3.3, version linéaire ; la version géométrique est celle de fastai) ; recette de Karpathy ; licences et contenus de TrashNet (MIT) et de RealWaste (CC BY 4.0).
+- **Dataset de TriVision** (décision D17) : TrashNet à une révision figée de Hugging Face, SHA-256 de l'archive ; la vérification a trouvé **3 photos présentes deux fois sous deux étiquettes**, exclues ; découpage stratifié figé (`trivision_split.csv`, 1 765 / 378 / 378) ; cache 64 × 48.
+- Mesures (2 vCPU) : CNN Fashion-MNIST de 106 000 paramètres, 6 epochs en 76 s, `val_acc` 0,9164, `test_acc` 0,9123 ; range test (suggestion 1,6e-2) et trois learning rates ; reprise identique au bit, reprise sans les générateurs différente (16 tenseurs sur 18) ; chargement de TrashNet : JPEG 2,95 s par epoch contre 0,05 s pour le cache, workers utiles pour les JPEG seulement ; l'enquête (trois bugs qui se masquent) et l'état après chaque correction ; effets réels d'un checkpoint sans l'optimiseur (faible) ou sans le planning (learning rate final 13 fois trop grand).
+- Katas : 10 (5 🔨, 5 🐛), 36 tests ; variantes cassées de la référence essayées pour le checkpoint (chaque élément oublié fait échouer un test ; un `StepLR` masquait l'oubli du planning : remplacé par `MultiStepLR`).
+- Relecture par un agent jouant l'apprenant novice (fiche, questions, 10 katas réussis sans solution, lab B à H refait avec les mêmes sorties au chiffre près) : 31 remarques, toutes traitées. Les principales : le critère de fin de l'enquête ne voyait pas la ReLU finale (trois conditions, dont le surapprentissage d'un batch) ; des 🔮 dont la réponse était visible (résultats repliés, exemples neutres) ; le learning rate pouvait changer entre les étapes E et F (réglages imposés) ; le test d'indépendance des exemples ne voit pas le mélange des canaux d'une image (fiche corrigée) ; renvois faux (ch. 22 pour le remplissage : encadré 🧩 ajouté ; partition d'un disque ; CI de P02) ; l'enquête dévoilée par la fiche et les indices ; une douzaine de termes non définis ; un contrat ambigu du range test ; un test du checkpoint qui refusait une écriture par objet fichier (avec `fsync`) ; des noms de katas qui annonçaient le bug ; durée sous-estimée (12 h au lieu de 11 h).
 
 ### Session 10 (2026-11-28) : module P07
 

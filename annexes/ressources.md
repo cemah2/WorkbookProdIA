@@ -68,6 +68,11 @@
 | [PyTorch, « Autograd mechanics »](https://docs.pytorch.org/docs/2.11/notes/autograd.html) | le graphe, le compteur de versions, `no_grad` et `inference_mode` (P07) |
 | [PyTorch, « Extending PyTorch »](https://docs.pytorch.org/docs/2.11/notes/extending.html) | écrire une `torch.autograd.Function` (P07) |
 | [E. Yang, « PyTorch internals »](http://blog.ezyang.com/2019/05/pytorch-internals/) | stockage, pas et autograd vus de l'intérieur, par un développeur de PyTorch (P07) |
+| [PyTorch, `torch.utils.data`](https://docs.pytorch.org/docs/2.11/data.html) | datasets, échantillonneurs, workers, « Randomness in multi-process data loading » (P08) |
+| [A. Karpathy, « A Recipe for Training Neural Networks »](http://karpathy.github.io/2019/04/25/recipe/) | la méthode pour déboguer un entraînement qui apprend mal (P08) |
+| [L. N. Smith, « Cyclical Learning Rates for Training Neural Networks »](https://arxiv.org/abs/1506.01186) | le range test du learning rate (P08) |
+| [T. Gebru et coll., « Datasheets for Datasets »](https://arxiv.org/abs/1803.09010) | les questions d'une fiche des données (P08) |
+| [TrashNet](https://huggingface.co/datasets/garythung/trashnet) (G. Thung et M. Yang, licence MIT) | les images du fil rouge TriVision (P08, PJ2 à PJ5) |
 | [Dive into Deep Learning](https://d2l.ai/) | un livre gratuit avec du code PyTorch, JAX et TensorFlow côte à côte |
 | [Understanding Deep Learning](https://udlbook.github.io/udlbook/) (S. Prince) | un livre gratuit, clair, à jour sur les architectures modernes |
 | [nanoGPT](https://github.com/karpathy/nanoGPT) (A. Karpathy) | un GPT minimal et lisible, base du module P17 |

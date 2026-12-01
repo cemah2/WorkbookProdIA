@@ -11,9 +11,9 @@
 # Install (00_setup/README.md):
 #   uv venv --python 3.13 .venv && source .venv/bin/activate
 #   uv pip install -r requirements.txt
-# PyTorch (from module P07): install the CPU build FIRST, from PyTorch's index,
-# then this file (which pins the same version, satisfied by 2.11.0+cpu):
-#   uv pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu
+# PyTorch and torchvision (from modules P07 and P08): install the CPU builds FIRST, from
+# PyTorch's index, then this file (which pins the same versions, satisfied by the +cpu builds):
+#   uv pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cpu
 #   uv pip install -r requirements.txt
 # (in the other order, uv would fetch the CUDA build from PyPI: several GB).
 # =====================================================================
@@ -52,6 +52,7 @@ tqdm==4.67.3
 
 # --- Deep learning (same version as workbookIA) ------------------------
 torch==2.11.0         # P07 (CPU build on the homelab, see the header)
+torchvision==0.26.0   # P08 (CPU build, see the header; Fashion-MNIST, image transforms)
 
 # --- Tests and notebooks (same versions as workbookIA) ----------------
 pytest==8.4.2

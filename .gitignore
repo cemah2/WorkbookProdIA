@@ -62,6 +62,8 @@ lightning_logs/
 mon_travail/*/lab/model/
 mon_travail/*/lab/samples.json
 mon_travail/*/lab/results_*.csv
+# P08 lab: the checkpoints of the training runs (the .pt files are ignored anyway)
+mon_travail/*/lab/ckpt/
 
 # ---------------------------------------------------------------
 # Editors and OS

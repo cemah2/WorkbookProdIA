@@ -55,9 +55,11 @@ def pinned_requirements() -> dict[str, str | None]:
     return pins
 
 
-# Packages installed from another index than PyPI, before requirements.txt (P07).
+# Packages installed from another index than PyPI, before requirements.txt (P07, P08).
+_CPU_INDEX = "--index-url https://download.pytorch.org/whl/cpu"
 SPECIAL_INSTALL = {
-    "torch": "`uv pip install torch=={version} --index-url https://download.pytorch.org/whl/cpu`",
+    "torch": "`uv pip install torch=={version} " + _CPU_INDEX + "`",
+    "torchvision": "`uv pip install torchvision=={version} " + _CPU_INDEX + "`",
 }
 
 

@@ -71,7 +71,7 @@ La règle : **quand tu atteins la ligne de gauche dans workbookIA, fais les modu
 - tourne sur un **PC industriel sans GPU**, sous un budget de latence fixé dans le cahier des charges (ton homelab joue ce rôle) ;
 - se surveille et se met à jour sans casser la production.
 
-**Le dataset** est choisi à la génération de P08, selon ces critères : images réelles, licence qui permet l'usage pédagogique (vérifiée et consignée en BIBLE §20), de 5 à 30 classes, entraînable sur CPU en mode rapide, et des objets qu'un bras simulé peut saisir (pour PJ5). Pistes à vérifier : déchets recyclables, fruits et légumes, pièces mécaniques.
+**Le dataset** est choisi à la génération de P08, selon ces critères : images réelles, licence qui permet l'usage pédagogique (vérifiée et consignée en BIBLE §20), de 5 à 30 classes, entraînable sur CPU en mode rapide, et des objets qu'un bras simulé peut saisir (pour PJ5). Pistes à vérifier : déchets recyclables, fruits et légumes, pièces mécaniques. **Choix fait en P08 (BIBLE §20, D17)** : TrashNet (2 527 photos de déchets, 6 classes de matériaux, licence MIT), à une révision figée, avec un découpage figé versionné dans le kit de P08.
 
 | Étape | Projet | Ce que tu ajoutes |
 |---|---|---|
