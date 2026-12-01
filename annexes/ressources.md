@@ -80,6 +80,13 @@
 | [Tutoriel de `torch.compile`](https://pytorch.org/tutorials/intermediate/torch_compile_tutorial.html) et [de `channels_last`](https://docs.pytorch.org/tutorials/intermediate/memory_format_tutorial.html) | compiler un modèle, ranger les images pixel par pixel (P09) |
 | S. Williams, A. Waterman, D. Patterson, « Roofline: An Insightful Visual Performance Model for Multicore Architectures », *Communications of the ACM*, 2009 | le modèle roofline (P09) |
 | Fiches techniques de NVIDIA : [T4](https://www.nvidia.com/en-us/data-center/tesla-t4/), [L4](https://www.nvidia.com/en-us/data-center/l4/) | plafonds de calcul par type, bande passante, mémoire (P09) |
+| [PyTorch, `torch.distributed`](https://docs.pytorch.org/docs/2.11/distributed.html), [`torchrun`](https://docs.pytorch.org/docs/2.11/elastic/run.html) et [le tutoriel de DDP](https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html) | groupes de processus, collectives, backends, lancement, DDP (P10) |
+| [PyTorch, FSDP2 (`fully_shard`)](https://docs.pytorch.org/docs/2.11/distributed.fsdp.fully_shard.html) | découper paramètres, gradients et états de l'optimiseur (P10) |
+| [S. Li et coll., « PyTorch Distributed »](https://arxiv.org/abs/2006.15704) | comment DDP range les gradients en seaux et recouvre les échanges (P10) |
+| [P. Goyal et coll., « Accurate, Large Minibatch SGD »](https://arxiv.org/abs/1706.02677) et [S. Malladi et coll., « On the SDEs and Scaling Rules for Adaptive Gradient Algorithms »](https://arxiv.org/abs/2205.10287) | le learning rate d'un grand batch : règle linéaire (SGD), racine carrée (Adam) (P10) |
+| [S. Rajbhandari et coll., « ZeRO »](https://arxiv.org/abs/1910.02054) et [Y. Zhao et coll., « PyTorch FSDP »](https://arxiv.org/abs/2304.11277) | découper les états d'un entraînement entre GPU (P10) |
+| [Meta, « The Llama 3 Herd of Models », §3.3](https://arxiv.org/abs/2407.21783) | quatre formes de parallélisme sur 16 384 GPU (P10) |
+| [NVIDIA, nccl-tests](https://github.com/NVIDIA/nccl-tests) | mesurer les collectives sur GPU ; `algbw` et `busbw` (P10) |
 | [Dive into Deep Learning](https://d2l.ai/) | un livre gratuit avec du code PyTorch, JAX et TensorFlow côte à côte |
 | [Understanding Deep Learning](https://udlbook.github.io/udlbook/) (S. Prince) | un livre gratuit, clair, à jour sur les architectures modernes |
 | [nanoGPT](https://github.com/karpathy/nanoGPT) (A. Karpathy) | un GPT minimal et lisible, base du module P17 |

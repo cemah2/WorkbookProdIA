@@ -1,0 +1,402 @@
+P10 · Reference outputs of the lab, generation machine (1 December 2026)
+Machine: 2 vCPU of a recent Xeon, 8 GiB of memory, no GPU, no Proxmox (the two nodes of step F
+are simulated by two torchrun on the same machine, --master-addr 127.0.0.1).
+Python 3.13, PyTorch 2.11.0+cpu, torchvision 0.26.0+cpu. Data: TriVision cache 128x96 in
+/tmp/p08data/tv (on the homelab: /data/trivision). The lab copy lives in a scratch folder,
+with the reference katas. Lines "errno: 97 - Address family not supported by protocol",
+printed by this sandbox only (no IPv6), are removed; the repeated torchrun warning is kept
+once per run. Not measured here: real VMs worker-1 and worker-2, Kaggle's T4 GPUs (NCCL).
+
+============================================================================================
+Step B1 · hello_dist.py, 4 processes
+============================================================================================
+$ torchrun --standalone --nproc-per-node 4 --tee 3 hello_dist.py
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+[default2]:[vm] rank 2/4 (gloo, cpu): RANK=2 LOCAL_RANK=2 WORLD_SIZE=4 MASTER_ADDR=localhost MASTER_PORT=46393 OMP_NUM_THREADS=1; all_reduce -> 10
+[default1]:[vm] rank 1/4 (gloo, cpu): RANK=1 LOCAL_RANK=1 WORLD_SIZE=4 MASTER_ADDR=localhost MASTER_PORT=46393 OMP_NUM_THREADS=1; all_reduce -> 10
+[default0]:[vm] rank 0/4 (gloo, cpu): RANK=0 LOCAL_RANK=0 WORLD_SIZE=4 MASTER_ADDR=localhost MASTER_PORT=46393 OMP_NUM_THREADS=1; all_reduce -> 10
+[default3]:[vm] rank 3/4 (gloo, cpu): RANK=3 LOCAL_RANK=3 WORLD_SIZE=4 MASTER_ADDR=localhost MASTER_PORT=46393 OMP_NUM_THREADS=1; all_reduce -> 10
+
+============================================================================================
+Step B2 · ddp_inside.py
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 ddp_inside.py
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+rank 0: weight before DDP -0.0037, after -0.0037
+rank 1: weight before DDP +0.2576, after -0.0037
+rank 0: gradient without DDP -0.4297, with DDP +0.0720 (mean over the 2 ranks)
+rank 1: gradient without DDP +0.5737, with DDP +0.0720 (mean over the 2 ranks)
+keys of the DDP state_dict: ['module.weight', 'module.bias']
+RuntimeError: Error(s) in loading state_dict for Linear: 	Missing key(s) in state_dict: "weight", "bias".  	Unexpected key(s) in state_dict: "module.weight", "module.bias". 
+ddp.module.state_dict() loads into a plain model: OK
+
+============================================================================================
+Step C2 / fiche §3 · 1 process, 1 thread
+============================================================================================
+$ python train_ddp.py --dest /tmp/p08data/tv --epochs 3 --threads 1
+world 1 (no group), device cpu, 1 threads per rank; batch 64 per rank, global 64; lr 3.00e-03 (sqrt); 27 steps per epoch
+epoch 1/3: train loss 1.334 (mean over the 1 ranks)
+epoch 2/3: train loss 1.084 (mean over the 1 ranks)
+epoch 3/3: train loss 0.986 (mean over the 1 ranks)
+step 537.0 ms (median), 119 images/s for the 1 ranks together; whole training 44.8 s
+val accuracy 0.622 (rank 0, 378 images)
+
+============================================================================================
+Step C2 / fiche §3 · 1 process, 2 threads
+============================================================================================
+$ python train_ddp.py --dest /tmp/p08data/tv --epochs 3
+world 1 (no group), device cpu, 2 threads per rank; batch 64 per rank, global 64; lr 3.00e-03 (sqrt); 27 steps per epoch
+epoch 1/3: train loss 1.334 (mean over the 1 ranks)
+epoch 2/3: train loss 1.084 (mean over the 1 ranks)
+epoch 3/3: train loss 0.985 (mean over the 1 ranks)
+step 289.5 ms (median), 221 images/s for the 1 ranks together; whole training 23.4 s
+val accuracy 0.616 (rank 0, 378 images)
+
+============================================================================================
+Step C2, C3 / fiche §3 · 2 processes, 1 thread each, with --save
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /tmp/p08data/tv --epochs 3 --save /tmp/p10/ckpt_2p.pt
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+world 2 (gloo), device cpu, 1 threads per rank; batch 64 per rank, global 128; lr 4.24e-03 (sqrt); 13 steps per epoch
+epoch 1/3: train loss 1.406 (mean over the 2 ranks)
+epoch 2/3: train loss 1.169 (mean over the 2 ranks)
+epoch 3/3: train loss 1.096 (mean over the 2 ranks)
+step 604.8 ms (median), 212 images/s for the 2 ranks together; whole training 23.8 s
+val accuracy 0.598 (rank 0, 378 images)
+checkpoint: /tmp/p10/ckpt_2p.pt (written by rank 0 only)
+
+============================================================================================
+Step C2 / fiche §3 · 2 processes, 2 threads each (4 threads on 2 vCPU)
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /tmp/p08data/tv --epochs 3 --threads 2
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+world 2 (gloo), device cpu, 2 threads per rank; batch 64 per rank, global 128; lr 4.24e-03 (sqrt); 13 steps per epoch
+epoch 1/3: train loss 1.406 (mean over the 2 ranks)
+epoch 2/3: train loss 1.169 (mean over the 2 ranks)
+epoch 3/3: train loss 1.096 (mean over the 2 ranks)
+step 939.7 ms (median), 136 images/s for the 2 ranks together; whole training 38.3 s
+val accuracy 0.598 (rank 0, 378 images)
+
+============================================================================================
+Step C4.1 · same global batch: 1 process x 64
+============================================================================================
+$ python train_ddp.py --dest /tmp/p08data/tv --epochs 3 --batch-size 64 --threads 1
+world 1 (no group), device cpu, 1 threads per rank; batch 64 per rank, global 64; lr 3.00e-03 (sqrt); 27 steps per epoch
+epoch 1/3: train loss 1.334 (mean over the 1 ranks)
+epoch 2/3: train loss 1.084 (mean over the 1 ranks)
+epoch 3/3: train loss 0.986 (mean over the 1 ranks)
+step 553.3 ms (median), 116 images/s for the 1 ranks together; whole training 46.1 s
+val accuracy 0.622 (rank 0, 378 images)
+
+============================================================================================
+Step C4.1 · same global batch: 2 processes x 32
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /tmp/p08data/tv --epochs 3 --batch-size 32
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+world 2 (gloo), device cpu, 1 threads per rank; batch 32 per rank, global 64; lr 3.00e-03 (sqrt); 27 steps per epoch
+epoch 1/3: train loss 1.352 (mean over the 2 ranks)
+epoch 2/3: train loss 1.129 (mean over the 2 ranks)
+epoch 3/3: train loss 1.047 (mean over the 2 ranks)
+step 303.7 ms (median), 211 images/s for the 2 ranks together; whole training 24.4 s
+val accuracy 0.624 (rank 0, 378 images)
+
+============================================================================================
+Step C4.2 / fiche §3 · learning rate rule: none (the sqrt rule is the run with --save above)
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /tmp/p08data/tv --epochs 3 --scale-lr none
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+world 2 (gloo), device cpu, 1 threads per rank; batch 64 per rank, global 128; lr 3.00e-03 (none); 13 steps per epoch
+epoch 1/3: train loss 1.372 (mean over the 2 ranks)
+epoch 2/3: train loss 1.126 (mean over the 2 ranks)
+epoch 3/3: train loss 1.057 (mean over the 2 ranks)
+step 635.0 ms (median), 202 images/s for the 2 ranks together; whole training 25.2 s
+val accuracy 0.619 (rank 0, 378 images)
+
+============================================================================================
+Step C4.2 / fiche §3 · learning rate rule: linear
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /tmp/p08data/tv --epochs 3 --scale-lr linear
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+world 2 (gloo), device cpu, 1 threads per rank; batch 64 per rank, global 128; lr 6.00e-03 (linear); 13 steps per epoch
+epoch 1/3: train loss 1.465 (mean over the 2 ranks)
+epoch 2/3: train loss 1.226 (mean over the 2 ranks)
+epoch 3/3: train loss 1.133 (mean over the 2 ranks)
+step 625.8 ms (median), 205 images/s for the 2 ranks together; whole training 24.9 s
+val accuracy 0.585 (rank 0, 378 images)
+
+============================================================================================
+Step D3 / fiche §6 · cost of the gradient exchange, TriVision CNN
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /tmp/p08data/tv --bench-comm 15
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+world 2 (gloo), device cpu, 1 threads per rank; batch 64 per rank, global 128; lr 4.24e-03 (sqrt); 13 steps per epoch
+step with the all-reduce 631.0 ms, without 605.1 ms: the gradient exchange costs 26.0 ms per step (4%)
+
+============================================================================================
+Step D3 / fiche §6 · cost of the gradient exchange, ResNet-18
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /tmp/p08data/tv --bench-comm 10 --model resnet18 --batch-size 16
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+world 2 (gloo), device cpu, 1 threads per rank; batch 16 per rank, global 32; lr 2.12e-03 (sqrt); 55 steps per epoch
+step with the all-reduce 566.2 ms, without 480.3 ms: the gradient exchange costs 85.9 ms per step (15%)
+
+============================================================================================
+Step D4 / fiche §2 · all-reduce bandwidth, gloo, 2 ranks on one machine
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 allreduce_bench.py
+2 ranks, backend gloo, device cpu
+      size       time       algbw       busbw
+     1 KiB     0.37 ms    0.00 GB/s    0.00 GB/s
+     4 KiB     0.43 ms    0.01 GB/s    0.01 GB/s
+    16 KiB     0.45 ms    0.04 GB/s    0.04 GB/s
+    64 KiB     1.40 ms    0.05 GB/s    0.05 GB/s
+   256 KiB     0.43 ms    0.61 GB/s    0.61 GB/s
+     1 MiB     1.29 ms    0.81 GB/s    0.81 GB/s
+     4 MiB     4.18 ms    1.00 GB/s    1.00 GB/s
+    16 MiB    16.74 ms    1.00 GB/s    1.00 GB/s
+    64 MiB    69.11 ms    0.97 GB/s    0.97 GB/s
+(same command, run again a minute later)
+2 ranks, backend gloo, device cpu
+      size       time       algbw       busbw
+     1 KiB     2.16 ms    0.00 GB/s    0.00 GB/s
+     4 KiB     0.34 ms    0.01 GB/s    0.01 GB/s
+    16 KiB     0.33 ms    0.05 GB/s    0.05 GB/s
+    64 KiB     0.36 ms    0.18 GB/s    0.18 GB/s
+   256 KiB     0.61 ms    0.43 GB/s    0.43 GB/s
+     1 MiB     0.88 ms    1.20 GB/s    1.20 GB/s
+     4 MiB     4.13 ms    1.01 GB/s    1.01 GB/s
+    16 MiB    16.26 ms    1.03 GB/s    1.03 GB/s
+    64 MiB    72.47 ms    0.93 GB/s    0.93 GB/s
+(four other runs of the same benchmark during the generation, 64 KiB and 64 MiB lines only)
+- 10 repeats (first version of the script): 64 KiB 1.22 ms, 64 MiB 70.72 ms (0.95 GB/s)
+- 30 repeats: 64 KiB 0.47 ms, 64 MiB 65.67 ms (1.02 GB/s)
+- 30 repeats: 64 KiB 0.45 ms, 64 MiB 58.84 ms (1.14 GB/s)
+- 30 repeats, while another torchrun waited in the background: 64 KiB 3.46 ms, 64 MiB 60.69 ms (1.11 GB/s)
+
+============================================================================================
+Step E / fiche §5 · DDP against FSDP2, 2 ranks
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 --tee 3 fsdp_demo.py
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+[default1]:rank 1/2 DDP : parameters   67.1 MB, gradients   67.1 MB, AdamW states  134.3 MB, total  268.6 MB; loss 0.012758
+[default1]:rank 1/2 FSDP: parameters   33.6 MB, gradients   33.6 MB, AdamW states   67.1 MB, total  134.3 MB; loss 0.012758
+[default0]:rank 0/2 DDP : parameters   67.1 MB, gradients   67.1 MB, AdamW states  134.3 MB, total  268.6 MB; loss 0.012758
+[default0]:rank 0/2 FSDP: parameters   33.6 MB, gradients   33.6 MB, AdamW states   67.1 MB, total  134.3 MB; loss 0.012758
+
+============================================================================================
+Step E / fiche §5 · DDP against FSDP2, 4 ranks
+============================================================================================
+$ torchrun --standalone --nproc-per-node 4 --tee 3 fsdp_demo.py
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+[default0]:rank 0/4 DDP : parameters   67.1 MB, gradients   67.1 MB, AdamW states  134.3 MB, total  268.6 MB; loss 0.012758
+[default0]:rank 0/4 FSDP: parameters   16.8 MB, gradients   16.8 MB, AdamW states   33.6 MB, total   67.1 MB; loss 0.012758
+[default3]:rank 3/4 DDP : parameters   67.1 MB, gradients   67.1 MB, AdamW states  134.3 MB, total  268.6 MB; loss 0.012758
+[default3]:rank 3/4 FSDP: parameters   16.8 MB, gradients   16.8 MB, AdamW states   33.6 MB, total   67.1 MB; loss 0.012758
+[default1]:rank 1/4 DDP : parameters   67.1 MB, gradients   67.1 MB, AdamW states  134.3 MB, total  268.6 MB; loss 0.012758
+[default1]:rank 1/4 FSDP: parameters   16.8 MB, gradients   16.8 MB, AdamW states   33.6 MB, total   67.1 MB; loss 0.012758
+[default2]:rank 2/4 DDP : parameters   67.1 MB, gradients   67.1 MB, AdamW states  134.3 MB, total  268.6 MB; loss 0.012758
+[default2]:rank 2/4 FSDP: parameters   16.8 MB, gradients   16.8 MB, AdamW states   33.6 MB, total   67.1 MB; loss 0.012758
+
+============================================================================================
+Step F5 / fiche §4 · two nodes simulated on one machine (two torchrun, GLOO_SOCKET_IFNAME=lo)
+============================================================================================
+$ torchrun … --node-rank 0 … --master-port 29541 hello_dist.py   and   torchrun … --node-rank 1 … (GLOO_SOCKET_IFNAME=lo)
+[vm] rank 0/2 (gloo, cpu): RANK=0 LOCAL_RANK=0 WORLD_SIZE=2 MASTER_ADDR=127.0.0.1 MASTER_PORT=29541 OMP_NUM_THREADS=None; all_reduce -> 3
+[vm] rank 1/2 (gloo, cpu): RANK=1 LOCAL_RANK=0 WORLD_SIZE=2 MASTER_ADDR=127.0.0.1 MASTER_PORT=29541 OMP_NUM_THREADS=None; all_reduce -> 3
+
+============================================================================================
+Step F6 / fiche §4 · train_ddp.py on two simulated nodes, node 0 (node 1 prints nothing but warnings)
+============================================================================================
+$ torchrun --nnodes 2 --node-rank 0 --nproc-per-node 1 --master-addr 127.0.0.1 --master-port 29521 train_ddp.py --dest /tmp/p08data/tv --epochs 3 --threads 1
+world 2 (gloo), device cpu, 1 threads per rank; batch 64 per rank, global 128; lr 4.24e-03 (sqrt); 13 steps per epoch
+epoch 1/3: train loss 1.406 (mean over the 2 ranks)
+epoch 2/3: train loss 1.169 (mean over the 2 ranks)
+epoch 3/3: train loss 1.096 (mean over the 2 ranks)
+step 624.8 ms (median), 205 images/s for the 2 ranks together; whole training 24.9 s
+val accuracy 0.598 (rank 0, 378 images)
+
+============================================================================================
+Step F7.1 / fiche §4 · node 0 alone: its partner never comes
+============================================================================================
+$ torchrun --nnodes 2 --node-rank 0 --nproc-per-node 1 --master-addr 127.0.0.1 --master-port 29533 hello_dist.py   # node 1 never started
+(nothing printed for 902 s, then:)
+Traceback (most recent call last):
+  File "/home/claude/venv313/bin/torchrun", line 10, in <module>
+    sys.exit(main())
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/run.py", line 990, in main
+    run(args)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/run.py", line 981, in run
+    elastic_launch(
+        config=config,
+        entrypoint=cmd,
+    )(*cmd_args)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/launcher/api.py", line 308, in launch_agent
+    result = agent.run()
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/metrics/api.py", line 134, in wrapper
+    result = f(*args, **kwargs)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/agent/server/api.py", line 731, in run
+    result = self._invoke_run(role)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/agent/server/api.py", line 902, in _invoke_run
+    self._initialize_workers(self._worker_group)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/metrics/api.py", line 134, in wrapper
+    result = f(*args, **kwargs)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/agent/server/api.py", line 699, in _initialize_workers
+    self._rendezvous(worker_group)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/metrics/api.py", line 134, in wrapper
+    result = f(*args, **kwargs)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/agent/server/api.py", line 514, in _rendezvous
+    rdzv_info = spec.rdzv_handler.next_rendezvous()
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/rendezvous/static_tcp_rendezvous.py", line 67, in next_rendezvous
+    self._store = TCPStore(  # type: ignore[call-arg]
+        self.master_addr,
+    ...<4 lines>...
+        multi_tenant=True,
+    )
+torch.distributed.DistStoreError: Timed out after 901 seconds waiting for clients. 1/2 clients joined.
+
+============================================================================================
+Step F7.2 / fiche §4 · node 1 stopped with Ctrl+C during training: what node 0 prints
+============================================================================================
+$ torchrun --nnodes 2 --node-rank 0 --nproc-per-node 1 --master-addr 127.0.0.1 --master-port 29551 train_ddp.py --dest /tmp/p08data/tv --epochs 3 --threads 1   # node 1 interrupted (Ctrl+C) 12 s after its start
+world 2 (gloo), device cpu, 1 threads per rank; batch 64 per rank, global 128; lr 4.24e-03 (sqrt); 13 steps per epoch
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 229, in <module>
+[rank0]:     main()
+[rank0]:     ~~~~^^
+[rank0]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 209, in main
+[rank0]:     step, total = train(model, loss_fn, optimizer, scheduler, scaler, loader, sampler, args,
+[rank0]:                   ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:                         device, rank, world)  # fmt: skip
+[rank0]:                         ^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 158, in train
+[rank0]:     epoch_loss = mean_over_ranks(torch.stack(losses).mean().item(), world, device)
+[rank0]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 91, in mean_over_ranks
+[rank0]:     dist.all_reduce(t)
+[rank0]:     ~~~~~~~~~~~~~~~^^^
+[rank0]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/c10d_logger.py", line 83, in wrapper
+[rank0]:     return func(*args, **kwargs)
+[rank0]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/distributed_c10d.py", line 3075, in all_reduce
+[rank0]:     work.wait()
+[rank0]:     ~~~~~~~~~^^
+[rank0]: RuntimeError: [/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:547] Connection closed by peer [127.0.0.1]:8390
+E1201 15:05:25.467000 2450 torch/distributed/elastic/multiprocessing/api.py:986] failed (exitcode: 1) local_rank: 0 (pid: 2452) of binary: /home/claude/venv313/bin/python
+Traceback (most recent call last):
+  File "/home/claude/venv313/bin/torchrun", line 10, in <module>
+    sys.exit(main())
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/run.py", line 990, in main
+    run(args)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/run.py", line 981, in run
+    elastic_launch(
+        config=config,
+        entrypoint=cmd,
+    )(*cmd_args)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/launcher/api.py", line 317, in launch_agent
+    raise ChildFailedError(
+    ...<2 lines>...
+    )
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+train_ddp.py FAILED
+------------------------------------------------------------
+Failures:
+  <NO_OTHER_FAILURES>
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-01_15:05:25
+  host      : localhost
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 2452)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================
+
+============================================================================================
+Fiche §4 · one rank crashes (missing data folder): torchrun stops the others
+============================================================================================
+$ torchrun --standalone --nproc-per-node 2 train_ddp.py --dest /nonexistent --epochs 1
+(torchrun) Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 229, in <module>
+[rank0]:     main()
+[rank0]:     ~~~~^^
+[rank0]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 193, in main
+[rank0]:     train_set = data.CachedImages(args.dest / f"cache_{args.size}.pt", "train")
+[rank0]:   File "/tmp/p10run/P10/lab/data.py", line 127, in __init__
+[rank0]:     tensors = torch.load(path)
+[rank0]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/serialization.py", line 1530, in load
+[rank0]:     with _open_file_like(f, "rb") as opened_file:
+[rank0]:          ~~~~~~~~~~~~~~~^^^^^^^^^
+[rank0]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/serialization.py", line 795, in _open_file_like
+[rank0]:     return _open_file(name_or_buffer, mode)
+[rank0]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/serialization.py", line 776, in __init__
+[rank0]:     super().__init__(open(name, mode))  # noqa: SIM115
+[rank0]:                      ~~~~^^^^^^^^^^^^
+[rank0]: FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent/cache_128x96.pt'
+[rank1]: Traceback (most recent call last):
+[rank1]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 229, in <module>
+[rank1]:     main()
+[rank1]:     ~~~~^^
+[rank1]:   File "/tmp/p10run/P10/lab/train_ddp.py", line 193, in main
+[rank1]:     train_set = data.CachedImages(args.dest / f"cache_{args.size}.pt", "train")
+[rank1]:   File "/tmp/p10run/P10/lab/data.py", line 127, in __init__
+[rank1]:     tensors = torch.load(path)
+[rank1]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/serialization.py", line 1530, in load
+[rank1]:     with _open_file_like(f, "rb") as opened_file:
+[rank1]:          ~~~~~~~~~~~~~~~^^^^^^^^^
+[rank1]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/serialization.py", line 795, in _open_file_like
+[rank1]:     return _open_file(name_or_buffer, mode)
+[rank1]:   File "/home/claude/venv313/lib/python3.13/site-packages/torch/serialization.py", line 776, in __init__
+[rank1]:     super().__init__(open(name, mode))  # noqa: SIM115
+[rank1]:                      ~~~~^^^^^^^^^^^^
+[rank1]: FileNotFoundError: [Errno 2] No such file or directory: '/nonexistent/cache_128x96.pt'
+W1201 14:53:43.483000 1852 torch/distributed/elastic/multiprocessing/api.py:1012] Sending process 1858 closing signal SIGTERM
+E1201 14:53:43.487000 1852 torch/distributed/elastic/multiprocessing/api.py:986] failed (exitcode: 1) local_rank: 0 (pid: 1857) of binary: /home/claude/venv313/bin/python
+Traceback (most recent call last):
+  File "/home/claude/venv313/bin/torchrun", line 10, in <module>
+    sys.exit(main())
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 362, in wrapper
+    return f(*args, **kwargs)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/run.py", line 990, in main
+    run(args)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/run.py", line 981, in run
+    elastic_launch(
+        config=config,
+        entrypoint=cmd,
+    )(*cmd_args)
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/launcher/api.py", line 170, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+  File "/home/claude/venv313/lib/python3.13/site-packages/torch/distributed/launcher/api.py", line 317, in launch_agent
+    raise ChildFailedError(
+    ...<2 lines>...
+    )
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+============================================================
+train_ddp.py FAILED
+------------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-12-01_14:53:43
+  host      : localhost
+  rank      : 1 (local_rank: 1)
+  exitcode  : 1 (pid: 1858)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+------------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-01_14:53:43
+  host      : localhost
+  rank      : 0 (local_rank: 0)
+  exitcode  : 1 (pid: 1857)
+  error_file: <N/A>
+  traceback : To enable traceback see: https://pytorch.org/docs/stable/elastic/errors.html
+============================================================
