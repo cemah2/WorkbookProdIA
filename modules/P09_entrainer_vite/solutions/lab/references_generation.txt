@@ -1,0 +1,511 @@
+P09 lab: reference outputs measured on the generation machine (2 vCPU of a recent Xeon with amx_bf16
+and avx512_fp16, 8 GiB, Python 3.13, PyTorch 2.11.0+cpu), 2026-12-01. Durations depend on the machine.
+K_*: the same machine SIMULATING the homelab's Xeon E-2378G: ONEDNN_MAX_CPU_ISA=AVX512_CORE_VNNI
+MKL_ENABLE_INSTRUCTIONS=AVX512 forbid the instructions it lacks (only the instruction set is simulated).
+N_*: rerun after fixing memory_probe.py (micro-batch cloned: 113.3 MB instead of 127.4 MB for a view).
+M_*: measured when roofline.py still wrote roofline.png (it now writes roofline_<threads>t.png).
+
+=================== A_baseline
+$ python fast_train.py 
+config: data=jpeg workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.43 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 101.5 ms + compute 278.5 ms = 380.0 ms (data 27%); 168 images/s
+whole training: 10.6 s for 28 steps
+val accuracy: 0.524
+
+=================== B_profile
+$ python fast_train.py --profile
+config: data=jpeg workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.40 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 102.8 ms + compute 281.6 ms = 384.5 ms (data 27%); 166 images/s
+whole training: 10.8 s for 28 steps
+val accuracy: 0.524
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                             aten::convolution_backward        29.67%     341.970ms        29.69%     342.240ms      28.520ms            12  
+enumerate(DataLoader)#_SingleProcessDataLoaderIter._...        24.82%     286.102ms        25.59%     295.047ms      98.349ms             3  
+                               aten::mkldnn_convolution        14.04%     161.803ms        14.05%     162.002ms      13.500ms            12  
+                          aten::max_pool2d_with_indices         7.66%      88.350ms         7.66%      88.350ms       9.817ms             9  
+                                aten::native_batch_norm         7.59%      87.497ms         7.60%      87.655ms       7.305ms            12  
+                       aten::native_batch_norm_backward         4.82%      55.607ms         4.83%      55.725ms       4.644ms            12  
+                               aten::threshold_backward         3.10%      35.680ms         3.10%      35.680ms       2.973ms            12  
+                                        aten::clamp_min         2.19%      25.210ms         2.19%      25.210ms       2.101ms            12  
+                 aten::max_pool2d_with_indices_backward         1.66%      19.112ms         2.86%      32.913ms       3.657ms             9  
+                                            aten::fill_         1.20%      13.812ms         1.20%      13.812ms     767.310us            18  
+                                            aten::copy_         0.56%       6.508ms         0.56%       6.508ms      15.495us           420  
+                                              aten::div         0.43%       4.979ms         0.44%       5.107ms     100.142us            51  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 1.153s
+
+trace: trace.json (open it in https://ui.perfetto.dev)
+
+=================== B_show_trace
+ProfilerStep#4: 384.9 ms; data 102.8 ms; compute 282.0 ms
+     116.8 ms  backward Convolution
+      98.0 ms  DataLoader
+      53.5 ms  forward conv2d
+      30.5 ms  forward batch_norm
+      29.0 ms  forward max_pool2d
+      19.1 ms  backward NativeBatchNorm
+      10.8 ms  backward MaxPool2DWithIndices
+      10.1 ms  backward Relu
+ProfilerStep#5: 380.7 ms; data 103.9 ms; compute 276.8 ms
+     112.4 ms  backward Convolution
+      98.9 ms  DataLoader
+      54.1 ms  forward conv2d
+      31.0 ms  forward max_pool2d
+      27.7 ms  forward batch_norm
+      18.4 ms  backward NativeBatchNorm
+      10.8 ms  backward MaxPool2DWithIndices
+      10.3 ms  backward Relu
+ProfilerStep#6: 387.2 ms; data 103.1 ms; compute 284.0 ms
+     113.3 ms  backward Convolution
+      98.2 ms  DataLoader
+      54.8 ms  forward conv2d
+      29.7 ms  forward batch_norm
+      28.4 ms  forward max_pool2d
+      18.6 ms  backward NativeBatchNorm
+      15.5 ms  backward Relu
+      11.5 ms  backward MaxPool2DWithIndices
+figure: trace.png
+
+=================== C_draft
+$ python fast_train.py --draft
+config: data=jpeg (draft) workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.39 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.183
+per step (median of 25): data 33.3 ms + compute 278.3 ms = 311.6 ms (data 11%); 205 images/s
+whole training: 8.9 s for 28 steps
+val accuracy: 0.519
+
+=================== D_workers1
+$ python fast_train.py --workers 1
+config: data=jpeg workers=1 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.59 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 29.0 ms + compute 317.0 ms = 346.0 ms (data 8%); 185 images/s
+whole training: 10.0 s for 28 steps
+val accuracy: 0.524
+
+=================== D_workers2
+$ python fast_train.py --workers 2
+config: data=jpeg workers=2 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.96 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 11.8 ms + compute 335.5 ms = 347.3 ms (data 3%); 184 images/s
+whole training: 10.4 s for 28 steps
+val accuracy: 0.524
+
+=================== D_workers4
+$ python fast_train.py --workers 4
+  self.check_worker_number_rationality()
+config: data=jpeg workers=4 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+  self.check_worker_number_rationality()
+first step: 0.98 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 10.7 ms + compute 348.4 ms = 359.1 ms (data 3%); 178 images/s
+whole training: 10.3 s for 28 steps
+val accuracy: 0.524
+
+=================== D_workers8
+$ python fast_train.py --workers 8
+  self.check_worker_number_rationality()
+config: data=jpeg workers=8 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+  self.check_worker_number_rationality()
+first step: 1.38 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 9.1 ms + compute 306.9 ms = 316.0 ms (data 3%); 203 images/s
+whole training: 10.5 s for 28 steps
+val accuracy: 0.524
+
+=================== E_draft_workers1
+$ python fast_train.py --draft --workers 1
+config: data=jpeg (draft) workers=1 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.43 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.183
+per step (median of 25): data 13.5 ms + compute 281.4 ms = 294.9 ms (data 5%); 217 images/s
+whole training: 8.6 s for 28 steps
+val accuracy: 0.519
+
+=================== E_draft_workers2
+$ python fast_train.py --draft --workers 2
+config: data=jpeg (draft) workers=2 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.46 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.183
+per step (median of 25): data 13.9 ms + compute 301.6 ms = 315.6 ms (data 4%); 203 images/s
+whole training: 9.0 s for 28 steps
+val accuracy: 0.519
+
+=================== F_cache
+$ python fast_train.py --data cache
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.32 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 5.9 ms + compute 268.6 ms = 274.5 ms (data 2%); 233 images/s
+whole training: 7.8 s for 28 steps
+val accuracy: 0.524
+
+=================== G_cache_cl
+$ python fast_train.py --data cache --channels-last
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=True compile=False device=cpu
+first step: 0.27 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.183
+per step (median of 25): data 6.0 ms + compute 221.4 ms = 227.4 ms (data 3%); 281 images/s
+whole training: 6.4 s for 28 steps
+val accuracy: 0.526
+
+=================== H_cache_threads1
+$ python fast_train.py --data cache --threads 1
+config: data=cache workers=0 batch=64 threads=1 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.65 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 8.0 ms + compute 497.3 ms = 505.3 ms (data 2%); 127 images/s
+whole training: 14.3 s for 28 steps
+val accuracy: 0.521
+
+=================== D_workers4_threads1
+$ python fast_train.py --workers 4 --threads 1
+  self.check_worker_number_rationality()
+config: data=jpeg workers=4 batch=64 threads=1 precision=fp32 channels_last=False compile=False device=cpu
+  self.check_worker_number_rationality()
+first step: 1.09 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 9.5 ms + compute 515.8 ms = 525.2 ms (data 2%); 122 images/s
+whole training: 15.4 s for 28 steps
+val accuracy: 0.521
+
+=================== I_bf16
+$ python fast_train.py --data cache --precision bf16
+config: data=cache workers=0 batch=64 threads=2 precision=bf16 channels_last=False compile=False device=cpu
+first step: 0.20 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.186
+per step (median of 25): data 5.0 ms + compute 123.4 ms = 128.4 ms (data 4%); 498 images/s
+whole training: 3.7 s for 28 steps
+val accuracy: 0.537
+
+=================== I_bf16_cl
+$ python fast_train.py --data cache --precision bf16 --channels-last
+config: data=cache workers=0 batch=64 threads=2 precision=bf16 channels_last=True compile=False device=cpu
+first step: 0.16 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.189
+per step (median of 25): data 4.7 ms + compute 90.0 ms = 94.6 ms (data 5%); 676 images/s
+whole training: 2.7 s for 28 steps
+val accuracy: 0.542
+
+=================== J_fp16
+$ python fast_train.py --data cache --precision fp16
+config: data=cache workers=0 batch=64 threads=2 precision=fp16 channels_last=False compile=False device=cpu
+first step: 0.19 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 5.3 ms + compute 123.1 ms = 128.4 ms (data 4%); 498 images/s
+whole training: 5.4 s for 28 steps
+slow steps (more than 3 times the median): step 8 0.68 s, step 9 1.33 s
+val accuracy: 0.524
+
+=================== B2_profile_fast
+$ python fast_train.py --data cache --channels-last --precision bf16 --profile
+config: data=cache workers=0 batch=64 threads=2 precision=bf16 channels_last=True compile=False device=cpu
+first step: 0.16 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.189
+per step (median of 25): data 4.6 ms + compute 89.9 ms = 94.5 ms (data 5%); 678 images/s
+whole training: 5.7 s for 28 steps
+slow steps (more than 3 times the median): step 25 0.83 s, step 26 1.20 s, step 27 0.95 s
+val accuracy: 0.542
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                       aten::native_batch_norm_backward        23.75%      75.569ms        23.83%      75.832ms       6.319ms            12  
+                             aten::convolution_backward        19.37%      61.641ms        19.60%      62.389ms       5.199ms            12  
+                                aten::native_batch_norm        11.04%      35.127ms        11.12%      35.387ms       2.949ms            12  
+                               aten::mkldnn_convolution         7.26%      23.110ms         7.29%      23.202ms       1.933ms            12  
+                               aten::threshold_backward         7.08%      22.531ms         7.08%      22.531ms       1.878ms            12  
+                 aten::max_pool2d_with_indices_backward         6.41%      20.394ms        10.59%      33.688ms       3.743ms             9  
+                          aten::max_pool2d_with_indices         4.47%      14.212ms         4.47%      14.212ms       1.579ms             9  
+                                        aten::clamp_min         4.13%      13.147ms         4.13%      13.147ms       1.096ms            12  
+                                            aten::copy_         3.83%      12.198ms         3.83%      12.198ms      39.474us           309  
+                                            aten::fill_         2.31%       7.338ms         2.31%       7.338ms     407.641us            18  
+                                                compute         1.97%       6.282ms        94.57%     300.948ms     100.316ms             3  
+                                              aten::div         1.39%       4.409ms         1.43%       4.555ms      89.313us            51  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 318.236ms
+
+trace: trace.json (open it in https://ui.perfetto.dev)
+
+=================== B2_show_trace
+ProfilerStep#4: 107.3 ms; data 5.8 ms; compute 101.4 ms
+      30.5 ms  backward NativeBatchNorm
+      21.1 ms  backward Convolution
+      11.3 ms  forward batch_norm
+      10.0 ms  backward MaxPool2DWithIndices
+       8.8 ms  forward conv2d
+       5.6 ms  backward Relu
+       4.5 ms  forward max_pool2d
+       4.3 ms  forward relu
+ProfilerStep#5: 104.4 ms; data 5.7 ms; compute 98.6 ms
+      23.5 ms  backward NativeBatchNorm
+      20.8 ms  backward Convolution
+      13.2 ms  forward batch_norm
+      10.8 ms  backward MaxPool2DWithIndices
+       9.1 ms  forward conv2d
+       5.9 ms  backward Relu
+       5.3 ms  forward max_pool2d
+       4.7 ms  forward relu
+ProfilerStep#6: 106.5 ms; data 5.6 ms; compute 100.9 ms
+      22.3 ms  backward NativeBatchNorm
+      20.8 ms  backward Convolution
+      13.3 ms  backward MaxPool2DWithIndices
+      11.4 ms  backward Relu
+      11.1 ms  forward batch_norm
+       8.0 ms  forward conv2d
+       4.5 ms  forward max_pool2d
+       4.4 ms  forward relu
+figure: trace.png
+
+=================== K_emu_baseline
+$ python fast_train.py 
+config: data=jpeg workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.46 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 112.5 ms + compute 271.1 ms = 383.7 ms (data 29%); 167 images/s
+whole training: 13.4 s for 28 steps
+slow steps (more than 3 times the median): step 13 1.95 s
+val accuracy: 0.524
+
+=================== K_emu_cache
+$ python fast_train.py --data cache
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.35 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 5.6 ms + compute 264.3 ms = 269.9 ms (data 2%); 237 images/s
+whole training: 7.4 s for 28 steps
+val accuracy: 0.524
+
+=================== K_emu_cache_cl
+$ python fast_train.py --data cache --channels-last
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=True compile=False device=cpu
+first step: 0.25 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.183
+per step (median of 25): data 5.7 ms + compute 229.0 ms = 234.7 ms (data 2%); 273 images/s
+whole training: 6.5 s for 28 steps
+val accuracy: 0.526
+
+=================== K_emu_bf16
+$ python fast_train.py --data cache --precision bf16
+config: data=cache workers=0 batch=64 threads=2 precision=bf16 channels_last=False compile=False device=cpu
+first step: 0.75 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.186
+per step (median of 25): data 4.4 ms + compute 642.9 ms = 647.4 ms (data 1%); 99 images/s
+whole training: 18.2 s for 28 steps
+val accuracy: 0.532
+
+=================== K_emu_bf16_cl
+$ python fast_train.py --data cache --precision bf16 --channels-last
+config: data=cache workers=0 batch=64 threads=2 precision=bf16 channels_last=True compile=False device=cpu
+first step: 0.66 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.188
+per step (median of 25): data 4.9 ms + compute 585.1 ms = 590.0 ms (data 1%); 108 images/s
+whole training: 16.5 s for 28 steps
+val accuracy: 0.542
+
+=================== K_emu_fp16
+$ python fast_train.py --data cache --precision fp16
+config: data=cache workers=0 batch=64 threads=2 precision=fp16 channels_last=False compile=False device=cpu
+first step: 4.79 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.184
+per step (median of 25): data 4.9 ms + compute 4682.3 ms = 4687.2 ms (data 0%); 14 images/s
+whole training: 128.9 s for 28 steps
+val accuracy: 0.529
+
+=================== L_eager_2ep
+$ python fast_train.py --data cache --epochs 2
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=False device=cpu
+first step: 0.35 s
+epoch 1/2: 28 steps so far, mean loss of the epoch's last 10 steps 1.178
+epoch 2/2: 56 steps so far, mean loss of the epoch's last 10 steps 1.074
+per step (median of 53): data 6.2 ms + compute 279.9 ms = 286.0 ms (data 2%); 224 images/s
+whole training: 16.1 s for 56 steps
+val accuracy: 0.593
+
+=================== L_compile_cold_2ep
+$ python fast_train.py --data cache --compile --epochs 2
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=True device=cpu
+first step: 27.14 s
+V1201 12:32:16.227000 2427 torch/_dynamo/guards.py:4760] [0/1] [__recompiles] Recompiling function inner in .../site-packages/torch/_dynamo/external_utils.py:67
+V1201 12:32:16.227000 2427 torch/_dynamo/guards.py:4760] [0/1] [__recompiles]     triggered by the following guard failure(s):
+V1201 12:32:16.227000 2427 torch/_dynamo/guards.py:4760] [0/1] [__recompiles]     - 0/0: tensor 'args[0]' size mismatch at index 0. expected 64, actual 37
+epoch 1/2: 28 steps so far, mean loss of the epoch's last 10 steps 1.178
+epoch 2/2: 56 steps so far, mean loss of the epoch's last 10 steps 1.074
+per step (median of 53): data 5.8 ms + compute 211.0 ms = 216.8 ms (data 3%); 295 images/s
+whole training: 48.2 s for 56 steps
+slow steps (more than 3 times the median): step 27 9.35 s
+val accuracy: 0.590
+
+=================== L_compile_warm_2ep
+$ python fast_train.py --data cache --compile --epochs 2
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=True device=cpu
+first step: 11.77 s
+epoch 1/2: 28 steps so far, mean loss of the epoch's last 10 steps 1.178
+epoch 2/2: 56 steps so far, mean loss of the epoch's last 10 steps 1.074
+per step (median of 53): data 5.9 ms + compute 211.4 ms = 217.3 ms (data 3%); 295 images/s
+whole training: 24.1 s for 56 steps
+val accuracy: 0.590
+
+=================== L_compile_cold_droplast
+$ python fast_train.py --data cache --compile --epochs 2 --drop-last
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=False compile=True device=cpu
+first step: 30.16 s
+epoch 1/2: 27 steps so far, mean loss of the epoch's last 10 steps 1.207
+epoch 2/2: 54 steps so far, mean loss of the epoch's last 10 steps 1.083
+per step (median of 51): data 5.6 ms + compute 213.5 ms = 219.1 ms (data 3%); 292 images/s
+whole training: 42.0 s for 54 steps
+val accuracy: 0.574
+
+=================== L_compile_cl
+$ python fast_train.py --data cache --compile --channels-last
+config: data=cache workers=0 batch=64 threads=2 precision=fp32 channels_last=True compile=True device=cpu
+first step: 20.03 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.185
+per step (median of 25): data 5.5 ms + compute 208.7 ms = 214.2 ms (data 3%); 299 images/s
+whole training: 34.6 s for 28 steps
+slow steps (more than 3 times the median): step 27 8.91 s
+val accuracy: 0.529
+
+=================== L_compile_bf16_cl
+$ python fast_train.py --data cache --compile --channels-last --precision bf16
+config: data=cache workers=0 batch=64 threads=2 precision=bf16 channels_last=True compile=True device=cpu
+first step: 22.34 s
+epoch 1/1: 28 steps so far, mean loss of the epoch's last 10 steps 1.186
+per step (median of 25): data 4.2 ms + compute 87.9 ms = 92.1 ms (data 5%); 695 images/s
+whole training: 35.2 s for 28 steps
+slow steps (more than 3 times the median): step 27 10.40 s
+val accuracy: 0.537
+
+=================== M_roofline
+$ python roofline.py
+2 threads
+   matmul 512x512:   329.9 GFLOP/s
+   matmul 1024x1024:   308.8 GFLOP/s
+   matmul 2048x2048:   333.2 GFLOP/s
+   z.copy_(x)                   20.2 GB/s
+   torch.add(x, y, out=z)       26.6 GB/s
+   torch.relu_(x), in place     46.1 GB/s
+   x.sum()                      27.2 GB/s
+compute ceiling 333 GFLOP/s; memory ceiling 46.1 GB/s; balance point 7.2 FLOP/byte
+operation                          FLOP/byte   GFLOP/s  roofline  share
+z = x + y (128 M)                       0.08       1.9       3.8    48%
+linear 16384->16384, batch 1            0.50      11.4      23.0    50%
+linear 16384->16384, batch 16           7.98      37.0     333.2    11%
+linear 16384->16384, batch 256        124.12     218.6     333.2    66%
+linear 16384->16384, batch 1024       455.11     303.0     333.2    91%
+conv 3x3 24->48, 64x48, batch 64       71.95     201.5     333.2    60%
+figure: roofline.png
+
+=================== M_roofline_t1
+$ python roofline.py --threads 1
+1 threads
+   matmul 512x512:   162.6 GFLOP/s
+   matmul 1024x1024:   171.9 GFLOP/s
+   matmul 2048x2048:   171.0 GFLOP/s
+   z.copy_(x)                   12.5 GB/s
+   torch.add(x, y, out=z)       13.8 GB/s
+   torch.relu_(x), in place     26.6 GB/s
+   x.sum()                      15.6 GB/s
+compute ceiling 172 GFLOP/s; memory ceiling 26.6 GB/s; balance point 6.5 FLOP/byte
+operation                          FLOP/byte   GFLOP/s  roofline  share
+z = x + y (128 M)                       0.08       0.9       2.2    42%
+linear 16384->16384, batch 1            0.50       5.7      13.3    43%
+linear 16384->16384, batch 16           7.98      15.4     171.9     9%
+linear 16384->16384, batch 256        124.12     123.5     171.9    72%
+linear 16384->16384, batch 1024       455.11     146.7     171.9    85%
+conv 3x3 24->48, 64x48, batch 64       71.95      96.0     171.9    56%
+figure: roofline.png
+
+=================== N_memory_trinet
+$ python memory_probe.py
+1. Parameters, gradients, optimizer states (float32, AdamW)
+   220,254 parameters; your estimate: parameters 0.88 MB, gradients 0.88 MB, optimizer 1.76 MB, total 3.52 MB
+   measured after one step: parameters 0.88 MB, gradients 0.88 MB, optimizer 1.76 MB
+2. Activations saved for the backward pass
+   batch   16:     56.6 MB,  16.1 times parameters + gradients + optimizer
+   batch   32:    113.3 MB,  32.1 times parameters + gradients + optimizer
+   batch   64:    226.5 MB,  64.3 times parameters + gradients + optimizer
+   batch  128:    453.1 MB, 128.6 times parameters + gradients + optimizer
+3. Activation checkpointing
+   without checkpointing, batch 128: saved   453.1 MB, step (forward + backward)    701 ms
+   with    checkpointing, batch 128: saved   122.8 MB, step (forward + backward)   1002 ms
+   after one step, a BatchNorm layer of a block has counted 1 batch without checkpointing, 2 with
+4. Gradient accumulation
+   one batch of 128: 453.1 MB saved; one micro-batch of 32: 113.3 MB
+   one batch        of 128 images:    771 ms per optimizer step
+   4 micro-batches  of 128 images:    552 ms per optimizer step
+
+=================== N_memory_resnet
+$ python memory_probe.py --model resnet18 --batch-sizes 16 32 64
+1. Parameters, gradients, optimizer states (float32, AdamW)
+   11,179,590 parameters; your estimate: parameters 44.72 MB, gradients 44.72 MB, optimizer 89.44 MB, total 178.87 MB
+   measured after one step: parameters 44.72 MB, gradients 44.72 MB, optimizer 89.44 MB
+2. Activations saved for the backward pass
+   batch   16:     87.0 MB,   0.5 times parameters + gradients + optimizer
+   batch   32:    173.9 MB,   1.0 times parameters + gradients + optimizer
+   batch   64:    347.8 MB,   1.9 times parameters + gradients + optimizer
+3. Activation checkpointing
+   without checkpointing, batch 64: saved   347.8 MB, step (forward + backward)    905 ms
+   with    checkpointing, batch 64: saved   170.0 MB, step (forward + backward)   1119 ms
+   after one step, a BatchNorm layer of a block has counted 1 batch without checkpointing, 2 with
+4. Gradient accumulation
+   one batch of 64: 347.8 MB saved; one micro-batch of 16: 87.0 MB
+   one batch        of 64 images:    977 ms per optimizer step
+   4 micro-batches  of 64 images:    931 ms per optimizer step
+
+=================== O_decode
+$ python data.py decode
+300 JPEG (512x384) -> 128x96: full decoding 1.56 ms per image, draft decoding 0.43 ms per image
+
+=================== P_gpu_bench_cpu
+$ python gpu_bench.py --dest /data/trivision --size 128x96 --batch-size 16 --warmup 1 --steps 3 --epochs 1 --device cpu
+torch 2.11.0+cpu, device cpu
+train images on the device: (1765, 3, 96, 128) uint8, 62 MiB
+mode           ms/step  images/s no-sync ms  peak MiB  zero grads    scale
+fp32             259.9        62      259.9       nan    0.00e+00        -
+fp16             164.4        97      164.4       nan    0.00e+00    32768
+fp16-noscale     171.5        93      171.5       nan    6.42e-05        -
+bf16             161.4        99      161.4       nan    0.00e+00        -
+fp32: 1 epochs in 28.0 s, last loss 1.086, val accuracy 0.508
+fp16: 1 epochs in 18.4 s, last loss 0.909, val accuracy 0.534
+
+=================== Q_15_epochs (precision check, cosine schedule; fast_train.py --data cache --channels-last --epochs 15)
+$ python fast_train.py --data cache --channels-last --precision fp32 --epochs 15
+epoch 15/15: 420 steps so far, mean loss of the epoch's last 10 steps 0.554
+per step (median of 417): data 6.0 ms + compute 215.5 ms = 221.5 ms (data 3%); 289 images/s
+whole training: 91.9 s for 420 steps
+val accuracy: 0.714
+$ python fast_train.py --data cache --channels-last --precision bf16 --epochs 15
+epoch 15/15: 420 steps so far, mean loss of the epoch's last 10 steps 0.548
+per step (median of 417): data 5.3 ms + compute 97.1 ms = 102.4 ms (data 5%); 625 images/s
+whole training: 42.8 s for 420 steps
+val accuracy: 0.741
+$ python fast_train.py --data cache --channels-last --precision fp32 --epochs 15 --seed 1
+epoch 15/15: 420 steps so far, mean loss of the epoch's last 10 steps 0.648
+val accuracy: 0.738
+$ python fast_train.py --data cache --channels-last --precision bf16 --epochs 15 --seed 1
+epoch 15/15: 420 steps so far, mean loss of the epoch's last 10 steps 0.646
+val accuracy: 0.738
+
+=================== R_slow_loader (kata P09.11: one dataset[i], images 3x96x128, 20 items averaged)
+100 images: buggy 0.811 ms per item, fixed 0.032 ms per item
+1000 images: buggy 5.007 ms per item, fixed 0.034 ms per item
+1765 images (the size of TriVision's training set): buggy 17.71 ms per item, so 31.3 s per epoch
+np.load("x.npz", mmap_mode="r")["images"] -> numpy.ndarray (mmap_mode is ignored for .npz);
+np.load("x.npy", mmap_mode="r") -> numpy.memmap
+
+=================== S_gradscaler_demo (fiche §3: init_scale=1024, then x = 300 and x = 1)
+x = 300.0: gradient inf; weight after the step 1.0000; scale for the next step 512
+x = 1.0: gradient 512.0; weight after the step 0.9000; scale for the next step 512
+(with the default init_scale 65536, x = 1 already gives inf: the gradient reaching the float16 output is 65536)
+
+=================== T_cpu_autocast_dtypes (output dtype under torch.autocast("cpu", dtype))
+torch.bfloat16 linear torch.bfloat16 softmax torch.bfloat16 sum torch.bfloat16 exp torch.bfloat16 layer_norm torch.bfloat16 cross_entropy torch.float32 batch_norm torch.bfloat16
+torch.float16 linear torch.float16 softmax torch.float16 sum torch.float16 exp torch.float16 layer_norm torch.float16 cross_entropy torch.float32 batch_norm torch.float16

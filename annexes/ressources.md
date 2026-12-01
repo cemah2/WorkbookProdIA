@@ -73,6 +73,13 @@
 | [L. N. Smith, « Cyclical Learning Rates for Training Neural Networks »](https://arxiv.org/abs/1506.01186) | le range test du learning rate (P08) |
 | [T. Gebru et coll., « Datasheets for Datasets »](https://arxiv.org/abs/1803.09010) | les questions d'une fiche des données (P08) |
 | [TrashNet](https://huggingface.co/datasets/garythung/trashnet) (G. Thung et M. Yang, licence MIT) | les images du fil rouge TriVision (P08, PJ2 à PJ5) |
+| [PyTorch, `torch.profiler`](https://docs.pytorch.org/docs/2.11/profiler.html) et [Perfetto](https://ui.perfetto.dev) | profiler une boucle d'entraînement, lire sa trace dans le navigateur (P09) |
+| [PyTorch, `torch.amp`](https://docs.pytorch.org/docs/2.11/amp.html) | `autocast`, la liste de ses opérations, le `GradScaler` (P09) |
+| [P. Micikevicius et coll., « Mixed Precision Training »](https://arxiv.org/abs/1710.03740) | poids maîtres en float32 et mise à l'échelle de la loss (P09) |
+| [T. Chen et coll., « Training Deep Nets with Sublinear Memory Cost »](https://arxiv.org/abs/1604.06174) | l'activation checkpointing (P09) |
+| [Tutoriel de `torch.compile`](https://pytorch.org/tutorials/intermediate/torch_compile_tutorial.html) et [de `channels_last`](https://docs.pytorch.org/tutorials/intermediate/memory_format_tutorial.html) | compiler un modèle, ranger les images pixel par pixel (P09) |
+| S. Williams, A. Waterman, D. Patterson, « Roofline: An Insightful Visual Performance Model for Multicore Architectures », *Communications of the ACM*, 2009 | le modèle roofline (P09) |
+| Fiches techniques de NVIDIA : [T4](https://www.nvidia.com/en-us/data-center/tesla-t4/), [L4](https://www.nvidia.com/en-us/data-center/l4/) | plafonds de calcul par type, bande passante, mémoire (P09) |
 | [Dive into Deep Learning](https://d2l.ai/) | un livre gratuit avec du code PyTorch, JAX et TensorFlow côte à côte |
 | [Understanding Deep Learning](https://udlbook.github.io/udlbook/) (S. Prince) | un livre gratuit, clair, à jour sur les architectures modernes |
 | [nanoGPT](https://github.com/karpathy/nanoGPT) (A. Karpathy) | un GPT minimal et lisible, base du module P17 |

@@ -6,6 +6,8 @@
 |---|---|---|---|
 | `.dockerignore` | — | fichier qui liste ce que `docker build` ne doit pas envoyer dans le contexte de build | P03 |
 | accumulation des gradients | *gradient accumulation* | `backward()` **ajoute** au `.grad` existant : voulu pour sommer plusieurs mini-batches, une erreur si l'on oublie `zero_grad()` | P07 |
+| activation checkpointing | *activation checkpointing, gradient checkpointing* | ne garder pendant la passe avant que l'entrée de chaque segment du modèle, et refaire sa passe avant pendant la passe arrière : moins de mémoire, environ un tiers de temps en plus (`torch.utils.checkpoint`) | P09 |
+| activations gardées | *saved activations* | tenseurs que l'autograd garde pendant la passe avant pour la passe arrière ; ils grandissent avec le batch et dominent souvent la mémoire d'un entraînement | P09 |
 | adresse IP | *IP address* | numéro qui identifie une machine sur un réseau, par exemple `192.168.1.50` (IP : *Internet Protocol*) | P01 |
 | agent SSH | *SSH agent* | programme qui garde une clé privée déverrouillée pendant la session, pour ne pas retaper sa phrase de passe | P01 |
 | alias (registre de modèles) | *alias* | nom stable (`@champion`) qui pointe vers une version d'un modèle du registre ; on charge `models:/nom@alias` | P05 |
@@ -19,10 +21,13 @@
 | artifact store, backend store | — | pour un serveur MLflow : le stockage des fichiers (un bucket S3) et la base des métadonnées (PostgreSQL) | P05 |
 | ASGI | *Asynchronous Server Gateway Interface* | interface standard entre un serveur web Python (uvicorn) et une application (FastAPI) | P06 |
 | assert | — | instruction Python qui vérifie une condition et lève une `AssertionError` si elle est fausse ; c'est l'outil de base d'un test | P00 |
+| asynchrone (GPU) | *asynchronous* | un appel PyTorch sur GPU met ses kernels en file et rend la main **avant** la fin du calcul ; il faut synchroniser pour mesurer une durée | P09 |
 | augmentation de données | *data augmentation* | transformations aléatoires des exemples (retournement, recadrage d'une image…) qui les varient d'une epoch à l'autre ; vue au ch. 24 de workbookIA | P08 |
+| `autocast` | — | `torch.autocast(device_type, dtype)` : dans son bloc, convertit à la volée en 16 bits les entrées des opérations listées (produits de matrices, convolutions), en float32 celles qui en ont besoin ; les poids restent en float32 | P09 |
 | autograd | *autograd* | la différentiation automatique de PyTorch : elle enregistre les opérations dans un graphe et le parcourt à l'envers pour calculer les gradients | P07 |
 | AVX-512 | — | jeu d'instructions vectorielles d'Intel qui traite 16 nombres de 32 bits en une instruction ; présent sur le Xeon E-2378G | P01 |
 | balayage | *sweep, multirun* | lancement d'une exécution par combinaison de valeurs de réglages (`python train.py -m a=1,2`) | P05 |
+| bande passante mémoire | *memory bandwidth* | débit entre la mémoire principale et les cœurs de calcul, en octets par seconde ; le second plafond du roofline | P09 |
 | baseline (modèle de référence) | *baseline* | modèle simple (une régression logistique, par exemple) qui fixe le score à battre ; un modèle plus complexe ne vaut que s'il fait nettement mieux | PJ1 |
 | bfloat16 | *brain floating point* | réel sur 2 octets avec l'exposant de float32 (même plage) et une mantisse réduite (environ 3 chiffres) ; le type de la précision mixte moderne | P07 |
 | bilan des tests | *test summary* | résumé affiché à la fin de `pytest` : ✅ réussis, ❌ à corriger, ⏳ pas encore faits, 📂 sans copie | P00 |
@@ -40,8 +45,10 @@
 | cache de build | *build cache* | couches déjà construites que Docker réutilise tant que l'instruction et tout ce qui la précède n'ont pas changé | P03 |
 | cache de CI | *CI cache* | fichiers conservés d'un passage de la CI à l'autre (les paquets téléchargés), pour aller plus vite | P02 |
 | calibration (des scores) | *calibration* | qualité d'un score qui se lit comme une probabilité : parmi les exemples notés 0,2, environ 20 % sont positifs | PJ1 |
+| capacité de calcul (GPU) | *compute capability* | numéro de génération d'un GPU NVIDIA : 7.5 pour la T4 (Turing), 8.0 et plus pour Ampere et ses successeurs (bfloat16 natif) | P09 |
 | certificat | *certificate* | carte d'identité numérique d'un serveur, qui permet au navigateur de vérifier une connexion `https` | P01 |
 | cgroups | *control groups* | mécanisme du noyau Linux qui mesure et limite les ressources (mémoire, CPU) d'un groupe de processus | P03 |
+| `channels_last` | *NHWC* | rangement d'un batch d'images pixel par pixel (tous les canaux d'un pixel voisins en mémoire), même forme `(N, C, H, W)` ; plus rapide pour les convolutions de oneDNN et cuDNN | P09 |
 | checkpoint complet | *full checkpoint* | point de reprise qui contient modèle, optimiseur, planning, epoch, état de l'early stopping et état de tous les générateurs aléatoires | P08 |
 | clé primaire, clé étrangère | *primary key, foreign key* | colonne qui identifie chaque ligne de façon unique ; colonne qui fait référence à la clé primaire d'une autre table | P04 |
 | clé privée, clé publique | *private key, public key* | paire de clés SSH : la privée reste sur ton ordinateur, la publique va sur le serveur (`authorized_keys`) | P01 |
@@ -67,10 +74,12 @@
 | correction du biais (moyenne mobile) | *bias correction* | division d'une moyenne mobile exponentielle partie de 0 par $1 - \beta^{t+1}$, pour que ses premières valeurs ne soient pas sous-estimées | P08 |
 | CORS | *Cross-Origin Resource Sharing* | règles qui disent quelles pages web d'autres sites un navigateur laisse appeler un serveur (`--cors-allowed-origins` de MLflow) | P05 |
 | couche | *layer* | ensemble de fichiers ajoutés ou modifiés par une instruction d'un Dockerfile ; une image est une pile de couches | P03 |
+| coupure du graphe | *graph break* | ligne que TorchDynamo ne sait pas capturer (`print`, `.item()`, `if` sur la valeur d'un tenseur) : le modèle est compilé en plusieurs morceaux, avec du Python entre eux | P09 |
 | coût des décisions | *decision cost* | somme des coûts des erreurs d'un classifieur sur un jeu de données (en PJ1 : 10 par panne manquée, 1 par inspection inutile) | PJ1 |
 | couverture | *coverage* | part des lignes du code exécutées par les tests ; montre le code jamais testé, ne prouve pas qu'il est juste | P02 |
 | Creative Commons Attribution (CC BY 4.0) | — | licence qui autorise tout usage d'une œuvre, à condition d'en citer les auteurs | P08 |
 | CTE | *Common Table Expression* | résultat intermédiaire nommé par `WITH nom AS (…)` dans une requête SQL | P04 |
+| cuDNN | *CUDA Deep Neural Network library* | bibliothèque de NVIDIA qui calcule les convolutions et normalisations sur GPU, utilisée par PyTorch | P09 |
 | CVE | *Common Vulnerabilities and Exposures* | faille de sécurité publiée, avec un identifiant (`CVE-2026-…`) et une gravité (LOW à CRITICAL) | P03 |
 | dataclass | — | classe Python dont `@dataclass` écrit le constructeur à partir des champs annotés ; `frozen=True` la rend non modifiable, `__post_init__` la valide | P05 |
 | dataset itérable | *IterableDataset* | dataset qui produit ses exemples dans son ordre (`__iter__`), comme un flux : ni accès par indice, ni mélange | P08 |
@@ -101,12 +110,14 @@
 | échantillonneur (PyTorch) | *sampler* | objet qui produit les indices d'une epoch pour un `DataLoader` : `RandomSampler` (`shuffle=True`), `SequentialSampler`, `WeightedRandomSampler` (tirage selon des poids)… | P08 |
 | échantillonneur de batches | *batch sampler* | objet qui produit, à chaque epoch, des listes d'indices, une par batch ; se donne au `DataLoader` par `batch_sampler=` | P08 |
 | échantillonneur, élagueur | *sampler, pruner* | dans Optuna : le composant qui choisit les valeurs de chaque essai (TPE par défaut), et celui qui arrête tôt les essais sans avenir (`MedianPruner`) | P05 |
+| échauffement | *warm-up* | premiers appels d'une mesure, non comptés : ils paient les coûts uniques (allocation, choix d'algorithmes, compilation) | P09 |
 | échelle logarithmique | *log scale* | tirage d'un hyperparamètre avec autant d'essais par ordre de grandeur (`log=True`) | P05 |
 | échouer tôt | *fail fast* | refuser de démarrer (ou s'arrêter) dès qu'une condition nécessaire manque, plutôt que de continuer en produisant des erreurs | P06 |
 | écriture atomique | *atomic write* | écriture d'un fichier dans un temporaire du même dossier, puis renommage (`os.replace`) : le nom désigne toujours un fichier complet, l'ancien ou le nouveau | P08 |
 | élagage | *pruning* | arrêt anticipé d'un essai d'Optuna dont les valeurs intermédiaires sont moins bonnes que celles des autres | P05 |
 | élagage de partitions | *partition pruning* | lecture d'un dataset partitionné qui n'ouvre que les dossiers dont la valeur correspond au filtre | P04 |
 | empreinte | *hash* | suite de caractères de taille fixe calculée à partir d'un contenu (MD5, SHA-256) ; un octet changé change toute l'empreinte | P04 |
+| émulation (d'un type) | *emulation* | calcul d'un type que le matériel ne sait pas faire (bfloat16 sur une T4 ou sur un Xeon sans AMX) par des conversions et du code générique : juste, mais lent | P09 |
 | en-tête HTTP | *HTTP header* | ligne `Nom: valeur` envoyée avant le contenu d'une requête ou d'une réponse ; `Host` donne le nom du serveur visé | P05 |
 | encodage par dictionnaire | *dictionary encoding* | remplacement de chaque valeur d'une colonne par un petit code, quand il y a peu de valeurs distinctes | P04 |
 | endpoint, route | *endpoint, route* | une route est une méthode HTTP et un chemin (`POST /predict`) ; l'endpoint est la fonction qui y répond | P06 |
@@ -125,6 +136,7 @@
 | fixture | — | fonction pytest qui prépare ce dont un test a besoin (`tmp_path`, `capsys`, `monkeypatch`) ; le test la reçoit en paramètre | P02 |
 | float16 | *half precision* | réel sur 2 octets, plus précis que bfloat16 mais de plage réduite (jusqu'à 65 504) | P07 |
 | float32, float64 | *single, double precision* | réels sur 4 et 8 octets (environ 7 et 16 chiffres significatifs) ; float32 est le type par défaut de PyTorch | P07 |
+| FLOP | *floating-point operation* | une opération en virgule flottante (une multiplication ou une addition) ; FLOP/s : par seconde (GFLOP/s, TFLOPS) | P09 |
 | fonction asynchrone | *async function* | fonction `async def`, exécutée dans la boucle d'événements ; elle rend la main seulement sur un `await` | P06 |
 | fonction de fenêtre | *window function* | calcul SQL sur un groupe de lignes liées (`OVER (PARTITION BY …)`) qui garde toutes les lignes, contrairement à `GROUP BY` | P04 |
 | forêt aléatoire | *random forest* | ensemble d'arbres de décision entraînés sur des tirages au hasard des exemples et des features ; prédit la classe majoritaire | P05 |
@@ -132,7 +144,9 @@
 | formateur | *formatter* | outil qui réécrit la mise en page du code selon un style fixe (`ruff format`) | P02 |
 | forme exec | *exec form* | commande écrite comme un tableau JSON (`CMD ["python", "app.py"]`), lancée sans shell intermédiaire | P03 |
 | fuite de données | *data leakage* | information donnée au modèle à l'entraînement mais inconnue au moment de décider (en PJ1 : les modes de panne) ; score flatteur, modèle inutilisable | PJ1 |
+| fusion (d'opérations) | *kernel fusion* | plusieurs opérations élément par élément calculées en une seule passe sur les données, sans écrire les résultats intermédiaires en mémoire ; ce que fait `torch.compile` | P09 |
 | Garage | — | logiciel libre de stockage objet compatible S3, léger, pour l'auto-hébergement (installé sur la VM `services`) | P04 |
+| garde (`torch.compile`) | *guard* | condition (forme, type, mode des entrées…) sous laquelle un graphe compilé reste valable ; une garde qui échoue provoque une recompilation | P09 |
 | garde contre les NaN | *NaN guard* | test, à chaque pas, que la loss est finie (`math.isfinite`), qui arrête l'entraînement avec un message avant toute mise à jour | P08 |
 | geler (une couche) | *freeze* | empêcher l'apprentissage de paramètres (`requires_grad_(False)`) : ils ne reçoivent plus de gradient | P07 |
 | gestionnaire de contexte | *context manager* | objet utilisé avec `with`, qui agit à l'entrée et à la sortie du bloc (`open` ferme le fichier) ; `@asynccontextmanager` en fabrique un à partir d'une fonction à `yield` | P06 |
@@ -141,6 +155,7 @@
 | GitHub Actions | — | système d'intégration continue de GitHub : des workflows YAML dans `.github/workflows/` | P02 |
 | `grad_fn` | — | attribut d'un tenseur qui désigne le nœud du graphe d'autograd de l'opération qui l'a créé (`MulBackward0`…) | P07 |
 | `gradcheck` | — | `torch.autograd.gradcheck` : compare une passe arrière aux différences finies (entrées en float64) | P07 |
+| `GradScaler` | — | `torch.amp.GradScaler` : multiplie la loss avant `backward()` (échelle de départ $2^{16}$), divise les gradients avant le pas, saute les pas qui débordent et ajuste l'échelle | P09 |
 | graine | *seed* | état de départ d'un générateur pseudo-aléatoire : la même graine redonne la même suite de nombres | P05 |
 | graphe dynamique | *dynamic graph* | graphe de calcul reconstruit à chaque passe avant, en suivant le code réellement exécuté (`if` et boucles compris) | P07 |
 | groupe de lignes | *row group* | tranche d'un fichier Parquet (environ un million de lignes avec PyArrow) dans laquelle chaque colonne forme un bloc, avec ses statistiques | P04 |
@@ -162,9 +177,11 @@
 | `inference_mode` | — | contexte sans graphe d'autograd, plus strict que `no_grad` : ses tenseurs sont refusés plus tard par l'autograd | P07 |
 | int8 | — | entier sur 1 octet, de −128 à 127 ; type des modèles quantifiés | P07 |
 | intégration continue | *continuous integration, CI* | installation, contrôles et tests relancés automatiquement à chaque modification poussée | P02 |
+| intensité arithmétique | *arithmetic intensity* | FLOPs d'une opération divisés par les octets qu'elle doit au moins lire et écrire en mémoire | P09 |
 | intervalle de Wilson | *Wilson score interval* | intervalle de confiance d'une proportion (un recall, par exemple), fiable même près de 0 ou de 1 ; `binomtest(k, n).proportion_ci(method="wilson")` | PJ1 |
 | ISO 8601 | — | norme d'écriture des dates et heures : `2026-03-02T00:00:00.338Z` (`Z` : UTC) | P04 |
 | jalon | *milestone* | étape d'un projet, avec un critère observable « fini quand » | PJ1 |
+| jeu d'instructions | *instruction set architecture, ISA* | liste des instructions qu'un processeur sait exécuter (AVX-512, AMX…) ; une bibliothèque n'utilise que celles du processeur, ou celles qu'on lui permet (`ONEDNN_MAX_CPU_ISA`) | P09 |
 | jeu de données | *dataset* | ensemble de données rassemblées pour un usage (entraîner, évaluer, analyser) | P04 |
 | jointure | *join* | opération qui relie les lignes de deux tables selon une condition ; interne (`JOIN`) ou externe gauche (`LEFT JOIN`) | P04 |
 | joker | *wildcard* | caractère qui remplace d'autres caractères dans un nom : `*.csv` désigne tous les fichiers en `.csv` | P01 |
@@ -172,7 +189,9 @@
 | journal (systemd) | *journal* | messages des services, lus avec `journalctl` | P01 |
 | JSON | *JavaScript Object Notation* | format texte de données structurées (objets, listes, nombres, chaînes, `true`, `false`, `null`) ; le corps des requêtes d'une API web | P06 |
 | kata | — | fonction à écrire d'après son contrat, vérifiée par des tests automatiques (le mot vient des arts martiaux) | P00 |
+| kernel (GPU) | *kernel* | fonction qui s'exécute sur le GPU, en parallèle sur des milliers de cœurs ; chaque opération PyTorch en lance un ou plusieurs | P09 |
 | latence | *latency* | temps entre l'envoi d'une requête et la réception de sa réponse ; on la décrit par ses percentiles (p50, p95, p99) | P06 |
+| LayerNorm | *layer normalization* | normalisation de chaque exemple seul, sur ses propres valeurs (sans statistiques de batch) ; celle des transformers (P17) | P09 |
 | layout `src/` | *src layout* | rangement du paquet dans `src/` : il n'est importable qu'une fois le projet installé, comme chez un utilisateur | P02 |
 | licence | *license* | texte qui dit ce qu'on a le droit de faire d'une œuvre (code, données) ; sans licence, rien n'est autorisé | P08 |
 | licence MIT | *MIT license* | licence permissive : tout usage, à condition de garder la mention de copyright et le texte de la licence | P08 |
@@ -184,6 +203,7 @@
 | localhost | — | nom de l'adresse `127.0.0.1`, qui désigne la machine elle-même | P01 |
 | locust | — | outil libre de test de charge en Python : des utilisateurs simulés exécutent en boucle les tâches d'un `locustfile.py` | P06 |
 | logger | — | objet de `logging` qui produit les messages d'un module, avec un niveau (`DEBUG` à `CRITICAL`) | P02 |
+| loi d'Amdahl | *Amdahl's law* | accélérer une partie d'un programme ne réduit que **sa** part du temps : ce qui n'est pas accéléré borne le gain | P09 |
 | loi de Little | *Little's law* | dans un système stable, requêtes en cours = débit × latence moyenne (L = λW) | P06 |
 | loss initiale attendue | *expected initial loss* | loss d'un classifieur qui vient d'être créé : $\ln C$ pour $C$ classes, ou l'entropie des classes si le biais final vaut $\ln p_k$ | P08 |
 | LXC | *Linux Containers* | conteneur qui imite un système Linux complet, proposé par Proxmox | P01 |
@@ -199,10 +219,15 @@
 | merge | — | fusion de deux branches par un commit de fusion ; l'histoire réelle est conservée | P02 |
 | méthode statique | *static method* | méthode marquée `@staticmethod`, qui ne reçoit pas `self` et s'appelle sur la classe elle-même | P07 |
 | métrique métier | *business metric* | mesure qui traduit l'objectif réel (un coût, un gain) ; c'est elle qui juge le modèle, les métriques techniques aident à le comprendre | PJ1 |
+| MFU | *Model FLOPs Utilization* | FLOPs utiles du modèle par seconde, divisés par le plafond de calcul du matériel ; 46,2 % annoncés pour PaLM en 2022 | P09 |
+| micro-batch | *micro-batch* | morceau d'un batch traité seul (passe avant et arrière) quand le batch entier ne tient pas en mémoire ; sa loss est pondérée par sa taille sur celle du batch | P09 |
 | middleware | — | couche de code qui examine chaque requête avant l'application (et chaque réponse après) ; celui de MLflow vérifie l'en-tête `Host` | P05 |
+| Mio, Gio | *mebibyte, gibibyte* | $2^{20}$ et $2^{30}$ octets (1 Mio ≈ 1,05 Mo) ; PyTorch et `nvidia-smi` comptent la mémoire ainsi (MiB, GiB) | P09 |
+| mise à l'échelle de la loss | *loss scaling* | multiplier la loss par un grand facteur avant `backward()` pour que les petits gradients ne s'annulent pas en float16, puis diviser les gradients avant le pas | P09 |
 | MKL | *Math Kernel Library* | bibliothèque de calcul d'Intel (BLAS et plus) utilisée par PyTorch sur les processeurs x86 | P07 |
 | MLflow | — | logiciel libre de suivi d'expériences et de gestion de modèles (runs, paramètres, métriques, artefacts, registre) | P05 |
 | MLOps | — | ensemble des pratiques qui mettent le ML en production de façon fiable : suivi d'expériences, registre, déploiement, surveillance | P05 |
+| mode brouillon (JPEG) | *draft mode* | décodage d'un JPEG directement à 1/2, 1/4 ou 1/8 de sa taille (`Image.draft` de Pillow) : bien plus rapide que de décoder puis réduire | P09 |
 | mode paresseux | *lazy mode* | en Polars, construction d'un plan de requête exécuté seulement par `collect()`, après optimisation | P04 |
 | mode strict (pydantic) | *strict mode* | validation sans conversion : `"3"` et `true` sont refusés pour un nombre (`Field(strict=True)`) ; par défaut pydantic convertit (mode souple) | P06 |
 | model card | — (fiche du modèle) | document court versionné avec le modèle : usage prévu et exclu, données, performances globales et par sous-groupe, limites (Mitchell et al., 2019) | PJ1 |
@@ -247,12 +272,15 @@
 | passerelle | *gateway* | machine qui relie le réseau local à Internet (la box) | P01 |
 | PATH | — | variable d'environnement qui liste les dossiers où le shell cherche les programmes | P01 |
 | PEP | *Python Enhancement Proposal* | document qui propose et décrit une évolution de Python (PEP 703, PEP 779 : Python sans GIL) | P06 |
+| Perfetto | — | visualiseur de traces qui tourne dans le navigateur (ui.perfetto.dev), sans envoyer la trace ; il lit les traces JSON de `torch.profiler` | P09 |
 | pickle | — | format de sérialisation de Python, qui contient des instructions de reconstruction : charger un pickle peut exécuter du code | P06 |
 | pipe | — | symbole `|` qui envoie la sortie d'une commande à l'entrée de la suivante | P01 |
 | plan d'exécution | *query plan* | la façon dont une base exécute une requête (parcours complet, index…), choisie par le planificateur | P04 |
 | planning du learning rate | *learning rate scheduler* | objet qui change le learning rate au fil des epochs (`CosineAnnealingLR`, `MultiStepLR`…) ; `scheduler.step()` une fois par epoch | P08 |
 | poids liés | *weight tying* | un même paramètre utilisé par deux couches (l'embedding d'entrée et la sortie d'un modèle de langage) ; compté une fois | P07 |
+| poids maîtres | *master weights* | copie en float32 des paramètres, mise à jour par l'optimiseur pendant un entraînement en précision mixte | P09 |
 | poignée (hook) | *handle* | objet rendu par `register_…_hook`, dont `remove()` retire le hook | P07 |
+| point d'équilibre (roofline) | *ridge point, machine balance* | plafond de calcul divisé par la bande passante, en FLOP par octet : en dessous, une opération est limitée par la mémoire | P09 |
 | Polars | — | bibliothèque de `DataFrame` écrite en Rust, sur Arrow, multicœur, avec un mode paresseux | P04 |
 | pont réseau | *bridge* | commutateur virtuel (`vmbr0`) qui relie les VM au réseau physique | P01 |
 | port | *port* | numéro (1 à 65535) qui désigne un service sur une machine : 22 pour SSH, 8006 pour Proxmox | P01 |
@@ -260,6 +288,7 @@
 | pre-commit | — | outil qui lance des contrôles (ruff, espaces, YAML) avant chaque commit, et refuse le commit s'ils échouent | P02 |
 | précision mixte | *mixed precision* | calculs en float16 ou bfloat16 pour la vitesse, poids maîtres et accumulations en float32 pour la justesse | P07 |
 | processus | *process* | programme en cours d'exécution, identifié par son PID | P01 |
+| profileur | *profiler* | outil qui enregistre le début et la durée de chaque opération d'un programme ; celui de PyTorch est `torch.profiler` | P09 |
 | promotion (d'un modèle) | *promotion* | passage d'une version du registre au statut de modèle servi (alias `champion`) ; en PJ1, par un script qui vérifie des règles | PJ1 |
 | promotion de type | *type promotion* | règle qui fixe le type du résultat quand deux types se rencontrent (`int64 + float16` → float16) | P07 |
 | publier un port | *publish a port* | relier un port de l'hôte à un port d'un conteneur (`-p 127.0.0.1:8000:8000`) | P03 |
@@ -273,6 +302,8 @@
 | range test (du learning rate) | *LR range test, LR finder* | court entraînement où le learning rate grandit à chaque batch ; on part environ dix fois sous le minimum de la loss lissée (L. N. Smith) | P08 |
 | rebase | — | rejouer les commits d'une branche par-dessus une autre ; historique linéaire, mais nouveaux commits | P02 |
 | recherche aléatoire, recherche en grille | *random search, grid search* | essayer N combinaisons tirées au hasard ; essayer toutes les combinaisons d'une liste de valeurs | P05 |
+| recompilation | *recompilation* | nouvelle compilation d'un modèle par `torch.compile` quand une garde échoue (par exemple un batch de taille différente) ; `TORCH_LOGS=recompiles` les affiche | P09 |
+| recouvrement | *overlap* | faire deux choses en même temps : préparer le batch suivant (workers) ou copier vers le GPU (`non_blocking=True`) pendant le calcul | P09 |
 | redirection de port locale | *local port forwarding* | tunnel SSH : un port de ton ordinateur est relié à un port de la machine distante (`LocalForward`) | P01 |
 | registre (d'images) | *registry* | serveur qui stocke et distribue des images (Docker Hub, ghcr.io, `registry:3` sur ton homelab) | P03 |
 | registre de modèles | *model registry* | catalogue de modèles nommés, avec des versions numérotées et des alias | P05 |
@@ -282,8 +313,10 @@
 | reprise exacte | *exact resume* | reprise d'un entraînement qui redonne, sur la même machine, exactement les poids d'un entraînement d'une traite | P08 |
 | reproductible | *reproducible* | se dit d'une expérience dont les mêmes entrées redonnent les mêmes sorties | P05 |
 | réseau Docker | *Docker network* | réseau virtuel qui relie des conteneurs ; sur un réseau créé par l'utilisateur ou par Compose, ils se trouvent par leur nom | P03 |
+| ResNet | *residual network* | famille de CNN classiques à blocs résiduels (ResNet-18, ResNet-50 : 18 et 50 couches), fournis par torchvision | P09 |
 | révision figée | *pinned revision* | identifiant de commit d'un dépôt (git, Hugging Face) qui désigne une version qui ne changera plus | P08 |
 | revue de code | *code review* | relecture d'une modification par un collègue avant sa fusion | P02 |
+| roofline | *roofline model* | modèle de performance : la vitesse atteignable d'une opération est $\min(P,\ I \times B)$ (plafond de calcul, intensité arithmétique, bande passante) | P09 |
 | run | — | une exécution enregistrée dans MLflow, avec ses paramètres, métriques, tags et artefacts | P05 |
 | runner | — | machine qui exécute les jobs de la CI (prêtée par GitHub, ou auto-hébergée) | P02 |
 | S3 | *Simple Storage Service* | service de stockage objet d'Amazon, dont l'API est devenue un standard (Garage, Ceph…) | P04 |
@@ -296,6 +329,7 @@
 | seuil de décision | *decision threshold* | score à partir duquel on décide « positif » ; un hyperparamètre de décision, choisi d'après les coûts sur l'entraînement, jamais sur le test | PJ1 |
 | shell | — | programme qui lit et exécute les commandes tapées dans le terminal (`bash` sur Ubuntu) | P01 |
 | signal | *signal* | message envoyé à un processus : SIGTERM (arrêt propre, `kill`), SIGKILL (arrêt immédiat, `kill -9`) | P01 |
+| simulation du homelab (types courts) | — | à la génération, mesure sur un processeur récent à qui l'on interdit les instructions que le Xeon E-2378G n'a pas ; elle ne copie que le jeu d'instructions, pas les cœurs ni les caches | P09 |
 | skops | — | format de sauvegarde des modèles scikit-learn qui n'exécute pas de code au chargement et refuse les types inconnus | P05 |
 | slim (image) | — | variante réduite d'une image officielle (`python:3.13-slim` : 178 Mo contre 1,61 Go) | P03 |
 | SLO | *Service Level Objective* | objectif de niveau de service, par exemple « p99 sous 50 ms, 99,9 % de requêtes réussies sur 30 jours » | P06 |
@@ -318,6 +352,7 @@
 | surcharge | *override* | valeur de configuration donnée en ligne de commande, qui remplace celle des fichiers (`model.n_estimators=300`) | P05 |
 | surface d'attaque | *attack surface* | ensemble des points d'entrée possibles pour un attaquant ; sécuriser, c'est la réduire | P01 |
 | Swagger UI | — | page web interactive générée à partir de la description OpenAPI d'une API (`/docs` avec FastAPI) : routes, schémas et requêtes d'essai | P06 |
+| synchroniser (GPU) | *synchronize* | attendre que le GPU ait fini tout ce qui est en file (`torch.cuda.synchronize()`) ; `.item()` et `print(tensor)` le font en silence | P09 |
 | `sys.path` | — | liste des dossiers où Python cherche les modules à importer ; son premier élément dépend de la façon de lancer Python | P02 |
 | système de fichiers | *file system* | organisation des fichiers d'un disque ; un renommage (`os.replace`) n'est atomique qu'à l'intérieur d'un même système de fichiers | P08 |
 | tampon | *buffer* | zone de mémoire où un programme accumule ce qu'il écrit avant de l'envoyer par paquets ; `print(…, flush=True)` le vide tout de suite | P08 |
@@ -331,10 +366,13 @@
 | thread | *thread* | fil d'exécution. **Matériel** : chaque cœur du Xeon E-2378G en exécute deux (16 threads pour 8 cœurs, P01). **Logiciel** : une suite d'instructions à l'intérieur d'un processus, qui partage sa mémoire avec les autres threads du processus (P06) | P01 |
 | tmux | — | gestionnaire de sessions de terminal qui survivent à la déconnexion | P01 |
 | `torch.autograd.Function` | — | classe qui définit une opération différentiable avec sa propre passe avant et sa propre passe arrière | P07 |
+| `torch.compile` | — | rend un modèle qui, au premier appel, capture son calcul en graphe (TorchDynamo), génère du code fusionné (TorchInductor : C++ sur CPU, Triton sur GPU) et le réutilise | P09 |
 | torchvision | — | bibliothèque de PyTorch pour la vision : datasets (Fashion-MNIST…), transformations d'images, modèles | P08 |
 | TPE | *Tree-structured Parzen Estimator* | méthode d'optimisation bayésienne qui propose des valeurs plus probables chez les bons essais que chez les mauvais | P05 |
+| trace (profileur) | *trace* | fichier qui enregistre le début et la durée de chaque opération d'une exécution ; `torch.profiler` l'écrit au format JSON de Chrome | P09 |
 | transaction | — | groupe d'opérations d'une base qui réussissent toutes (`COMMIT`) ou ne laissent aucune trace (`ROLLBACK`) | P04 |
 | TrashNet | — | dataset de 2 527 photos de déchets en 6 classes (G. Thung et M. Yang, 2016, licence MIT) : les images de TriVision | P08 |
+| Triton (langage) | — | langage de kernels GPU écrit en Python, utilisé par `torch.compile` sur GPU (P19) ; à ne pas confondre avec le serveur d'inférence Triton (P12) | P09 |
 | type (de colonne) | *dtype* | ce que contient une colonne et la place de chaque valeur : `int8` (1 octet), `float32` (4), `category`, `object`… | P04 |
 | type de CPU | *CPU type* | réglage d'une VM qui fixe les instructions qu'elle voit (`host` : toutes) | P01 |
 | URI | *Uniform Resource Identifier* | adresse de la forme `schéma:…` (`http://…`, `sqlite:///mlflow.db`, `models:/nom@alias`) | P05 |
