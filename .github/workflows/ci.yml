@@ -54,3 +54,26 @@ jobs:
                  "torque_nm": 60.0, "tool_wear_min": 220}]}'
       - if: failure()
         run: docker logs api
+
+  # PJ2: the same steps as projets/PJ2_trivision/solution/.github/workflows/ci.yml.
+  pj2-solution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: projets/PJ2_trivision/solution
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
+      - run: uv run python -m trivision.data download --root data
+      - run: uv run python -m trivision.data cache --root data --size 64x48
+      - run: >-
+          uv run python -m trivision.train data.root=data data.size=64x48 model.name=trinet
+          train.epochs=2 run.name=ci
+      - run: uv run python -m trivision.evaluate runs/ci

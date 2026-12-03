@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15                    # a stuck test fails the job instead of running for hours
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked              # fails if uv.lock does not match pyproject.toml
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest                 # synthetic data: no download, no MLflow server
+
+  smoke:
+    needs: test                            # only if the tests passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      # The real data (SHA-256 checked), a small cache, two epochs of the small CNN, an
+      # evaluation: the whole chain on real images, in about two minutes.
+      - run: uv run python -m trivision.data download --root data
+      - run: uv run python -m trivision.data cache --root data --size 64x48
+      - run: >-
+          uv run python -m trivision.train data.root=data data.size=64x48 model.name=trinet
+          train.epochs=2 run.name=ci
+      - run: uv run python -m trivision.evaluate runs/ci

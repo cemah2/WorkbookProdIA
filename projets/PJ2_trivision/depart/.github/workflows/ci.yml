@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15                    # a stuck test fails the job instead of running for hours
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked              # fails if uv.lock does not match pyproject.toml
+      # TODO (J1): ruff, check then format (P02), before the tests.
+      - run: uv run pytest                 # synthetic data: no download, no MLflow server
+
+  # TODO (J6): a second job `smoke`, at the same level as `test`, that:
+  # - runs only if `test` passed (`needs: test`), with `timeout-minutes: 20`;
+  # - installs uv and the project like `test`;
+  # - downloads the real data (python -m trivision.data download --root data: the SHA-256 is
+  #   checked) and builds a small cache (python -m trivision.data cache --root data
+  #   --size 64x48: a few seconds of decoding);
+  # - trains the small CNN for two epochs on it (python -m trivision.train with the overrides
+  #   data.root=data data.size=64x48 model.name=trinet train.epochs=2 run.name=ci);
+  # - evaluates the run on the validation set (python -m trivision.evaluate runs/ci).
+  # A long command can span several lines in YAML with `run: >-` followed by indented lines.

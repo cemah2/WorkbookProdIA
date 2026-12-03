@@ -5,6 +5,7 @@
 | Terme | Autre langue | Définition | Module |
 |---|---|---|---|
 | `.dockerignore` | — | fichier qui liste ce que `docker build` ne doit pas envoyer dans le contexte de build | P03 |
+| ablation | *ablation study* | expérience qui retire ou change **un seul** élément d'une recette d'entraînement, le reste fixé, pour mesurer ce qu'il apporte | PJ2 |
 | Accelerate | — | bibliothèque de Hugging Face qui lance une boucle d'entraînement ordinaire en DDP, FSDP ou DeepSpeed (`accelerator.prepare`, `accelerate launch`) | P10 |
 | accélération (passage à l'échelle) | *speedup* | $S(N)$ = débit à N processeurs / débit à 1 | P10 |
 | accumulation des gradients | *gradient accumulation* | `backward()` **ajoute** au `.grad` existant : voulu pour sommer plusieurs mini-batches, une erreur si l'on oublie `zero_grad()` | P07 |
@@ -31,6 +32,7 @@
 | `autocast` | — | `torch.autocast(device_type, dtype)` : dans son bloc, convertit à la volée en 16 bits les entrées des opérations listées (produits de matrices, convolutions), en float32 celles qui en ont besoin ; les poids restent en float32 | P09 |
 | autograd | *autograd* | la différentiation automatique de PyTorch : elle enregistre les opérations dans un graphe et le parcourt à l'envers pour calculer les gradients | P07 |
 | AVX-512 | — | jeu d'instructions vectorielles d'Intel qui traite 16 nombres de 32 bits en une instruction ; présent sur le Xeon E-2378G | P01 |
+| backbone | — (« épine dorsale ») | dans un réseau pré-entraîné, toutes les couches sauf la tête : les détecteurs généraux qu'on réutilise | PJ2 |
 | backend (distribué) | — | bibliothèque qui transporte les tenseurs entre processus : gloo (CPU), NCCL (GPU NVIDIA) | P10 |
 | balayage | *sweep, multirun* | lancement d'une exécution par combinaison de valeurs de réglages (`python train.py -m a=1,2`) | P05 |
 | bande passante mémoire | *memory bandwidth* | débit entre la mémoire principale et les cœurs de calcul, en octets par seconde ; le second plafond du roofline | P09 |
@@ -117,6 +119,7 @@
 | Dockerfile | — | fichier texte qui décrit, instruction par instruction, la construction d'une image | P03 |
 | docstring | — | chaîne de documentation placée au début d'une fonction ; dans le workbook, elle donne le contrat du kata | P00 |
 | données tabulaires | *tabular data* | données rangées en tables : une ligne par chose décrite, une colonne par propriété, chacune avec un type | P04 |
+| dossier du run | *run folder* | `runs/<nom>/` : la configuration résolue, l'environnement, l'historique par epoch et les checkpoints d'un entraînement, envoyés ensuite dans MLflow | PJ2 |
 | downcasting | — | passage d'une colonne au plus petit type qui contient toutes ses valeurs (`int64` vers `int8`) | P04 |
 | droits | *permissions* | lecture `r`, écriture `w`, exécution `x`, pour le propriétaire, le groupe et les autres (`chmod`, `chown`) | P01 |
 | DTensor | *distributed tensor* | tenseur dont chaque rang ne stocke qu'un morceau (FSDP2) ; `.to_local()` donne ce morceau | P10 |
@@ -149,6 +152,7 @@
 | feuille (graphe d'autograd) | *leaf* | tenseur qui ne sort pas d'une opération enregistrée (des données, un paramètre) ; seules les feuilles qui demandent un gradient reçoivent un `.grad` | P07 |
 | fiche des données | *data card, datasheet* | page qui documente un jeu de données : provenance, contenu, défauts connus, conditions d'usage, comment le reproduire | P04 |
 | fichier de verrouillage | *lock file* | fichier (`uv.lock`) qui fixe les versions exactes de toutes les dépendances, indirectes comprises | P02 |
+| fine-tuning | — (affinage) | réentraîner un modèle pré-entraîné sur une nouvelle tâche, souvent avec un learning rate plus petit pour la backbone | PJ2 |
 | fixture | — | fonction pytest qui prépare ce dont un test a besoin (`tmp_path`, `capsys`, `monkeypatch`) ; le test la reçoit en paramètre | P02 |
 | float16 | *half precision* | réel sur 2 octets, plus précis que bfloat16 mais de plage réduite (jusqu'à 65 504) | P07 |
 | float32, float64 | *single, double precision* | réels sur 4 et 8 octets (environ 7 et 16 chiffres significatifs) ; float32 est le type par défaut de PyTorch | P07 |
@@ -190,6 +194,7 @@
 | idempotent | *idempotent* | se dit d'une opération qui a le même effet faite une ou plusieurs fois (`GET`, `PUT`, `DELETE`), qu'un client peut donc renvoyer sans risque | P06 |
 | image (Docker) | *image* | modèle en lecture seule d'un conteneur : une pile de couches et une configuration | P03 |
 | image cloud | *cloud image* | disque virtuel où le système est déjà installé, configuré au premier démarrage par cloud-init | P01 |
+| ImageNet | — | jeu de 1,2 million de photos en 1 000 catégories, sur lequel sont pré-entraînés la plupart des réseaux de vision ; ses conditions d'usage sont non commerciales | PJ2 |
 | index (base de données) | *index* | structure triée (un arbre B par défaut) qui trouve les lignes d'une valeur sans parcourir toute la table | P04 |
 | inférence | *inference* | utilisation d'un modèle entraîné pour prédire sur de nouvelles entrées | P06 |
 | inférence en ligne, par lots | *online, batch inference* | en ligne : une réponse à chaque requête, avec une faible latence ; par lots : un grand ensemble noté d'un coup, à un moment choisi | P06 |
@@ -401,6 +406,7 @@
 | test de comportement | *behavioral test* | test qui vérifie une propriété (forme, gradient, indépendance des exemples, surapprentissage, reprise) plutôt qu'une sortie exacte | P08 |
 | test instable | *flaky test* | test qui échoue parfois sans que le code ait changé (hasard non fixé, seuil trop juste) | P08 |
 | TestClient | — | client de FastAPI qui appelle une application sans serveur ni réseau, pour les tests ; `with TestClient(app)` exécute la lifespan | P06 |
+| tête (d'un réseau) | *head* | la dernière couche, propre à la tâche (ici `fc`, 512 → 6) ; remplacée par une couche neuve dans le transfer learning | PJ2 |
 | thread | *thread* | fil d'exécution. **Matériel** : chaque cœur du Xeon E-2378G en exécute deux (16 threads pour 8 cœurs, P01). **Logiciel** : une suite d'instructions à l'intérieur d'un processus, qui partage sa mémoire avec les autres threads du processus (P06) | P01 |
 | tmux | — | gestionnaire de sessions de terminal qui survivent à la déconnexion | P01 |
 | `torch.autograd.Function` | — | classe qui définit une opération différentiable avec sa propre passe avant et sa propre passe arrière | P07 |
@@ -410,6 +416,7 @@
 | TPE | *Tree-structured Parzen Estimator* | méthode d'optimisation bayésienne qui propose des valeurs plus probables chez les bons essais que chez les mauvais | P05 |
 | trace (profileur) | *trace* | fichier qui enregistre le début et la durée de chaque opération d'une exécution ; `torch.profiler` l'écrit au format JSON de Chrome | P09 |
 | transaction | — | groupe d'opérations d'une base qui réussissent toutes (`COMMIT`) ou ne laissent aucune trace (`ROLLBACK`) | P04 |
+| transfer learning | — (apprentissage par transfert) | réutiliser un réseau entraîné sur une grande tâche (ImageNet) comme point de départ d'une nouvelle tâche avec peu de données | PJ2 |
 | TrashNet | — | dataset de 2 527 photos de déchets en 6 classes (G. Thung et M. Yang, 2016, licence MIT) : les images de TriVision | P08 |
 | Triton (langage) | — | langage de kernels GPU écrit en Python, utilisé par `torch.compile` sur GPU (P19) ; à ne pas confondre avec le serveur d'inférence Triton (P12) | P09 |
 | type (de colonne) | *dtype* | ce que contient une colonne et la place de chaque valeur : `int8` (1 octet), `float32` (4), `category`, `object`… | P04 |

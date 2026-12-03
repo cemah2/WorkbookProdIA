@@ -1,0 +1,30 @@
+# Training configuration, read by `python -m trivision.train` (trivision/config.py).
+# Any value can be overridden on the command line: `python -m trivision.train train.epochs=3`.
+seed: 0
+data:
+  root: /data/trivision          # trashnet-resized.zip, images/, cache_<size>.pt (P08 to P10)
+  size: 128x96                   # width x height of the cache: 128x96 on CPU, 224x168 on GPU
+model:
+  name: resnet18_pretrained      # trinet (P09's CNN), resnet18 (random init), resnet18_pretrained
+  weights_dir: ~/.cache/trivision  # downloaded ImageNet weights, checked by their SHA-256
+  freeze_epochs: 1               # first epochs: only the new head learns (pretrained only)
+train:
+  epochs: 8
+  batch_size: 32                 # PER RANK: the global batch is batch_size x world size
+  lr: 1.0e-3                     # peak learning rate, tuned for base_batch
+  base_batch: 32
+  scale_lr: sqrt                 # how lr follows the global batch: none, linear or sqrt (AdamW)
+  backbone_lr_factor: 0.1        # backbone lr = lr x factor (pretrained only)
+  weight_decay: 0.05
+  warmup_epochs: 1
+  label_smoothing: 0.1
+  augment: true                  # random horizontal flip and shift (trivision/augment.py)
+  amp: false                     # float16 autocast + GradScaler: GPU only
+  channels_last: false           # memory format of the images and convolutions (P09 §5)
+  num_workers: 0                 # DataLoader workers per rank (the images are already decoded)
+  threads: 0                     # compute threads per rank; 0: cores / ranks of the machine
+run:
+  dir: runs                      # every run writes runs/<name>/
+  name: null                     # default: <model>-<size>-<date>-<time>
+tracking:
+  experiment: pj2-trivision      # MLflow experiment (python -m trivision.tracking runs/<name>)

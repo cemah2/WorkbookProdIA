@@ -1,0 +1,16 @@
+# Python and tools
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+# Data, weights and experiment outputs: never versioned
+data/
+runs/
+*.pt
+*.pth
+mlruns/
+mlartifacts/
+mlflow.db
+# Secrets
+.env

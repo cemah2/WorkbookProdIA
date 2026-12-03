@@ -73,6 +73,8 @@
 | [L. N. Smith, « Cyclical Learning Rates for Training Neural Networks »](https://arxiv.org/abs/1506.01186) | le range test du learning rate (P08) |
 | [T. Gebru et coll., « Datasheets for Datasets »](https://arxiv.org/abs/1803.09010) | les questions d'une fiche des données (P08) |
 | [TrashNet](https://huggingface.co/datasets/garythung/trashnet) (G. Thung et M. Yang, licence MIT) | les images du fil rouge TriVision (P08, PJ2 à PJ5) |
+| [torchvision, « Models and pre-trained weights »](https://docs.pytorch.org/vision/stable/models.html) | les modèles pré-entraînés, leurs poids (`IMAGENET1K_V1`…), leurs transformations, et l'avertissement sur la licence des poids (PJ2) |
+| [K. He et coll., « Deep Residual Learning for Image Recognition »](https://arxiv.org/abs/1512.03385) et [J. Yosinski et coll., « How transferable are features in deep neural networks? »](https://arxiv.org/abs/1411.1792) | ResNet, et pourquoi les premières couches d'un réseau se réutilisent d'une tâche à l'autre (PJ2) |
 | [PyTorch, `torch.profiler`](https://docs.pytorch.org/docs/2.11/profiler.html) et [Perfetto](https://ui.perfetto.dev) | profiler une boucle d'entraînement, lire sa trace dans le navigateur (P09) |
 | [PyTorch, `torch.amp`](https://docs.pytorch.org/docs/2.11/amp.html) | `autocast`, la liste de ses opérations, le `GradScaler` (P09) |
 | [P. Micikevicius et coll., « Mixed Precision Training »](https://arxiv.org/abs/1710.03740) | poids maîtres en float32 et mise à l'échelle de la loss (P09) |
