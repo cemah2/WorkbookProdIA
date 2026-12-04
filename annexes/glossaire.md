@@ -8,6 +8,7 @@
 | ablation | *ablation study* | expérience qui retire ou change **un seul** élément d'une recette d'entraînement, le reste fixé, pour mesurer ce qu'il apporte | PJ2 |
 | Accelerate | — | bibliothèque de Hugging Face qui lance une boucle d'entraînement ordinaire en DDP, FSDP ou DeepSpeed (`accelerator.prepare`, `accelerate launch`) | P10 |
 | accélération (passage à l'échelle) | *speedup* | $S(N)$ = débit à N processeurs / débit à 1 | P10 |
+| accord (d'une version optimisée) | *agreement* | part des images dont la classe prédite est la même que celle de la référence ; les autres sont les **bascules** | P11 |
 | accumulation des gradients | *gradient accumulation* | `backward()` **ajoute** au `.grad` existant : voulu pour sommer plusieurs mini-batches, une erreur si l'on oublie `zero_grad()` | P07 |
 | activation checkpointing | *activation checkpointing, gradient checkpointing* | ne garder pendant la passe avant que l'entrée de chaque segment du modèle, et refaire sa passe avant pendant la passe arrière : moins de mémoire, environ un tiers de temps en plus (`torch.utils.checkpoint`) | P09 |
 | activations gardées | *saved activations* | tenseurs que l'autograd garde pendant la passe avant pour la passe arrière ; ils grandissent avec le batch et dominent souvent la mémoire d'un entraînement | P09 |
@@ -17,6 +18,7 @@
 | all-gather | — | communication collective : chaque rang reçoit les tenseurs de tous, mis bout à bout | P10 |
 | all-reduce | — | communication collective : chaque rang reçoit la somme (ou une autre réduction) des tenseurs de tous ; `dist.all_reduce(t)`, sur place | P10 |
 | all-reduce en anneau | *ring all-reduce* | all-reduce où chaque rang n'envoie qu'à son voisin, par morceaux de 1/N : un reduce-scatter puis un all-gather, $2\,\frac{N-1}{N}\,M$ envoyés par rang | P10 |
+| AMX | *Advanced Matrix Extensions* | unités de calcul de matrices (int8, bfloat16) des Xeon depuis Sapphire Rapids (2023) ; le Xeon E-2378G du homelab ne les a pas | P11 |
 | Apache Arrow | — | format standard de tableaux en colonnes **en mémoire**, que pandas, Polars et DuckDB s'échangent sans copie | P04 |
 | API | *Application Programming Interface* | ensemble des opérations qu'un programme offre à d'autres ; une API web les expose par des requêtes HTTP | P06 |
 | API REST | *REpresentational State Transfer* | API web organisée en ressources (des chemins) sur lesquelles on applique les méthodes HTTP standard | P06 |
@@ -37,6 +39,7 @@
 | balayage | *sweep, multirun* | lancement d'une exécution par combinaison de valeurs de réglages (`python train.py -m a=1,2`) | P05 |
 | bande passante mémoire | *memory bandwidth* | débit entre la mémoire principale et les cœurs de calcul, en octets par seconde ; le second plafond du roofline | P09 |
 | barrière | *barrier* | communication collective où chaque rang attend que tous soient arrivés (`dist.barrier()`) | P10 |
+| bascule (de prédiction) | *flip* | image dont la classe prédite change entre la référence et une version optimisée (exportée, quantifiée, élaguée) | P11 |
 | baseline (modèle de référence) | *baseline* | modèle simple (une régression logistique, par exemple) qui fixe le score à battre ; un modèle plus complexe ne vaut que s'il fait nettement mieux | PJ1 |
 | batch effectif | *effective batch, global batch* | nombre d'exemples qui contribuent à un pas de l'optimiseur : batch par rang × nombre de rangs × micro-batches accumulés | P10 |
 | bfloat16 | *brain floating point* | réel sur 2 octets avec l'exposant de float32 (même plage) et une mantisse réduite (environ 3 chiffres) ; le type de la précision mixte moderne | P07 |
@@ -57,6 +60,7 @@
 | cache de build | *build cache* | couches déjà construites que Docker réutilise tant que l'instruction et tout ce qui la précède n'ont pas changé | P03 |
 | cache de CI | *CI cache* | fichiers conservés d'un passage de la CI à l'autre (les paquets téléchargés), pour aller plus vite | P02 |
 | calibration (des scores) | *calibration* | qualité d'un score qui se lit comme une probabilité : parmi les exemples notés 0,2, environ 20 % sont positifs | PJ1 |
+| calibration (quantification) | *calibration* | mesure, sur 100 à 500 images d'entraînement, de la plage de chaque activation, figée ensuite dans un modèle quantifié statique | P11 |
 | capacité de calcul (GPU) | *compute capability* | numéro de génération d'un GPU NVIDIA : 7.5 pour la T4 (Turing), 8.0 et plus pour Ampere et ses successeurs (bfloat16 natif) | P09 |
 | certificat | *certificate* | carte d'identité numérique d'un serveur, qui permet au navigateur de vérifier une connexion `https` | P01 |
 | cgroups | *control groups* | mécanisme du noyau Linux qui mesure et limite les ressources (mémoire, CPU) d'un groupe de processus | P03 |
@@ -103,6 +107,7 @@
 | décalage (tenseur) | *storage offset* | position, dans le stockage, du premier élément d'un tenseur (`storage_offset()`) | P07 |
 | découpage stratifié | *stratified split* | découpage qui garde la même proportion de chaque classe dans chaque partie | P08 |
 | DeepSpeed | — | bibliothèque d'entraînement distribué de Microsoft, qui réalise ZeRO et le déchargement des états vers le CPU ou un disque | P10 |
+| démarrage à froid | *cold start* | temps entre le lancement d'un service et sa première réponse possible (import des bibliothèques, chargement, compilation du modèle) | P11 |
 | démon | *daemon* | programme qui tourne en permanence en arrière-plan, comme `dockerd` | P03 |
 | dépôt modifié | *dirty* | dépôt git dont des fichiers suivis ont changé depuis le dernier commit, ou qui contient de nouveaux fichiers non suivis (`git status --porcelain` non vide) | P05 |
 | `detach` | — | rend un tenseur sorti du graphe d'autograd, qui partage la mémoire de l'original | P07 |
@@ -110,6 +115,7 @@
 | déterministe | *deterministic* | qui donne exactement le même résultat à chaque exécution, pour les mêmes entrées | P05 |
 | DHCP | — | attribution automatique d'une adresse IP par la box (*Dynamic Host Configuration Protocol*) | P01 |
 | digest | — | empreinte (`sha256:…`) du contenu exact d'une image ; contrairement à une étiquette, il ne change jamais | P03 |
+| distillation | *knowledge distillation* | entraîner un petit modèle (l'élève) sur les probabilités adoucies par une température d'un grand (le professeur) : $\alpha T^2 \mathrm{KL} + (1 - \alpha)\,\mathrm{CE}$ | P11 |
 | DistributedSampler | — | échantillonneur qui donne à chaque rang une part disjointe de l'epoch (même permutation partout, graine + epoch) ; `set_epoch(epoch)` à chaque epoch | P10 |
 | DNS | — | service qui traduit un nom (`github.com`) en adresse IP (*Domain Name System*) | P01 |
 | DNS rebinding | — | attaque où une page web fait passer ses requêtes pour des requêtes vers un service du réseau local ; MLflow s'en protège en vérifiant l'en-tête `Host` | P05 |
@@ -134,6 +140,7 @@
 | écriture atomique | *atomic write* | écriture d'un fichier dans un temporaire du même dossier, puis renommage (`os.replace`) : le nom désigne toujours un fichier complet, l'ancien ou le nouveau | P08 |
 | efficacité (passage à l'échelle) | *scaling efficiency* | $E(N) = S(N)/N$ ; 100 % si N processeurs vont N fois plus vite | P10 |
 | élagage | *pruning* | arrêt anticipé d'un essai d'Optuna dont les valeurs intermédiaires sont moins bonnes que celles des autres | P05 |
+| élagage (des poids) | *weight pruning* | mettre des poids d'un réseau à zéro, les plus petits en valeur absolue (par magnitude), un par un (non structuré) ou par canaux entiers (structuré), global ou par couche | P11 |
 | élagage de partitions | *partition pruning* | lecture d'un dataset partitionné qui n'ouvre que les dossiers dont la valeur correspond au filtre | P04 |
 | empreinte | *hash* | suite de caractères de taille fixe calculée à partir d'un contenu (MD5, SHA-256) ; un octet changé change toute l'empreinte | P04 |
 | émulation (d'un type) | *emulation* | calcul d'un type que le matériel ne sait pas faire (bfloat16 sur une T4 ou sur un Xeon sans AMX) par des conversions et du code générique : juste, mais lent | P09 |
@@ -162,7 +169,9 @@
 | forêt aléatoire | *random forest* | ensemble d'arbres de décision entraînés sur des tirages au hasard des exemples et des features ; prédit la classe majoritaire | P05 |
 | fork, spawn, forkserver | *start methods* | façons de lancer un processus Python : copie de la mémoire du parent (`fork`), ou processus neuf qui reçoit tout par `pickle` (`spawn` ; `forkserver`, le défaut sous Linux depuis Python 3.14) | P08 |
 | formateur | *formatter* | outil qui réécrit la mise en page du code selon un style fixe (`ruff format`) | P02 |
+| forme dynamique | *dynamic shape* | dimension laissée libre dans un graphe exporté (`dynamic_shapes`), le plus souvent celle du batch | P11 |
 | forme exec | *exec form* | commande écrite comme un tableau JSON (`CMD ["python", "app.py"]`), lancée sans shell intermédiaire | P03 |
+| fournisseur d'exécution | *execution provider* | partie d'ONNX Runtime qui exécute le graphe sur un matériel : CPU, CUDA, TensorRT, OpenVINO… | P11 |
 | FSDP | *Fully Sharded Data Parallel* | réalisation de ZeRO-3 dans PyTorch : chaque rang garde 1/N des paramètres, gradients et états, et reconstitue les poids de chaque couche avant de la calculer (`fully_shard`) | P10 |
 | fuite de données | *data leakage* | information donnée au modèle à l'entraînement mais inconnue au moment de décider (en PJ1 : les modes de panne) ; score flatteur, modèle inutilisable | PJ1 |
 | fusion (d'opérations) | *kernel fusion* | plusieurs opérations élément par élément calculées en une seule passe sur les données, sans écrire les résultats intermédiaires en mémoire ; ce que fait `torch.compile` | P09 |
@@ -196,6 +205,7 @@
 | image cloud | *cloud image* | disque virtuel où le système est déjà installé, configuré au premier démarrage par cloud-init | P01 |
 | ImageNet | — | jeu de 1,2 million de photos en 1 000 catégories, sur lequel sont pré-entraînés la plupart des réseaux de vision ; ses conditions d'usage sont non commerciales | PJ2 |
 | index (base de données) | *index* | structure triée (un arbre B par défaut) qui trouve les lignes d'une valeur sans parcourir toute la table | P04 |
+| indice de performance (OpenVINO) | *performance hint* | réglage qui dit à OpenVINO ce qu'on attend : `LATENCY` (chaque appel le plus vite possible) ou `THROUGHPUT` (le plus d'images par seconde, plusieurs appels servis à la fois) ; il choisit en conséquence threads et flux | P11 |
 | inférence | *inference* | utilisation d'un modèle entraîné pour prédire sur de nouvelles entrées | P06 |
 | inférence en ligne, par lots | *online, batch inference* | en ligne : une réponse à chaque requête, avec une faible latence ; par lots : un grand ensemble noté d'un coup, à un moment choisi | P06 |
 | `inference_mode` | — | contexte sans graphe d'autograd, plus strict que `no_grad` : ses tenseurs sont refusés plus tard par l'autograd | P07 |
@@ -265,6 +275,7 @@
 | `mon_travail/` | — | le seul dossier où l'apprenant écrit ; Claude n'y écrit jamais | P00 |
 | monter (un disque) | *to mount* | rattacher un disque à un dossier (`/data`) ; `/etc/fstab` liste les montages du démarrage | P01 |
 | moteur en flux | *streaming engine* | exécution qui fait passer les données par morceaux, pour traiter plus gros que la mémoire ; par défaut dans Polars 2 | P04 |
+| moteur TensorRT | *TensorRT engine* | modèle compilé par TensorRT pour un modèle de GPU et une version de TensorRT précis ; il ne se transporte pas | P11 |
 | moyenne mobile exponentielle | *exponential moving average, EMA* | moyenne où chaque nouvelle valeur compte pour une part fixe ($1 - \beta$), les anciennes pour le reste | P08 |
 | MPI | *Message Passing Interface* | norme des communications entre processus du calcul scientifique (1994), d'où viennent les communications collectives | P10 |
 | mutant | *mutant* | copie du code avec un petit bug volontaire ; un bon jeu de tests doit échouer sur chaque mutant (*mutation testing*) | P02 |
@@ -286,9 +297,13 @@
 | OLTP, OLAP | *online transaction / analytical processing* | usage transactionnel (beaucoup de petites écritures, base en lignes) ou analytique (grosses lectures, base en colonnes) | P04 |
 | OmegaConf | — | bibliothèque de configurations hiérarchiques utilisée par Hydra (`DictConfig`, interpolations `${…}`) | P05 |
 | oneDNN | *oneAPI Deep Neural Network Library* | bibliothèque d'Intel qu'utilise PyTorch sur CPU pour les convolutions et les produits en types courts | P07 |
+| ONNX | *Open Neural Network Exchange* | format ouvert de modèles : un graphe d'opérateurs standard, versionnés par un opset, et les poids (protobuf, 2 Go au plus par fichier) | P11 |
+| ONNX Runtime | — | moteur d'inférence de Microsoft pour les fichiers ONNX : `InferenceSession`, optimisations de graphe, fournisseurs d'exécution, outils de quantification | P11 |
 | OOM kill | *out of memory kill* | arrêt d'un processus par le noyau quand il dépasse sa limite de mémoire (code de sortie 137) | P03 |
 | OpenAPI | — | norme de description d'une API en JSON (routes, schémas, contraintes) ; FastAPI la publie à `/openapi.json` et en tire `/docs` | P06 |
+| OpenVINO | — | moteur d'inférence d'Intel (CPU, GPU intégrés, NPU) qui lit et compile les modèles ONNX ; en bfloat16 par défaut sur un processeur qui l'a | P11 |
 | opération en place | *in-place operation* | opération qui modifie un tenseur au lieu d'en créer un (`add_`, `x /= 2`, `x[m] = 0`) | P07 |
+| opset | *operator set* | version de la liste des opérateurs ONNX qu'utilise un fichier | P11 |
 | optimisation bayésienne | *Bayesian optimization* | recherche d'hyperparamètres qui choisit le prochain essai d'après les résultats des essais passés (TPE en est une) | P05 |
 | Optuna | — | bibliothèque Python d'optimisation d'hyperparamètres : études, essais, échantillonneurs (TPE), élagueurs | P05 |
 | oracle | *oracle* | implémentation de confiance (NumPy, scikit-learn, PyTorch…) à laquelle un test compare le résultat d'un code | P00 |
@@ -301,6 +316,7 @@
 | parallélisme en pipeline | *pipeline parallelism* | les couches du modèle sont réparties entre plusieurs GPU, que des micro-batches traversent à la file | P10 |
 | paramètre de chemin | *path parameter* | partie variable d'un chemin d'URL, déclarée entre accolades (`/known/{word}`) et passée en argument à l'endpoint | P06 |
 | paramètre, métrique, tag (MLflow) | *param, metric, tag* | un réglage écrit une fois ; un nombre mesuré, éventuellement par étape ; une étiquette libre | P05 |
+| parcimonie | *sparsity* | part des poids nuls d'un modèle ; la parcimonie 2:4 (deux poids nuls sur quatre consécutifs) est accélérée par les GPU NVIDIA depuis Ampere | P11 |
 | pare-feu | *firewall* | filtre des connexions entrantes ; `ufw` sur Ubuntu | P01 |
 | Parquet | *Apache Parquet* | format de fichier en colonnes, encodé, compressé, avec schéma et statistiques ; standard des lacs de données | P04 |
 | pas (tenseur) | *stride* | pour chaque dimension, nombre d'éléments du stockage à sauter pour avancer de 1 (`stride()`) | P07 |
@@ -317,6 +333,7 @@
 | poids maîtres | *master weights* | copie en float32 des paramètres, mise à jour par l'optimiseur pendant un entraînement en précision mixte | P09 |
 | poignée (hook) | *handle* | objet rendu par `register_…_hook`, dont `remove()` retire le hook | P07 |
 | point d'équilibre (roofline) | *ridge point, machine balance* | plafond de calcul divisé par la bande passante, en FLOP par octet : en dessous, une opération est limitée par la mémoire | P09 |
+| point zéro | *zero point* | dans une quantification affine, l'entier qui représente le réel 0 : $q = \text{arrondi}(x/s) + z$ | P07 |
 | Polars | — | bibliothèque de `DataFrame` écrite en Rust, sur Arrow, multicœur, avec un mode paresseux | P04 |
 | pont réseau | *bridge* | commutateur virtuel (`vmbr0`) qui relie les VM au réseau physique | P01 |
 | port | *port* | numéro (1 à 65535) qui désigne un service sur une machine : 22 pour SSH, 8006 pour Proxmox | P01 |
@@ -327,12 +344,19 @@
 | profileur | *profiler* | outil qui enregistre le début et la durée de chaque opération d'un programme ; celui de PyTorch est `torch.profiler` | P09 |
 | promotion (d'un modèle) | *promotion* | passage d'une version du registre au statut de modèle servi (alias `champion`) ; en PJ1, par un script qui vérifie des règles | PJ1 |
 | promotion de type | *type promotion* | règle qui fixe le type du résultat quand deux types se rencontrent (`int64 + float16` → float16) | P07 |
+| protobuf | *Protocol Buffers* | format binaire de Google pour enregistrer des données structurées ; celui des fichiers ONNX, limité à 2 Go par fichier | P11 |
+| PTQ | *post-training quantization* | quantification d'un modèle déjà entraîné, sans réentraînement, dynamique ou statique | P11 |
 | publier un port | *publish a port* | relier un port de l'hôte à un port d'un conteneur (`-p 127.0.0.1:8000:8000`) | P03 |
 | pull request | *PR, merge request* | page GitHub qui propose de fusionner une branche : modifications, CI, commentaires et approbation | P02 |
 | pydantic | — | bibliothèque Python de validation de données à partir de classes annotées (`BaseModel`, `Field`) | P06 |
 | `pyproject.toml` | — | fichier standard de configuration d'un projet Python : nom, dépendances, commande fournie, réglages des outils | P02 |
 | PYTHONHASHSEED | — | variable d'environnement qui fixe la graine de `hash()` des chaînes, lue au démarrage de Python ; elle fixe l'ordre des `set` | P05 |
+| QAT | *quantization-aware training* | réentraînement avec une fausse quantification dans le `forward` et l'estimateur straight-through dans le `backward` | P11 |
+| QDQ (format) | *QuantizeLinear, DequantizeLinear* | notation d'une quantification dans un graphe ONNX : une paire `QuantizeLinear` → `DequantizeLinear` devant chaque tenseur quantifié | P11 |
 | quantification | *quantization* | représenter des réels par des entiers (int8) et une échelle : $q = \text{arrondi}(x / s)$, $\hat{x} = q s$ | P07 |
+| quantification dynamique, statique | *dynamic, static quantization* | dynamique : la plage des activations est mesurée à chaque appel ; statique : elle est calibrée une fois, puis figée | P11 |
+| quantification par tenseur, par canal | *per-tensor, per-channel quantization* | une seule échelle pour tout le tenseur, ou une échelle par canal de sortie d'un poids | P11 |
+| quantification symétrique, asymétrique | *symmetric, asymmetric quantization* | symétrique : point zéro 0 et $s = \max|x| / 127$ ; asymétrique : point zéro quelconque, pour une plage décalée | P11 |
 | quantile, centile | *quantile, percentile* | valeur sous laquelle se trouve une proportion donnée des observations ; le p95 (95ᵉ centile) laisse 95 % des valeurs en dessous | P04 |
 | queue de latence | *tail latency* | les latences les plus longues d'un service (au-delà du p95, du p99), celles que vivent les clients malchanceux | P06 |
 | rang | *rank* | numéro d'un processus dans le groupe, de 0 à N − 1 ; le rang 0 affiche, évalue, sauvegarde | P10 |
@@ -378,6 +402,7 @@
 | socket | — | point de communication entre programmes ; le client `docker` parle au démon par le fichier `/var/run/docker.sock` | P03 |
 | SQL | *Structured Query Language* | langage de requêtes des bases de données : on décrit le résultat voulu (`SELECT … FROM … WHERE …`) | P04 |
 | SQLite | — | base de données SQL complète contenue dans un seul fichier, sans serveur ; stockage local par défaut de MLflow 3 (`mlflow.db`) | P05 |
+| SQNR | *signal-to-quantization-noise ratio* | $10 \log_{10}$ (énergie du signal / énergie de l'erreur de quantification), en décibels ; +10 dB = 10 fois moins de bruit | P11 |
 | squash | — | fusion qui combine tous les commits d'une pull request en un seul commit sur `main` | P02 |
 | SSH | *Secure Shell* | protocole et outil pour ouvrir un terminal chiffré sur une machine distante | P01 |
 | Starlette | — | bibliothèque web Python sur laquelle repose FastAPI (routes, requêtes, réponses, `TestClient`) | P06 |
@@ -401,6 +426,7 @@
 | tampon | *buffer* | zone de mémoire où un programme accumule ce qu'il écrit avant de l'envoyer par paquets ; `print(…, flush=True)` le vide tout de suite | P08 |
 | tenseur | *tensor* | tableau multidimensionnel de PyTorch : un stockage, une forme, des pas et un décalage, sur un appareil | P07 |
 | Tensor Cores | — | unités des GPU NVIDIA spécialisées dans les produits de matrices en types courts (float16, bfloat16, int8) | P07 |
+| TensorRT | — | compilateur d'inférence de NVIDIA, qui construit un moteur optimisé pour un GPU (fusions, choix des noyaux, float16, int8 symétrique) | P11 |
 | test | *test* | fonction `test_…` qui appelle un code et vérifie son résultat ; `pytest` les trouve et les lance | P00 |
 | test de charge | *load test* | envoi de nombreuses requêtes simultanées pour mesurer le débit et la latence d'un service sous charge | P06 |
 | test de comportement | *behavioral test* | test qui vérifie une propriété (forme, gradient, indépendance des exemples, surapprentissage, reprise) plutôt qu'une sortie exacte | P08 |
@@ -411,6 +437,7 @@
 | tmux | — | gestionnaire de sessions de terminal qui survivent à la déconnexion | P01 |
 | `torch.autograd.Function` | — | classe qui définit une opération différentiable avec sa propre passe avant et sa propre passe arrière | P07 |
 | `torch.compile` | — | rend un modèle qui, au premier appel, capture son calcul en graphe (TorchDynamo), génère du code fusionné (TorchInductor : C++ sur CPU, Triton sur GPU) et le réutilise | P09 |
+| `torch.export` | — | capture d'un modèle PyTorch en graphe d'opérations avec des tailles symboliques (un `ExportedProgram`), base de l'export ONNX | P11 |
 | torchrun | — | lanceur de PyTorch : démarre les processus d'un entraînement distribué et leur donne `RANK`, `LOCAL_RANK`, `WORLD_SIZE`, `MASTER_ADDR`, `MASTER_PORT` | P10 |
 | torchvision | — | bibliothèque de PyTorch pour la vision : datasets (Fashion-MNIST…), transformations d'images, modèles | P08 |
 | TPE | *Tree-structured Parzen Estimator* | méthode d'optimisation bayésienne qui propose des valeurs plus probables chez les bons essais que chez les mauvais | P05 |
@@ -419,8 +446,10 @@
 | transfer learning | — (apprentissage par transfert) | réutiliser un réseau entraîné sur une grande tâche (ImageNet) comme point de départ d'une nouvelle tâche avec peu de données | PJ2 |
 | TrashNet | — | dataset de 2 527 photos de déchets en 6 classes (G. Thung et M. Yang, 2016, licence MIT) : les images de TriVision | P08 |
 | Triton (langage) | — | langage de kernels GPU écrit en Python, utilisé par `torch.compile` sur GPU (P19) ; à ne pas confondre avec le serveur d'inférence Triton (P12) | P09 |
+| typage fort (TensorRT) | *strongly typed network* | réseau dont les types des tenseurs, lus dans le fichier ONNX, décident seuls de la précision ; le seul mode de TensorRT 11 | P11 |
 | type (de colonne) | *dtype* | ce que contient une colonne et la place de chaque valeur : `int8` (1 octet), `float32` (4), `category`, `object`… | P04 |
 | type de CPU | *CPU type* | réglage d'une VM qui fixe les instructions qu'elle voit (`host` : toutes) | P01 |
+| U8S8, S8S8 | — | les types d'une quantification int8 : activations uint8 ou int8, poids int8 ; sur un Xeon avec VNNI, U8S8 est le rapide | P11 |
 | URI | *Uniform Resource Identifier* | adresse de la forme `schéma:…` (`http://…`, `sqlite:///mlflow.db`, `models:/nom@alias`) | P05 |
 | UTC | *Coordinated Universal Time* | le temps universel, sans heure d'été ; celui des journaux informatiques | P04 |
 | uv | — | outil d'Astral qui installe Python, crée l'environnement et gère les dépendances d'un projet | P02 |

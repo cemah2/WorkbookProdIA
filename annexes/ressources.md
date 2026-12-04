@@ -58,6 +58,13 @@
 | [M. Mitchell et al., « Model Cards for Model Reporting », FAT* 2019](https://arxiv.org/abs/1810.03993) | l'article qui propose les model cards (PJ1) |
 | [Documentation d'ONNX Runtime](https://onnxruntime.ai/docs/) | inférence optimisée |
 | [Documentation de Kubernetes](https://kubernetes.io/fr/docs/home/) (en partie en français) | déploiement, orchestration |
+| [ONNX Runtime : quantification](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html) et [optimisations de graphe](https://onnxruntime.ai/docs/performance/model-optimizations/graph-optimizations.html) | dynamique ou statique, S8S8 ou U8S8, `quant_pre_process` ; niveaux d'optimisation du graphe (P11) |
+| [PyTorch 2.11 : `torch.onnx`](https://docs.pytorch.org/docs/2.11/onnx.html) et [`torch.export`](https://docs.pytorch.org/docs/2.11/user_guide/torch_compiler/export.html) | l'exportateur `dynamo=True`, `dynamic_shapes`, la capture d'un graphe (P11) |
+| [OpenVINO : le greffon CPU](https://docs.openvino.ai/2026/openvino-workflow/running-inference/inference-devices-and-modes/cpu-device.html) | précision d'inférence, threads, indices de performance (P11) |
+| [TensorRT : types quantifiés](https://docs.nvidia.com/deeplearning/tensorrt/latest/inference-library/work-quantized-types.html) | quantification explicite (QDQ), symétrique ; réseaux fortement typés de TensorRT 11 (P11) |
+| [M. Nagel et coll., « A White Paper on Neural Network Quantization »](https://arxiv.org/abs/2106.08295) et [B. Jacob et coll., « Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference »](https://arxiv.org/abs/1712.05877) | la quantification de bout en bout : échelle, point zéro, PTQ, QAT, par canal (P11) |
+| [G. Hinton, O. Vinyals, J. Dean, « Distilling the Knowledge in a Neural Network »](https://arxiv.org/abs/1503.02531) et [S. Han et coll., « Learning both Weights and Connections for Efficient Neural Networks »](https://arxiv.org/abs/1506.02626) | la distillation ; l'élagage par magnitude suivi de réentraînement (P11) |
+| [Netron](https://netron.app) | voir le graphe d'un fichier ONNX dans le navigateur (P11) |
 
 ## Deep learning d'ingénieur (phases 3 et 5)
 

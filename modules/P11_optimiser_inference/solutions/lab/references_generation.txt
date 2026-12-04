@@ -1,0 +1,309 @@
+P11 · Sorties de référence du lab, machine de génération (4 décembre 2026)
+=========================================================================
+
+Machine : VM de 2 vCPU, Intel(R) Xeon(R) Processor @ 2.30GHz (génération Sapphire Rapids :
+avx512_vnni, avx_vnni, amx_int8, amx_bf16, avx512_bf16, avx512_fp16), Python 3.13,
+torch 2.11.0+cpu, torchvision 0.26.0+cpu, onnx 1.23.2, onnxscript 0.7.2, onnxruntime 1.32.0,
+openvino 2026.5.0. Le Xeon E-2378G du homelab a l'AVX-512 et VNNI, mais NI AMX NI bf16 :
+les lignes int8 et OpenVINO de cette machine sont optimistes pour lui (voir « simulation »).
+Modèle : le run r18p-128-nofreeze de la solution de PJ2, reproduit à l'identique
+(best val accuracy 0.892, epoch 8) ; cache /data/trivision/cache_128x96.pt (2 vCPU).
+
+--- Étape A : python models.py --weights best.pt
+teacher: ResNet-18, 11,179,590 parameters, 2 threads
+validation: 337/378 = 0.892 in 1.6 s
+
+--- Étape B : python export.py --weights best.pt --out models/teacher.onnx
+exported in 2.2 s (torch 2.11.0+cpu, dynamo exporter)
+models/teacher.onnx: 44.8 MB, 53 nodes
+  images: UINT8 ['batch', 3, 96, 128]
+  logits: FLOAT ['batch', 6]
+  operators: Conv 20, Relu 17, Add 8, Div 2, Cast 1, Sub 1, MaxPool 1, ReduceMean 1, Reshape 1, Gemm 1
+parity on 64 validation images: max_abs 3.55e-06, max_rel 7.76e-07, allclose True, agreement 1.000
+batch of 1: logits (1, 6), float32, finite True
+batch of 7: logits (7, 6), float32, finite True
+
+(Avec l'option par défaut external_data=True de torch.onnx.export, les poids partaient dans
+un second fichier : teacher.onnx 105 227 octets + teacher.onnx.data 44 697 856 octets.)
+
+--- Étape D : python quantize_onnx.py models/teacher.onnx
+teacher_pre.onnx: 44.8 MB in 0.6 s; Conv 20, Relu 17, Add 8, Div 2, Cast 1, Sub 1
+teacher_dyn.onnx: 11.3 MB in 0.2 s; Mul 42, Add 29, Cast 22, Reshape 21, ConvInteger 20, DynamicQuantizeLinear 18
+calibration: 200 training images, method minmax
+teacher_s8_tensor.onnx: 11.3 MB in 2.4 s; DequantizeLinear 74, QuantizeLinear 32, Conv 20, Add 8, Div 2, Cast 1
+teacher_s8_channel.onnx: 11.4 MB in 2.6 s; DequantizeLinear 74, QuantizeLinear 32, Conv 20, Add 8, Div 2, Cast 1
+teacher_u8_channel.onnx: 11.4 MB in 2.7 s; DequantizeLinear 74, QuantizeLinear 32, Conv 20, Add 8, Div 2, Cast 1
+
+--- Fiche §3 : bruit de quantification des poids du professeur (kata P11.7, symétrique int8)
+conv1.weight             (64, 3, 7, 7) SQNR per tensor  35.6 dB, per channel  41.3 dB; mean |err| 1.74e-03 vs 7.85e-04
+layer1.0.conv1.weight    (64, 64, 3, 3) SQNR per tensor  29.9 dB, per channel  36.2 dB; mean |err| 1.38e-03 vs 6.33e-04
+layer4.1.conv2.weight    (512, 512, 3, 3) SQNR per tensor  26.6 dB, per channel  37.0 dB; mean |err| 5.32e-04 vs 1.54e-04
+fc.weight                (6, 512) SQNR per tensor  44.9 dB, per channel  45.9 dB; mean |err| 1.31e-04 vs 1.17e-04
+Exemple du kata (x = [-1.0, -0.37, 0.0, 0.5, 0.92, 3.0], plage [-1, 1]) :
+asym u8 : échelle 0.00784313725490196, point zéro 128, q = [0, 81, 128, 192, 245, 255],
+          x̂ = [-1.0039, -0.3686, 0.0, 0.5020, 0.9176, 0.9961]
+sym s8  : échelle 0.007874015748031496, point zéro 0, q = [-127, -47, 0, 64, 117, 127],
+          x̂ = [-1.0, -0.3701, 0.0, 0.5039, 0.9213, 1.0]
+
+--- Étape F : python prune_teacher.py --weights best.pt (seconde exécution, sortie complète)
+unpruned: accuracy 0.892, weights 41.5 MB gzipped, latency 8.02 ms (PyTorch, batch 1)
+global 30%             zeros 0.300 | accuracy 0.878 | agreement 0.984 | 32.1 MB gzipped | 8.06 ms
+global 50%             zeros 0.500 | accuracy 0.876 | agreement 0.947 | 24.6 MB gzipped | 8.14 ms
+global 70%             zeros 0.700 | accuracy 0.733 | agreement 0.765 | 16.6 MB gzipped | 7.19 ms
+global 80%             zeros 0.800 | accuracy 0.331 | agreement 0.341 | 12.3 MB gzipped | 7.31 ms
+global 90%             zeros 0.900 | accuracy 0.246 | agreement 0.249 | 7.7 MB gzipped | 8.07 ms
+  global 90%, emptiest layers: layer4.1.conv2.weight 0.98, layer4.0.conv2.weight 0.93, layer4.1.conv1.weight 0.92
+layer 30%              zeros 0.300 | accuracy 0.889 | agreement 0.974 | 32.2 MB gzipped | 7.99 ms
+layer 50%              zeros 0.500 | accuracy 0.847 | agreement 0.878 | 24.7 MB gzipped | 7.99 ms
+layer 70%              zeros 0.700 | accuracy 0.384 | agreement 0.399 | 16.7 MB gzipped | 8.08 ms
+layer 80%              zeros 0.800 | accuracy 0.228 | agreement 0.233 | 12.4 MB gzipped | 8.53 ms
+layer 90%              zeros 0.900 | accuracy 0.095 | agreement 0.082 | 7.8 MB gzipped | 8.20 ms
+  layer 90%, emptiest layers: fc.weight 0.90, layer2.0.downsample.0.weight 0.90, layer1.0.conv1.weight 0.90
+(Une première exécution avait donné les mêmes zéros, accuracies, accords et tailles, et des
+latences de 7,3 à 10,8 ms : la latence d'une variante à l'autre n'est que du bruit.)
+
+--- Étape F : python prune_teacher.py --weights best.pt --sparsity 0.7 --finetune 2 --export models/teacher_pruned.onnx
+unpruned: accuracy 0.892, weights 41.5 MB gzipped, latency 9.61 ms (PyTorch, batch 1)
+global 70%             zeros 0.700 | accuracy 0.733 | agreement 0.765 | 16.6 MB gzipped | 7.11 ms
+  fine-tuning epoch 1/2: train loss 0.251 in 27 s
+  fine-tuning epoch 2/2: train loss 0.109 in 29 s
++ 2 epoch(s) tuned     zeros 0.700 | accuracy 0.881 | agreement 0.931 | 16.6 MB gzipped | 8.19 ms
+models/teacher_pruned.onnx: 44.8 MB, 53 nodes
+
+--- Étape G : python train_student.py --mode plain --out students/trinet_plain.pt
+student: trinet, 220,254 parameters; mode plain
+epoch 1/15: loss 1.348 | val acc 0.537 | 7.8 s
+epoch 2/15: loss 1.187 | val acc 0.519 | 7.5 s
+epoch 3/15: loss 1.101 | val acc 0.468 | 7.8 s
+epoch 4/15: loss 1.072 | val acc 0.550 | 8.1 s
+epoch 5/15: loss 0.998 | val acc 0.590 | 7.8 s
+epoch 6/15: loss 0.940 | val acc 0.646 | 7.9 s
+epoch 7/15: loss 0.911 | val acc 0.526 | 8.4 s
+epoch 8/15: loss 0.865 | val acc 0.683 | 8.8 s
+epoch 9/15: loss 0.823 | val acc 0.651 | 7.9 s
+epoch 10/15: loss 0.792 | val acc 0.648 | 8.1 s
+epoch 11/15: loss 0.726 | val acc 0.704 | 8.3 s
+epoch 12/15: loss 0.693 | val acc 0.698 | 8.6 s
+epoch 13/15: loss 0.662 | val acc 0.730 | 9.3 s
+epoch 14/15: loss 0.642 | val acc 0.720 | 8.4 s
+epoch 15/15: loss 0.633 | val acc 0.738 | 8.5 s
+saved students/trinet_plain.pt
+
+--- Étape G : python train_student.py --mode kd --teacher best.pt --out students/trinet_kd.pt
+student: trinet, 220,254 parameters; mode kd (T=4.0, alpha=0.5)
+epoch 1/15: loss 1.587 | val acc 0.511 | 16.8 s
+epoch 2/15: loss 1.402 | val acc 0.622 | 15.8 s
+epoch 3/15: loss 1.330 | val acc 0.561 | 17.0 s
+epoch 4/15: loss 1.283 | val acc 0.606 | 17.0 s
+epoch 5/15: loss 1.231 | val acc 0.571 | 17.0 s
+epoch 6/15: loss 1.162 | val acc 0.614 | 18.0 s
+epoch 7/15: loss 1.131 | val acc 0.542 | 16.6 s
+epoch 8/15: loss 1.075 | val acc 0.698 | 19.4 s
+epoch 9/15: loss 1.040 | val acc 0.680 | 15.8 s
+epoch 10/15: loss 1.010 | val acc 0.698 | 15.2 s
+epoch 11/15: loss 0.948 | val acc 0.712 | 17.1 s
+epoch 12/15: loss 0.929 | val acc 0.698 | 21.2 s
+epoch 13/15: loss 0.888 | val acc 0.741 | 17.2 s
+epoch 14/15: loss 0.867 | val acc 0.738 | 16.4 s
+epoch 15/15: loss 0.859 | val acc 0.741 | 17.0 s
+saved students/trinet_kd.pt
+
+--- Étape G (variante) : --mode kd --alpha 0.9 --out students/trinet_kd09.pt
+student: trinet, 220,254 parameters; mode kd (T=4.0, alpha=0.9)
+epoch 1/15: loss 1.767 | val acc 0.529 | 17.8 s
+epoch 2/15: loss 1.573 | val acc 0.553 | 16.6 s
+epoch 3/15: loss 1.490 | val acc 0.556 | 16.8 s
+epoch 4/15: loss 1.439 | val acc 0.571 | 15.7 s
+epoch 5/15: loss 1.377 | val acc 0.601 | 17.1 s
+epoch 6/15: loss 1.300 | val acc 0.653 | 17.4 s
+epoch 7/15: loss 1.300 | val acc 0.553 | 16.4 s
+epoch 8/15: loss 1.240 | val acc 0.677 | 17.6 s
+epoch 9/15: loss 1.188 | val acc 0.680 | 16.7 s
+epoch 10/15: loss 1.156 | val acc 0.714 | 17.0 s
+epoch 11/15: loss 1.094 | val acc 0.698 | 16.5 s
+epoch 12/15: loss 1.084 | val acc 0.720 | 17.8 s
+epoch 13/15: loss 1.034 | val acc 0.728 | 17.8 s
+epoch 14/15: loss 1.006 | val acc 0.728 | 17.4 s
+epoch 15/15: loss 0.996 | val acc 0.749 | 18.4 s
+saved students/trinet_kd09.pt
+
+--- Étapes G2 et H1 : exports des élèves et des modèles pour TensorRT
+exported in 3.3 s (torch 2.11.0+cpu, dynamo exporter)
+models/student_plain.onnx: 0.9 MB, 18 nodes
+  images: UINT8 ['batch', 3, 96, 128]
+  logits: FLOAT ['batch', 6]
+  operators: Conv 4, Relu 4, MaxPool 3, Div 2, Cast 1, Sub 1, ReduceMean 1, Reshape 1, Gemm 1
+parity on 64 validation images: max_abs 1.91e-06, max_rel 1.82e-07, allclose True, agreement 1.000
+batch of 1: logits (1, 6), float32, finite True
+batch of 7: logits (7, 6), float32, finite True
+exported in 1.6 s (torch 2.11.0+cpu, dynamo exporter)
+models/student_kd.onnx: 0.9 MB, 18 nodes
+  images: UINT8 ['batch', 3, 96, 128]
+  logits: FLOAT ['batch', 6]
+  operators: Conv 4, Relu 4, MaxPool 3, Div 2, Cast 1, Sub 1, ReduceMean 1, Reshape 1, Gemm 1
+parity on 64 validation images: max_abs 1.19e-06, max_rel 2.33e-07, allclose True, agreement 1.000
+batch of 1: logits (1, 6), float32, finite True
+batch of 7: logits (7, 6), float32, finite True
+exported in 2.3 s (torch 2.11.0+cpu, dynamo exporter)
+models/teacher_f32in.onnx: 44.8 MB, 52 nodes
+  images: FLOAT ['batch', 3, 96, 128]
+  logits: FLOAT ['batch', 6]
+  operators: Conv 20, Relu 17, Add 8, Div 2, Sub 1, MaxPool 1, ReduceMean 1, Reshape 1, Gemm 1
+parity on 64 validation images: max_abs 3.55e-06, max_rel 7.76e-07, allclose True, agreement 1.000
+batch of 1: logits (1, 6), float32, finite True
+batch of 7: logits (7, 6), float32, finite True
+teacher_f32in_pre.onnx: 44.8 MB in 0.8 s; Conv 20, Relu 17, Add 8, Div 2, Sub 1, MaxPool 1
+teacher_f32in_trt_int8.onnx: 11.4 MB in 2.9 s; DequantizeLinear 91, QuantizeLinear 49, Conv 20, Relu 17, Add 8, Div 2
+teacher_f32in_fp16.onnx: 22.5 MB in 0.4 s; Conv 20, Relu 17, Add 8, Div 2, Cast 2, Sub 1
+
+Contrôle sur CPU (ONNX Runtime) des trois fichiers destinés à TensorRT, 378 images :
+teacher_f32in.onnx float32 acc 0.892 agree 1.000 max abs 0 2.6 s on CPU
+teacher_f32in_fp16.onnx float32 acc 0.892 agree 1.000 max abs 0.0113 2.3 s on CPU
+teacher_f32in_trt_int8.onnx float32 acc 0.881 agree 0.974 max abs 1.17 2.3 s on CPU
+zero points in the TRT model: [0] 90 tensors
+
+--- Étape I (tableau des étapes C à G) : python bench_cpu.py --weights best.pt (100 appels mesurés, 2 threads)
+378 validation images; 2 threads; batches (1, 8, 32); 100 timed calls after 5 warm-up calls
+  torch-fp32: measured in 24 s
+  ort-fp32-noopt: measured in 28 s
+  ort-fp32: measured in 17 s
+  ort-int8-dyn: measured in 104 s
+  ort-int8-tensor: measured in 20 s
+  ort-int8-channel: measured in 21 s
+  ort-int8-u8: measured in 6 s
+  ov-fp32: measured in 25 s
+  ov-int8: measured in 4 s
+  student-plain: measured in 4 s
+  student-kd: measured in 5 s
+  teacher-pruned: measured in 19 s
+| variant | b=1 p50 ms | b=1 p99 ms | b=32 img/s | accuracy | agreement | max abs | MB | load s | peak RSS MB |
+|---|---|---|---|---|---|---|---|---|---|
+| torch-fp32 | 9.16 | 12.28 | 230 | 0.892 | 1.000 | 0 | 44.8 | 1.54 | 482 |
+| ort-fp32-noopt | 6.23 | 8.18 | 180 | 0.892 | 1.000 | 7e-06 | 44.8 | 1.67 | 240 |
+| ort-fp32 | 3.74 | 4.66 | 291 | 0.892 | 1.000 | 8.1e-06 | 44.8 | 0.12 | 282 |
+| ort-int8-dyn | 27.80 | 35.87 | 46 | 0.870 | 0.963 | 1.1 | 11.3 | 0.34 | 194 |
+| ort-int8-tensor | 7.01 | 8.95 | 264 | 0.868 | 0.958 | 1.2 | 11.3 | 0.54 | 220 |
+| ort-int8-channel | 6.33 | 12.04 | 254 | 0.889 | 0.992 | 0.71 | 11.4 | 0.86 | 220 |
+| ort-int8-u8 | 1.76 | 3.31 | 836 | 0.894 | 0.992 | 0.71 | 11.4 | 0.41 | 129 |
+| ov-fp32 | 5.52 | 8.03 | 232 | 0.892 | 1.000 | 1.1e-05 | 44.8 | 4.55 | 462 |
+| ov-int8 | 1.12 | 2.14 | 1752 | 0.892 | 0.989 | 0.71 | 11.4 | 0.41 | 233 |
+| student-plain | 1.22 | 2.75 | 1328 | 0.738 | 0.730 | 8.6 | 0.9 | 0.04 | 177 |
+| student-kd | 0.87 | 1.62 | 938 | 0.741 | 0.743 | 6.3 | 0.9 | 0.03 | 177 |
+| teacher-pruned | 3.53 | 4.63 | 276 | 0.881 | 0.931 | 4.4 | 44.8 | 1.46 | 278 |
+saved results/bench.csv and results/bench.md
+
+Colonnes complètes (results/bench.csv) :
+variant,b1_p50_ms,b1_p95_ms,b1_p99_ms,b8_p50_ms,b32_p50_ms,b32_img_s
+torch-fp32,9.155850500008,11.892999499991674,12.283623680002625,37.744018499999754,133.80082999999843,230.1898671542073
+ort-fp32-noopt,6.22753350000238,7.5644006999944216,8.175958720004424,44.899039000000585,171.3744304999949,179.99732972048898
+ort-fp32,3.7382530000016345,4.362102449996286,4.656309460002319,26.666588499999477,106.38912150000124,291.4299964348649
+ort-int8-dyn,27.796842499995478,34.520587599993746,35.86667784001294,165.32772100001125,682.5836559999914,45.632475956111875
+ort-int8-tensor,7.0075814999910335,8.144461899995292,8.947002970019184,35.52527999998745,115.73471449999317,263.55471042476336
+ort-int8-channel,6.326663999999482,9.366187800019075,12.04372727995434,31.502883499996415,120.7743899999798,254.23014859086524
+ort-int8-u8,1.757868999987977,2.449626750012612,3.3067284000060346,8.844440500013206,36.88164399997618,836.031872876006
+ov-fp32,5.519122000009702,6.642891900014547,8.029300549987415,28.1841315000122,135.72716500002002,231.97464676013954
+ov-int8,1.1226615000055062,1.7069390999978393,2.1368152300124215,4.690405499985673,18.13932449999811,1751.8267179946895
+student-plain,1.219151499981308,1.5616760499881361,2.747591199988622,7.987009000004264,23.540077999996356,1327.908746429695
+student-kd,0.8713430000000244,1.0801912000005132,1.6219373799697234,5.775109500035569,34.52436250000801,938.4517435744435
+teacher-pruned,3.529710000009345,3.9861353500157293,4.631550379995158,27.983423499989613,109.54007049997472,276.19605399609
+
+Une première exécution (30 appels mesurés au lieu de 100, même machine) avait donné :
+| torch-fp32 | 8.62 | 10.74 | 220 | 0.892 | 1.000 | 0 | 44.8 | 1.63 |
+| ort-fp32 | 3.71 | 4.48 | 279 | ...
+| ort-int8-dyn | 18.58 | 23.50 | 51 | 0.870 | 0.963 | ...
+| ort-int8-u8 | 1.38 | 1.95 | 952 | 0.894 | 0.992 | ...
+| ov-int8 (S8S8, avant le passage à U8S8) | 3.51 | 5.62 | 291 | 0.892 | 0.989 | ...
+Les écarts d'une exécution à l'autre (ex. : int8 dynamique 18,6 puis 27,8 ms ; deux élèves de
+même architecture à 1,22 et 0,87 ms) mesurent le bruit d'une VM partagée de 2 vCPU.
+
+--- Étape E (OpenVINO), simulation du homelab : ONEDNN_MAX_CPU_ISA=AVX512_CORE_VNNI python bench_cpu.py --only ov-fp32,ov-int8
+378 validation images; 2 threads; batches (1, 8, 32); 100 timed calls after 5 warm-up calls
+  ov-fp32: measured in 19 s
+  ov-int8: measured in 5 s
+| variant | b=1 p50 ms | b=1 p99 ms | b=32 img/s | accuracy | agreement | max abs | MB | load s | peak RSS MB |
+|---|---|---|---|---|---|---|---|---|---|
+| ov-fp32 | 5.45 | 6.58 | 247 | 0.892 | 1.000 | 0 | 44.8 | 0.27 | 463 |
+| ov-int8 | 1.72 | 2.12 | 1126 | 0.892 | 0.989 | 0.71 | 11.4 | 0.29 | 226 |
+saved results_vnni/bench.csv and results_vnni/bench.md
+
+--- Fiche §5 : OpenVINO, type de calcul par défaut et sonde (2 threads, 20 appels, ms par appel)
+OPTIMIZATION_CAPABILITIES : ['BF16', 'WINOGRAD', 'FP32', 'FP16', 'INT8', 'BIN', 'EXPORT_IMPORT']
+teacher.onnx sans INFERENCE_PRECISION_HINT : b1 1.30 ms, b32 21.15 ms (convolutions en bf16 : 21, f32 : 20)
+teacher.onnx INFERENCE_PRECISION_HINT=f32  : b1 4.15 ms, b32 110.84 ms (f32 : 21)
+teacher_s8_channel.onnx, f32 : b1 4.72 ms, b32 120.56 ms ; Convolution en i8 : 20
+teacher_s8_channel.onnx sans indication : RuntimeError … No suitable implementations.
+teacher_u8_channel.onnx, f32 : b1 1.03 ms, b32 12.68 ms ; Convolution en u8 : 20
+teacher_s8_tensor.onnx, f32 : b1 4.52 ms, b32 113.96 ms ; Convolution en i8 : 20
+Limite du jeu d'instructions (oneDNN), indication f32 :
+  défaut            : teacher.onnx b1 4.22 / b32 117.63 ms ; teacher_u8_channel.onnx b1 1.17 / b32 14.97 ms
+  AVX512_CORE_VNNI  : teacher.onnx b1 4.17 / b32 113.09 ms ; teacher_u8_channel.onnx b1 1.30 / b32 26.49 ms
+  AVX2              : teacher.onnx b1 7.55 / b32 155.95 ms ; teacher_u8_channel.onnx b1 2.84 / b32 76.40 ms
+
+--- Fiche §1 : mémoire de chaque bibliothèque, au chargement (ru_maxrss, MB)
+numpy 28, onnxruntime 50, openvino 58, torch 214
+teacher.onnx (ORT) : load 228, après b1 229, après b32 229
+teacher_u8_channel.onnx (ORT) : load 106, après b1 108, après b32 119
+Piège rencontré : lancés par un parent qui avait chargé torch et le cache (environ 330 MB),
+tous les enfants ONNX Runtime affichaient 330 MB : sous Linux, un processus créé par fork
+hérite du pic de mémoire (ru_maxrss) de son parent. Le script lance donc les enfants d'abord.
+
+--- Fiche §2 : erreurs reproduites (kata P11.12)
+float32 (8, 3, 96, 128) -> [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Got invalid dimensions for input: images for the following indices
+ index: 0 Got: 8 Expected: 1
+ Please fix either the inputs/outputs or the model.
+uint8 (1, 3, 96, 128) -> [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Unexpected input data type. Actual: (tensor(uint8)) , expected: (tensor(float))
+dynamic_shapes={"x": …} sur un nn.Sequential : torch._dynamo.exc.UserError: When `dynamic_shapes`
+is specified as a dict, its top-level keys must be the arg names ['input'] of `inputs`, but here they are ['x'].
+Un modèle laissé en mode entraînement (BatchNorm, Dropout) exporté par torch.onnx.export :
+écart avec le modèle en mode évaluation 2.98e-08 (l'export se fait en mode évaluation).
+
+--- Fiche §6 et P11.6 : bascules par rapport à PyTorch float32 (les 378 images de validation)
+(fixed = erreur de la référence corrigée ; broke = bonne réponse de la référence perdue ;
+wrong->wrong = une erreur changée en une autre ; par classe : la classe vraie des bascules)
+ORT float32 == PyTorch float32 : True (aucune bascule)
+ort-int8-u8 flips 3 fixed 2 broke 1 wrong->wrong 0 by true class {'glass': 1, 'plastic': 2}
+ort-int8-channel flips 3 fixed 1 broke 2 wrong->wrong 0 by true class {'metal': 1, 'plastic': 2}
+ort-int8-tensor flips 16 fixed 2 broke 11 wrong->wrong 3 by true class {'cardboard': 1, 'glass': 1, 'metal': 6, 'paper': 4, 'plastic': 2, 'trash': 2}
+ov-int8 flips 4 fixed 2 broke 2 wrong->wrong 0 by true class {'metal': 2, 'plastic': 1, 'trash': 1}
+ort-int8-dyn flips 14 fixed 2 broke 10 wrong->wrong 2 by true class {'glass': 1, 'metal': 6, 'paper': 3, 'plastic': 2, 'trash': 2}
+teacher-pruned flips 26 fixed 8 broke 12 wrong->wrong 6 by true class {'cardboard': 3, 'glass': 3, 'metal': 6, 'paper': 4, 'plastic': 6, 'trash': 4}
+
+--- Étape C3 : un seul thread (python bench_cpu.py --only ort-fp32 --threads 1 --reference ort-fp32)
+| ort-fp32 | 7.51 | 8.91 | 149 | 0.892 | 1.000 | 0 | 44.8 | 0.15 | 277 |
+(2 threads : 3.74 ms au batch de 1, 291 images/s au batch de 32)
+
+--- Étape D4 : calibration sur 50 images (models_c50/, python quantize_onnx.py … --calib 50)
+calibration: 50 training images, method minmax
+teacher_u8_channel.onnx: 11.4 MB in 1.1 s; DequantizeLinear 74, QuantizeLinear 32, Conv 20, Add 8, Div 2, Cast 1
+python bench_cpu.py --models models_c50 --results results_c50 --only ort-int8-u8 --weights best.pt
+| torch-fp32 | 9.99 | 10.87 | 205 | 0.892 | 1.000 | 0 | 44.8 | 1.66 | 469 |
+| ort-int8-u8 | 1.76 | 3.89 | 950 | 0.884 | 0.987 | 1.1 | 11.4 | 0.06 | 129 |
+(200 images : accuracy 0.894, accord 0.992, 3 bascules ; 50 images : 0.884, 0.987, 5 bascules)
+
+--- Étape D5 : kata P11.7 sur layer4.1.conv2.weight du modèle de PJ2 (erreur moyenne)
+per tensor 5.325e-04, per channel 1.538e-04
+
+--- Fiche §1 : exemple du kata P11.8 (latency_profile, PyTorch, 2 threads, 5 + 100 appels ; exécution
+du 4 décembre, à un autre moment que le tableau de l'étape I : 7,4 ms au lieu de 9,16 ms au batch de 1)
+1 {'p50_ms': 7.4, 'p95_ms': 9.4, 'p99_ms': 11.5, 'mean_ms': 7.9, 'images_per_s': 126.0}
+8 {'p50_ms': 36.8, 'p95_ms': 44.6, 'p99_ms': 55.1, 'mean_ms': 37.5, 'images_per_s': 213.3}
+32 {'p50_ms': 126.9, 'p95_ms': 148.2, 'p99_ms': 167.5, 'mean_ms': 129.7, 'images_per_s': 246.7}
+
+--- Fiche §3 : le même SQNR, calculé par le snippet de la fiche (fonctions du kata P11.7)
+conv1.weight           per tensor 35.6 dB, per channel 41.3 dB
+layer1.0.conv1.weight  per tensor 29.9 dB, per channel 36.2 dB
+layer4.1.conv2.weight  per tensor 26.6 dB, per channel 37.0 dB
+fc.weight              per tensor 44.9 dB, per channel 45.9 dB
+
+--- Étape E3 : type réel des couches d'OpenVINO, sans indication de précision (machine de génération)
+['BF16', 'WINOGRAD', 'FP32', 'FP16', 'INT8', 'BIN', 'EXPORT_IMPORT']
+Counter({'f32': 86, 'bf16': 26, 'i32': 22, 'u8': 2})
+
+--- Kata P11.12 : le snippet de l'énoncé, sur le kata bogué (deux premières lignes de chaque erreur)
+[('images', [1, 3, 96, 128], 'tensor(float)')]
+uint8 (1, 3, 96, 128) -> [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Unexpected input data type. Actual: (tensor(uint8)) , expected: (tensor(float))
+float32 (8, 3, 96, 128) -> [ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Got invalid dimensions for input: images for the following indices index: 0 Got: 8 Expected: 1
+
+--- Fiche §2 : un exemple d'export d'une seule image, avec Dim("batch") (PyTorch 2.11) : accepté
+1 ok ['batch', 3, 96, 128]
+2 ok ['batch', 3, 96, 128]

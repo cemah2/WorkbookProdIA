@@ -72,3 +72,11 @@ mon_travail/*/lab/ckpt/
 .idea/
 .DS_Store
 Thumbs.db
+# P11 lab: exported and quantized models, benchmark results, students, files for Kaggle
+*.onnx.data
+mon_travail/*/lab/models/
+mon_travail/*/lab/models_*/
+mon_travail/*/lab/results/
+mon_travail/*/lab/results_*/
+mon_travail/*/lab/students/
+mon_travail/*/lab/kaggle_upload/
