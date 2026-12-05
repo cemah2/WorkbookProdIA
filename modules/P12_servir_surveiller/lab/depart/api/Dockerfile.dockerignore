@@ -1,0 +1,7 @@
+# The build context is mon_travail/P12_servir_surveiller: send only what the image copies
+# (not data/, not the Triton models, not your answer sheet).
+*
+!katas/metrics.py
+!katas/batching.py
+!katas/drift.py
+!lab/api/

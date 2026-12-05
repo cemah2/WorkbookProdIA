@@ -1,0 +1,74 @@
+# Unit tests of the alerting rules (P12.12), run by `promtool test rules` (test_alerts_bug.py).
+# The kata file is copied next to this file as alerts.yml. Series are written as
+# "start+increment x count": '0+150x80' is 0, 150, 300... (81 samples, one every 15 s).
+rule_files:
+  - alerts.yml
+evaluation_interval: 15s
+
+tests:
+  # 1. An incident: 10 % of /predict fail, every answer takes 0.25 to 0.5 s, and the
+  #    images became darker than the training images (PSI 0.4 from minute 2).
+  - interval: 15s
+    input_series:
+      - series: 'trivision_http_requests_total{method="POST", route="/predict", status="200"}'
+        values: '0+135x80'              # 9 successes per second
+      - series: 'trivision_http_requests_total{method="POST", route="/predict", status="500"}'
+        values: '0+15x80'               # 1 failure per second
+      - series: 'trivision_http_requests_total{method="GET", route="/health/ready", status="200"}'
+        values: '0+15x80'
+      - series: 'trivision_http_request_duration_seconds_bucket{method="POST", route="/predict", le="0.1"}'
+        values: '0x80'
+      - series: 'trivision_http_request_duration_seconds_bucket{method="POST", route="/predict", le="0.25"}'
+        values: '0x80'
+      - series: 'trivision_http_request_duration_seconds_bucket{method="POST", route="/predict", le="0.5"}'
+        values: '0+150x80'
+      - series: 'trivision_http_request_duration_seconds_bucket{method="POST", route="/predict", le="+Inf"}'
+        values: '0+150x80'
+      - series: 'trivision_input_psi{feature="brightness"}'
+        values: '0.05x8 0.4x72'
+      - series: 'trivision_input_psi{feature="contrast"}'
+        values: '0.05x80'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: TriVisionHighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: page}
+            exp_annotations: {summary: "More than 5 % of the /predict requests fail"}
+      - eval_time: 15m
+        alertname: TriVisionSlowPredictions
+        exp_alerts:
+          - exp_labels: {severity: ticket}
+            exp_annotations: {summary: "The p99 latency of /predict is above 250 ms"}
+      - eval_time: 15m
+        alertname: TriVisionInputDrift
+        exp_alerts:
+          - exp_labels: {severity: ticket, feature: brightness}
+            exp_annotations: {summary: "The inputs drift from the training images"}
+
+  # 2. A quiet hour: 0.1 % of failures, fast answers, no drift: no alert at all.
+  - interval: 15s
+    input_series:
+      - series: 'trivision_http_requests_total{method="POST", route="/predict", status="200"}'
+        values: '0+150x80'
+      - series: 'trivision_http_requests_total{method="POST", route="/predict", status="500"}'
+        values: '0x40 1x40'
+      - series: 'trivision_http_request_duration_seconds_bucket{method="POST", route="/predict", le="0.1"}'
+        values: '0+150x80'
+      - series: 'trivision_http_request_duration_seconds_bucket{method="POST", route="/predict", le="+Inf"}'
+        values: '0+150x80'
+      - series: 'trivision_input_psi{feature="brightness"}'
+        values: '0.05x80'
+    alert_rule_test:
+      - {eval_time: 15m, alertname: TriVisionHighErrorRate, exp_alerts: []}
+      - {eval_time: 15m, alertname: TriVisionSlowPredictions, exp_alerts: []}
+      - {eval_time: 15m, alertname: TriVisionInputDrift, exp_alerts: []}
+
+  # 3. A short burst of errors (one minute): shorter than `for`, no alert.
+  - interval: 15s
+    input_series:
+      - series: 'trivision_http_requests_total{method="POST", route="/predict", status="200"}'
+        values: '0+150x80'
+      - series: 'trivision_http_requests_total{method="POST", route="/predict", status="500"}'
+        values: '0x40 0+30x4 120x36'
+    alert_rule_test:
+      - {eval_time: 12m, alertname: TriVisionHighErrorRate, exp_alerts: []}

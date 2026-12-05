@@ -1,0 +1,232 @@
+P12 · Sorties de référence du lab, machine de génération (4 et 5 décembre 2026)
+===============================================================================
+
+Machine : VM de 2 vCPU (Xeon, génération Sapphire Rapids), Ubuntu 24.04, Python 3.13, Docker 29.9.3,
+onnxruntime 1.32.0, prometheus-client 0.26.0, fastapi 0.141.1 ; uvicorn 0.53.0 hors image, 0.55.0 dans l'image.
+Modèle : le run r18p-128-nofreeze de la solution de PJ2, réentraîné à l'identique (0.892), exporté et quantifié
+avec le kit de P11 (teacher.onnx 44.8 MB, teacher_u8_channel.onnx 11.4 MB, mêmes sorties qu'en P11).
+Triton 2.75.0 (conteneur 26.11) : l'image officielle (9.77 GB compressés, 46 couches) ne tenait pas sur le disque ;
+le serveur, ses bibliothèques et le backend onnxruntime ont été extraits de ses couches et lancés sur Ubuntu 24.04
+(la base de l'image), sans Docker. k3s : NON exécuté (création d'un cluster local refusée dans l'environnement de génération).
+
+--- Étape A : python prepare.py --cache /data/trivision/cache_128x96.pt
+data/val.npz: images uint8 (378, 3, 96, 128), labels per class [60, 75, 61, 89, 72, 21]
+api/model/reference.npz: 1765 training images; brightness 0.639 ± 0.081, contrast 0.189 ± 0.061
+
+--- Étape B : démarrage de Triton (extrait du journal)
+W1204 22:19:54.401333 1190 pinned_memory_manager.cc:273] "Unable to allocate pinned system memory, pinned memory pool will not be available: CUDA driver version is insufficient for CUDA runtime version"
+E1204 22:19:54.401422 1190 server.cc:248] "CudaDriverHelper has not been initialized."
+I1204 22:19:54.402452 1190 model_lifecycle.cc:478] "loading: trivision_nobatch:1"
+I1204 22:19:54.402483 1190 model_lifecycle.cc:478] "loading: trivision:2"
+I1204 22:19:54.466274 1190 model_lifecycle.cc:854] "successfully loaded 'trivision'"
+I1204 22:19:54.502768 1190 model_lifecycle.cc:854] "successfully loaded 'trivision_nobatch'"
+| trivision         | 2       | READY  |
+| trivision_nobatch | 1       | READY  |
+| pinned_memory_pool_byte_size     | 268435456                                                                                                                                                                                                       |
+I1204 22:19:54.506255 1190 grpc_server.cc:2635] "Started GRPCInferenceService at 0.0.0.0:8001"
+I1204 22:19:54.506448 1190 http_server.cc:5022] "Started HTTPService at 0.0.0.0:8000"
+I1204 22:19:54.547617 1190 http_server.cc:421] "Started Metrics Service at 0.0.0.0:8002"
+
+--- Étape B : python triton_client.py health / metadata / predict
+GET /v2/health/live: 200
+GET /v2/health/ready: 200
+GET /v2/models/trivision/ready: 200
+(metadata) name trivision, versions ["2"], platform onnxruntime_onnx, inputs images UINT8 [-1, 3, 96, 128], outputs logits FP32 [-1, 6]
+378 validation images in requests of 8: logits (378, 6) float32; accuracy 0.894
+first 5: ['cardboard', 'cardboard', 'cardboard', 'cardboard', 'cardboard'] true: ['cardboard', 'cardboard', 'cardboard', 'cardboard', 'cardboard']
+
+Configuration complétée (GET /v2/models/trivision/config, extrait) :
+dynamic_batching: {'preferred_batch_size': [32], 'max_queue_delay_microseconds': 2000, 'preserve_ordering': False, ...}
+instance_group: [{'name': 'trivision_0', 'count': 1, 'kind': 'KIND_CPU', ...}]
+
+Erreurs (statut 400) :
+float32 -> inference input 'images' data-type is 'FP32', but model 'trivision' expects 'UINT8'
+64x48 -> unexpected shape for input 'images' for model 'trivision'. Expected [-1,3,96,128], got [2,3,48,64]. NOTE: Setting a non-zero max_batch_size in the model config requires a batch dimension to be prepended to each input shape. ...
+Requête JSON (sans l'extension binaire) : 181 333 octets pour une image, contre 36 864 en binaire.
+
+--- Étape C : load_test.py, 10 s par niveau, 2 vCPU partagés entre clients et serveur
+triton trivision_nobatch: 10 s per level, one image per request
+clients | requests | errors | req/s | p50 ms | p99 ms | images per model call
+      1 |     3626 |      0 |   363 |    2.7 |    4.1 | 1.00
+      4 |     5287 |      0 |   528 |    7.5 |    9.3 | 1.00
+     16 |     4677 |      0 |   466 |   34.3 |   39.6 | 1.00
+triton trivision: 10 s per level, one image per request
+clients | requests | errors | req/s | p50 ms | p99 ms | images per model call
+      1 |     1904 |      0 |   190 |    5.2 |    6.3 | 1.00
+      4 |     5058 |      0 |   506 |    7.7 |   12.9 | 2.05
+     16 |     5331 |      0 |   532 |   30.6 |   43.7 | 5.79
+(une première série, ancienne version du script : sans regroupement 338/445/472 req/s, avec 182/454/495 ;
+ images par appel 1.00 / 2.05 / 5.73)
+
+API du lab (uvicorn 0.53.0, un worker, sans journal d'accès), modèle int8, les deux mesures à la suite :
+api http://localhost:8080: 10 s per level, one image per request
+clients | requests | errors | req/s | p50 ms | p99 ms | images per model call
+      1 |     2366 |      0 |   237 |    3.8 |    9.2 | - (no batcher)
+      4 |     3330 |      0 |   333 |   11.4 |   24.1 | - (no batcher)
+     16 |     3272 |      0 |   326 |   47.2 |   88.3 | - (no batcher)
+TRIVISION_BATCHING=1 (ton kata P12.9, 2 ms, 8 au plus) :
+api http://localhost:8080: 10 s per level, one image per request
+clients | requests | errors | req/s | p50 ms | p99 ms | images per model call
+      1 |     1668 |      0 |   167 |    5.8 |    8.5 | 1.00
+      4 |     2965 |      0 |   296 |   12.8 |   26.0 | 2.97
+     16 |     4423 |      0 |   441 |   35.2 |   63.4 | 7.32
+(une mesure plus ancienne, dans d'autres conditions : sans regroupement 253/324/395 req/s ; avec 179/330/490,
+ images par appel 1.00/3.12/7.21)
+
+--- Étape D : l'image de l'API
+trivision-api:v1 617MB (modèle float32), trivision-api:v2 552MB (modèle int8)
+mémoire sous charge (docker stats) : v1 209.4MiB, v2 122.2MiB
+première ligne de journal au démarrage (stderr d'ONNX Runtime, sans conséquence) :
+[W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier
+journal JSON d'une prédiction :
+{"ts": 1796427722.553, "level": "INFO", "event": "prediction", "request_id": "6c60afc70b26", "model_version": "v2", "label": "plastic", "confidence": 0.7848, "model_ms": 11.03}
+réponse : 200 {'label': 'cardboard', 'confidence': 0.8092042803764343, 'model_version': 'v2'} {'x-model-version': 'v2', 'x-request-id': 'f3a109ac7d1d'}
+image invalide : 422 {'detail': 'image is not valid base64: Incorrect padding'}
+
+--- Étape E : la pile de surveillance (docker compose up -d --wait, 5 services)
+SERVICE        STATUS                    PORTS
+alert-log      Up 52 seconds
+alertmanager   Up 50 seconds             127.0.0.1:9093->9093/tcp
+api            Up 47 seconds (healthy)   127.0.0.1:8020->8080/tcp
+grafana        Up 45 seconds             127.0.0.1:3000->3000/tcp
+prometheus     Up 54 seconds             127.0.0.1:9090->9090/tcp
+cibles Prometheus : prometheus http://localhost:9090/metrics up ; trivision-api http://api:8080/metrics up
+règles : TriVisionHighErrorRate inactive ok ; TriVisionSlowPredictions inactive ok ; TriVisionInputDrift inactive ok
+Grafana /api/health : {"database": "ok", "version": "13.2.7"} ; tableau "TriVision API" dans le dossier "TriVision" ;
+source Prometheus : "Successfully queried the Prometheus API."
+mémoire (docker stats) : api 122.2MiB, grafana 223.3MiB, prometheus 30.25MiB, alertmanager 12.21MiB, alert-log 24.79MiB
+
+Trafic normal (send_traffic.py --rate 20 --minutes 4) :
+20 images/s for 4 min, darken 1.0, mean brightness 0.639
+    0 s: 1 sent, 0 errors | plastic 1
+   30 s: 601 sent, 0 errors | paper 153, plastic 125, metal 101
+   60 s: 1201 sent, 0 errors | paper 303, glass 238, plastic 236
+PSI après le trafic normal : brightness 0.0246, contrast 0.0883 (puis 0.050/0.079 et 0.070/0.080 à d'autres moments)
+
+Trafic assombri (--darken 0.6, 6 min), lancé à 00:43:22 (23:43:22 UTC) :
+20 images/s for 6 min, darken 0.6, mean brightness 0.382
+  300 s: 6001 sent, 0 errors | plastic 1413, paper 1155, metal 1105
+  330 s: 6601 sent, 0 errors | plastic 1548, paper 1261, metal 1224
+PSI : brightness 8.28, contrast 3.63 ; alerte TriVisionInputDrift pending à 23:43:36 UTC, firing à 23:45:36
+confiance médiane (2 dernières minutes, PromQL) : 0.732
+alert-log (extrait ; cette première version d'alert_log.py n'affichait pas l'étiquette feature : les lignes
+identiques des deux variables, luminosité et contraste, ont été retirées ici ; la relecture novice l'a signalé) :
+FIRING   TriVisionInputDrift severity=ticket since=2026-12-04T23:45:36 | The inputs drift from the training images
+RESOLVED TriVisionInputDrift severity=ticket since=2026-12-04T23:45:36 | The inputs drift from the training images
+
+Hors ligne, modèle int8, 378 images de validation assombries :
+darken 1.0: accuracy 0.894, median confidence 0.867, PSI brightness 0.02, contrast 0.02
+darken 0.85: accuracy 0.886, median confidence 0.842, PSI brightness 2.65, contrast 0.28
+darken 0.7: accuracy 0.865, median confidence 0.795, PSI brightness 7.20, contrast 1.61
+darken 0.6: accuracy 0.815, median confidence 0.731, PSI brightness 8.28, contrast 3.21
+classes prédites, normal : cardboard 57, glass 79, metal 62, paper 90, plastic 74, trash 16
+classes prédites, darken 0.6 : cardboard 62, glass 67, metal 70, paper 76, plastic 89, trash 14
+PSI de 12 valeurs tirées de la même loi (1 000 tirages) : part > 0.25 = 0.996, médiane 2.32
+
+Pannes injectées (FAULT_RATE=0.2 dans .env, docker compose up -d --wait api), trafic normal 5 min, à 00:51:31 :
+20 images/s for 5 min, darken 1.0, mean brightness 0.639
+    0 s: 1 sent, 0 errors | plastic 1
+   30 s: 601 sent, 124 errors | paper 126, plastic 106, metal 78
+journal : {"level": "ERROR", "event": "error", "model_version": "v2", "error": "RuntimeError('injected fault (TRIVISION_FAULT_RATE)')"}
+TriVisionHighErrorRate pending à 23:51:51 UTC (valeur 0.207), firing à 23:53:51 ; Alertmanager : receivers [alert-log]
+PromQL pendant les pannes :
+  sum by (status) (rate(trivision_http_requests_total{route="/predict"}[1m])) -> 200: 15.89, 500: 4.11
+  part d'erreurs (status=~"5..") -> 0.2056 ; avec status="5xx" -> résultat vide
+  p99 (histogram_quantile 0.99, [1m]) -> 0.0183 s ; p50 -> 0.0042 s ; avec rate(...[15s]) -> résultat vide
+Extrait de /metrics :
+# TYPE trivision_http_requests_total counter
+trivision_http_requests_total{method="POST",route="/predict",status="200"} 3424.0
+trivision_http_requests_total{method="POST",route="/predict",status="500"} 820.0
+trivision_http_request_duration_seconds_bucket{le="0.005",method="POST",route="/predict"} 2464.0
+trivision_http_request_duration_seconds_bucket{le="0.01",method="POST",route="/predict"} 4139.0
+trivision_http_request_duration_seconds_bucket{le="0.025",method="POST",route="/predict"} 4242.0
+trivision_http_request_duration_seconds_bucket{le="+Inf",method="POST",route="/predict"} 4244.0
+trivision_input_psi{feature="brightness"} 0.045575671462167594
+alert-log, fin :
+RESOLVED TriVisionInputDrift severity=ticket since=2026-12-04T23:45:36 | The inputs drift from the training images
+RESOLVED TriVisionInputDrift severity=ticket since=2026-12-04T23:45:36 | The inputs drift from the training images
+FIRING   TriVisionHighErrorRate severity=page since=2026-12-04T23:53:51 | More than 5 % of the /predict requests fail
+RESOLVED TriVisionHighErrorRate severity=page since=2026-12-04T23:53:51 | More than 5 % of the /predict requests fail
+
+--- Kata P12.12 : promtool test rules sur les règles boguées (extrait)
+  FAILED:
+    alertname: TriVisionHighErrorRate, time: 15m,
+        exp:[ 0: Labels:{alertname="TriVisionHighErrorRate", severity="page"} Annotations:{summary="More than 5 % of the /predict requests fail"} ],
+        got:[]
+    alertname: TriVisionSlowPredictions, time: 15m, ... got:[]
+Règles corrigées : SUCCESS
+
+--- Étape G (manifestes, ton kata P12.10 ; k3s non exécuté)
+python check_k8s.py k8s/trivision.yaml -> 3 documents (Deployment, Namespace, Service): 0 problem(s)   (code de sortie 0)
+python check_k8s.py k8s/trivision.yaml k8s/canary.yaml -> 4 documents (Deployment, Namespace, Service): 0 problem(s)
+python check_k8s.py ../katas/k8s_bug.yaml ->
+PROBLEM Deployment/trivision-bug: selector-mismatch
+PROBLEM Deployment/trivision-bug: probe-port
+2 documents (Deployment, Service): 2 problem(s)   (code de sortie 1)
+
+--- Étape I : une image au modèle tronqué (les 100 000 premiers octets), lancée avec docker run (fin du journal)
+onnxruntime.capi.onnxruntime_pybind11_state.InvalidProtobuf: [ONNXRuntimeError] : 7 : INVALID_PROTOBUF : Load model from /app/model/model.onnx failed:Protobuf parsing failed.
+
+ERROR:    Application startup failed. Exiting.
+(Sur k3s, le conteneur redémarre en boucle : CrashLoopBackOff, jamais prêt ; deploy.sh revient en arrière. Non exécuté.)
+
+===============================================================================
+Mesures ajoutées le 5 décembre 2026 (après la relecture novice), même machine
+===============================================================================
+
+--- Étape B4 : python triton_client.py config | grep -A8 '"dynamic_batching"' (Triton 2.75.0, hors image)
+ "dynamic_batching": {
+  "preferred_batch_size": [
+   32
+  ],
+  "max_queue_delay_microseconds": 2000,
+  "preserve_ordering": false,
+  "priority_levels": 0,
+  "default_priority_level": 0,
+  "priority_queue_policy": {}
+(la sortie complète fait 80 lignes ; "dynamic_batching" est à la ligne 53)
+
+--- Étape D1 : docker images (Docker 29.9.3)
+IMAGE                             ID             DISK USAGE   CONTENT SIZE   EXTRA
+localhost:5000/trivision-api:v2   f8fb9306fc25        552MB          137MB   U
+(v1 : 617 MB et 169 MB, relevés par la relecture novice sur la même machine)
+
+--- Étape D / G4 : une limite de mémoire de 64 Mio
+docker run -d --memory 64m --name oomcheck localhost:5000/trivision-api:v2 ; sleep 12 ;
+docker inspect oomcheck -> OOMKilled=true ExitCode=137 Status=exited
+journal : seulement l'avertissement de télémétrie d'ONNX Runtime (le serveur n'a jamais écouté)
+
+--- Étape E2 : réinitialiser le mot de passe de Grafana (volume déjà créé)
+printf '%s' "$PW" | docker compose exec -T grafana grafana cli admin reset-admin-password --password-from-stdin
+-> Admin password changed successfully ✔   (puis /api/search avec le nouveau mot de passe : 200)
+
+--- Étape E4 : PSI sous trafic normal (fenêtres de 200 images, max_over_time sur 2 min)
+brightness 0.154, contrast 0.078 ; valeurs lues toutes les 5 s : de 0.01 à 0.15 (luminosité), de 0.03 à 0.08 (contraste)
+confiance médiane (histogram_quantile 0.5, [2m]) : 0.860
+
+--- Étape E5 : images assombries à 0.75 (alert_log.py affiche maintenant les étiquettes en plus de severity)
+trafic normal 2 min dès 00:47:23 UTC ; --darken 0.75 pendant 4 min dès 00:49:24 ; trafic normal 3 min dès 00:53:24
+20 images/s for 4 min, darken 0.75, mean brightness 0.477
+jauge trivision_input_psi pendant la dérive : brightness de 5.91 à 6.63, contrast de 0.76 à 1.42
+alertes (lues toutes les 5 s) : brightness et contrast pending à 00:49:53 (pas à 00:49:47), firing à 00:51:54
+(Prometheus : since 00:51:51, soit 2 min 27 s après le début), plus aucune alerte à 00:53:55 (31 s après le retour)
+confiance médiane pendant la dérive (histogram_quantile 0.5, [3m], à 00:53:20) : 0.813
+alert-log (horodatage Docker : FIRING à 00:52:01, RESOLVED à 00:54:01) :
+FIRING   TriVisionInputDrift severity=ticket feature=brightness since=2026-12-05T00:51:51 | The inputs drift from the training images
+FIRING   TriVisionInputDrift severity=ticket feature=contrast since=2026-12-05T00:51:51 | The inputs drift from the training images
+RESOLVED TriVisionInputDrift severity=ticket feature=brightness since=2026-12-05T00:51:51 | The inputs drift from the training images
+RESOLVED TriVisionInputDrift severity=ticket feature=contrast since=2026-12-05T00:51:51 | The inputs drift from the training images
+Hors ligne, modèle int8, 378 images : darken 0.75: accuracy 0.868, median confidence 0.810, PSI brightness 6.09, contrast 0.93
+classes prédites, darken 0.75 : cardboard 59, glass 74, metal 65, paper 87, plastic 78, trash 15
+(relecture novice, même machine, darken 0.6 : 3 lignes FIRING et 2 RESOLVED avec l'ancien alert_log.py ; RESOLVED 1 min 19 s
+après le retour ; PSI du contraste de 3.25 à 3.83 selon les fenêtres)
+
+--- Étape E6 : pannes à 20 %, seconde mesure
+docker compose up -d --wait api (FAULT_RATE=0.2) ; trafic normal 5 min dès 00:56:38 ; réparation (FAULT_RATE=0) et
+3 min de trafic dès 01:01:44
+part d'erreurs (requête de l'alerte, lue toutes les 5 s) : vide jusqu'à 00:56:55, 0.094 à 00:57:00, 0.131 à 00:57:10,
+0.193 à 00:57:30, puis de 0.19 à 0.22 ; vide de nouveau à 01:02:13 (après le redémarrage de l'API)
+TriVisionHighErrorRate : pending à 00:57:10 (32 s), firing à 00:59:06 (2 min 28 s), plus d'alerte à 01:02:23
+alert-log (horodatage Docker : FIRING à 00:59:16, RESOLVED à 01:03:16, 1 min 32 s après la réparation) :
+FIRING   TriVisionHighErrorRate severity=page since=2026-12-05T00:59:06 | More than 5 % of the /predict requests fail
+RESOLVED TriVisionHighErrorRate severity=page since=2026-12-05T00:59:06 | More than 5 % of the /predict requests fail

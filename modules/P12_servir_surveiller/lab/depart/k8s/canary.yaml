@@ -1,0 +1,37 @@
+# P12 lab, step H: the canary. ONE pod of the new version (v2, the int8 model of P11),
+# with the label app: trivision-api, so the Service sends it about 1 request in 4
+# (1 pod out of 4). Promote: update the stable Deployment, then delete this one.
+# Roll back: delete this one. `kubectl apply -f k8s/canary.yaml`
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trivision-api-canary
+  namespace: trivision
+  labels: {app: trivision-api}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: trivision-api, track: canary}
+  template:
+    metadata:
+      labels: {app: trivision-api, track: canary}
+    spec:
+      containers:
+        - name: api
+          image: trivision-api:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - {name: TRIVISION_THREADS, value: "1"}
+            - {name: TRIVISION_FAULT_RATE, value: "0"}   # step H3: 0.2 = a bad release
+          resources:
+            requests: {cpu: 500m, memory: 384Mi}
+            limits: {memory: 768Mi}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10

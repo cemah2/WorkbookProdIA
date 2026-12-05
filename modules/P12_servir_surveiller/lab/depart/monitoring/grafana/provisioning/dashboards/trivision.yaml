@@ -1,0 +1,8 @@
+# Grafana loads every dashboard (JSON) of this folder at start-up.
+apiVersion: 1
+providers:
+  - name: trivision
+    folder: TriVision
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

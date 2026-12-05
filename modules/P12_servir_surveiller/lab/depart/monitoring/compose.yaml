@@ -1,0 +1,69 @@
+# P12 lab, step E: the TriVision API and its monitoring, on the VM services.
+#   cp .env.example .env   (then choose the Grafana password and the image tag)
+#   docker compose up -d --wait
+# Every port listens on the loopback of services only: reach them by SSH tunnels (the
+# homelab rule of P01: no web interface open on the network).
+name: p12-monitoring
+
+services:
+  api:
+    image: ${REGISTRY:-localhost:5000}/trivision-api:${API_TAG:-v2}
+    environment:
+      TRIVISION_THREADS: "2"
+      TRIVISION_BATCHING: ${BATCHING:-0}
+      TRIVISION_FAULT_RATE: ${FAULT_RATE:-0}   # step E6: make some requests fail on purpose
+    ports:
+      - "127.0.0.1:8020:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.13.5   # LTS line (long-term support, to July 2027)
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d   # keep 15 days of measures, then delete
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "127.0.0.1:9093:9093"
+    restart: unless-stopped
+
+  alert-log:                            # stands for a chat or an on-call tool: prints alerts
+    image: python:3.13-slim
+    command: ["python", "-u", "/alert_log.py"]
+    volumes:
+      - ./alert_log.py:/alert_log.py:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

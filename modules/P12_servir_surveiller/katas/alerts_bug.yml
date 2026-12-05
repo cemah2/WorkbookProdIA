@@ -1,0 +1,46 @@
+# P12.12 — The alerting rules of TriVision (Prometheus rule file).
+#
+# Prometheus evaluates each `expr` (a PromQL query) every 15 s; when it returns a value,
+# the alert is "pending"; when it keeps returning one for the `for` duration, the alert
+# is "firing" and goes to Alertmanager. The lab (step E) loads this file into Prometheus.
+#
+# The bug report: "We have had 20 % of failed predictions for an hour, and slow answers,
+# and no alert ever fired." Find why, and fix the file. Do not rename the alerts, nor
+# change their thresholds, `for`, labels or annotations: only what stops them from firing.
+#
+# Test (promtool, the checker of Prometheus, run in its Docker image):
+#   python -m pytest modules/P12_servir_surveiller/tests/test_alerts_bug.py -q
+groups:
+  - name: trivision
+    rules:
+      - alert: TriVisionHighErrorRate
+        # share of the /predict requests answered with a 5xx status (a server error)
+        expr: |
+          sum(rate(trivision_http_requests_total{route="/predict", status="5xx"}[1m]))
+            / sum(rate(trivision_http_requests_total{route="/predict"}[1m])) > 0.05
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: More than 5 % of the /predict requests fail
+
+      - alert: TriVisionSlowPredictions
+        # p99 latency of /predict, computed from the buckets of the histogram
+        expr: |
+          histogram_quantile(0.99,
+            sum by (le) (rate(trivision_http_request_duration_seconds_bucket{route="/predict"}[15s]))
+          ) > 0.25
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The p99 latency of /predict is above 250 ms
+
+      - alert: TriVisionInputDrift
+        # PSI of the last images against the training images (computed by the API)
+        expr: max by (feature) (trivision_input_psi) > 0.25
+        for: 2m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The inputs drift from the training images

@@ -1,0 +1,51 @@
+# P12.11 — A manifest that does not start.
+#
+# A colleague wrote this Deployment and its Service for the TriVision API (the image of
+# the lab, which listens on port 8080 and uses about 200 MiB of memory once its model is
+# loaded: give its memory limit a margin, 256 MiB at least). Applied to k3s, it never
+# serves a single request. The lab (step G4) shows you the symptoms, one after the
+# other: an error at `kubectl apply`, then pods killed again and again, then pods that
+# run but never become Ready. Fix THIS file, without renaming anything, nor changing
+# the image or the number of replicas.
+#
+# Test:
+#   python -m pytest modules/P12_servir_surveiller/tests/test_k8s_bug.py -q
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trivision-bug
+  namespace: trivision
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: trivision-bug}
+  template:
+    metadata:
+      labels: {app: trivision-bug}
+    spec:
+      containers:
+        - name: api
+          image: trivision-api:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 8080}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health/live, port: 8080}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trivision-bug
+  namespace: trivision
+spec:
+  selector: {app: trivision-bug}
+  ports:
+    - {name: http, port: 80, targetPort: 8080}

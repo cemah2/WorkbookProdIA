@@ -1,0 +1,12 @@
+# The same model WITHOUT dynamic batching: each request is computed alone (step C).
+# Version folder: 1/model.onnx (the int8 file, like version 2 of "trivision").
+name: "trivision_nobatch"
+backend: "onnxruntime"
+max_batch_size: 32
+input [
+  { name: "images", data_type: TYPE_UINT8, dims: [ 3, 96, 128 ] }
+]
+output [
+  { name: "logits", data_type: TYPE_FP32, dims: [ 6 ] }
+]
+instance_group [ { count: 1, kind: KIND_CPU } ]

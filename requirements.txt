@@ -47,6 +47,7 @@ onnxscript==0.7.2     # P11 (needed by torch.onnx.export(dynamo=True))
 onnxruntime==1.32.0   # P11 (inference engine, int8 quantization tools)
 openvino==2026.5.0    # P11 (Intel's inference engine, reads ONNX directly)
 # TensorRT (P11, step H) is installed in the Kaggle session only: tensorrt-cu12==11.5.0.63 (or -cu13)
+prometheus-client==0.26.0  # P12 (metrics for Prometheus: counters, gauges, histograms, /metrics)
 
 # --- Shared with workbookIA, pulled by MLflow (P05): same versions -----
 fastapi==0.141.1

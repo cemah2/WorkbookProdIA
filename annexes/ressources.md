@@ -65,6 +65,13 @@
 | [M. Nagel et coll., « A White Paper on Neural Network Quantization »](https://arxiv.org/abs/2106.08295) et [B. Jacob et coll., « Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference »](https://arxiv.org/abs/1712.05877) | la quantification de bout en bout : échelle, point zéro, PTQ, QAT, par canal (P11) |
 | [G. Hinton, O. Vinyals, J. Dean, « Distilling the Knowledge in a Neural Network »](https://arxiv.org/abs/1503.02531) et [S. Han et coll., « Learning both Weights and Connections for Efficient Neural Networks »](https://arxiv.org/abs/1506.02626) | la distillation ; l'élagage par magnitude suivi de réentraînement (P11) |
 | [Netron](https://netron.app) | voir le graphe d'un fichier ONNX dans le navigateur (P11) |
+| [Triton : le dépôt de modèles](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/model_repository.html) et [la configuration d'un modèle](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/model_configuration.html) | servir un modèle ONNX, regroupement dynamique, instances (P12) |
+| [Prometheus : types de métriques](https://prometheus.io/docs/concepts/metric_types/), [bases de PromQL](https://prometheus.io/docs/prometheus/latest/querying/basics/) et [tests unitaires des règles](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/) | métriques, requêtes, alertes testées avec promtool (P12) |
+| [Documentation de Grafana](https://grafana.com/docs/grafana/latest/) | tableaux de bord, approvisionnement par fichiers (P12) |
+| [Kubernetes : les Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) et [les sondes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/) | mise à jour progressive, retour arrière, readiness et liveness (P12) |
+| [Documentation de k3s](https://docs.k3s.io/) | installation, prérequis réseau et pare-feu (P12) |
+| [B. Beyer et coll., *Site Reliability Engineering*, « Monitoring Distributed Systems »](https://sre.google/sre-book/monitoring-distributed-systems/) | les quatre signaux, alerter sur les symptômes (P12) |
+| [S. Rabanser et coll., « Failing Loudly », NeurIPS 2019](https://arxiv.org/abs/1810.11953) | détecter une dérive des données : tests comparés (P12) |
 
 ## Deep learning d'ingénieur (phases 3 et 5)
 
