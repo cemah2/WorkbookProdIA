@@ -84,3 +84,8 @@ mon_travail/*/lab/kaggle_upload/
 # P12 lab: validation images and drift reference (from prepare.py), model files of the API
 mon_travail/*/lab/data/
 mon_travail/*/lab/api/model/
+
+# P13 lab: trained Keras models, SavedModel and LiteRT exports (data/ and runs/ are ignored above)
+*.keras
+*.tflite
+mon_travail/*/lab/export/

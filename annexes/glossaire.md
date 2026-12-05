@@ -38,6 +38,7 @@
 | AVX-512 | — | jeu d'instructions vectorielles d'Intel qui traite 16 nombres de 32 bits en une instruction ; présent sur le Xeon E-2378G | P01 |
 | backbone | — (« épine dorsale ») | dans un réseau pré-entraîné, toutes les couches sauf la tête : les détecteurs généraux qu'on réutilise | PJ2 |
 | backend (distribué) | — | bibliothèque qui transporte les tenseurs entre processus : gloo (CPU), NCCL (GPU NVIDIA) | P10 |
+| backend (Keras) | — | moteur de calcul auquel Keras 3 confie les opérations : JAX, TensorFlow ou PyTorch, choisi par `KERAS_BACKEND` avant le premier import de Keras | P13 |
 | balayage | *sweep, multirun* | lancement d'une exécution par combinaison de valeurs de réglages (`python train.py -m a=1,2`) | P05 |
 | bande passante mémoire | *memory bandwidth* | débit entre la mémoire principale et les cœurs de calcul, en octets par seconde ; le second plafond du roofline | P09 |
 | barrière | *barrier* | communication collective où chaque rang attend que tous soient arrivés (`dist.barrier()`) | P10 |
@@ -64,6 +65,7 @@
 | cache de CI | *CI cache* | fichiers conservés d'un passage de la CI à l'autre (les paquets téléchargés), pour aller plus vite | P02 |
 | calibration (des scores) | *calibration* | qualité d'un score qui se lit comme une probabilité : parmi les exemples notés 0,2, environ 20 % sont positifs | PJ1 |
 | calibration (quantification) | *calibration* | mesure, sur 100 à 500 images d'entraînement, de la plage de chaque activation, figée ensuite dans un modèle quantifié statique | P11 |
+| callback (Keras) | *callback* | objet dont `fit` appelle les méthodes à des moments fixés (fin d'epoch…) : `ModelCheckpoint`, `EarlyStopping`, `CSVLogger` | P13 |
 | canary (déploiement) | *canary release* | la nouvelle version reçoit une petite part du trafic ; une règle écrite d'avance décide de sa promotion ou de son retrait | P12 |
 | capacité de calcul (GPU) | *compute capability* | numéro de génération d'un GPU NVIDIA : 7.5 pour la T4 (Turing), 8.0 et plus pour Ampere et ses successeurs (bfloat16 natif) | P09 |
 | cardinalité (d'une métrique) | *cardinality* | nombre de séries temporelles d'une métrique (une par combinaison de valeurs d'étiquettes) ; une étiquette à valeurs infinies la fait exploser | P12 |
@@ -71,6 +73,7 @@
 | cgroups | *control groups* | mécanisme du noyau Linux qui mesure et limite les ressources (mémoire, CPU) d'un groupe de processus | P03 |
 | `channels_last` | *NHWC* | rangement d'un batch d'images pixel par pixel (tous les canaux d'un pixel voisins en mémoire), même forme `(N, C, H, W)` ; plus rapide pour les convolutions de oneDNN et cuDNN | P09 |
 | checkpoint complet | *full checkpoint* | point de reprise qui contient modèle, optimiseur, planning, epoch, état de l'early stopping et état de tous les générateurs aléatoires | P08 |
+| clé aléatoire (JAX) | *PRNG key* | valeur explicite d'où JAX tire ses nombres aléatoires (`jax.random.key`) ; même clé, mêmes nombres ; on la découpe avec `jax.random.split` | P13 |
 | clé primaire, clé étrangère | *primary key, foreign key* | colonne qui identifie chaque ligne de façon unique ; colonne qui fait référence à la clé primaire d'une autre table | P04 |
 | clé privée, clé publique | *private key, public key* | paire de clés SSH : la privée reste sur ton ordinateur, la publique va sur le serveur (`authorized_keys`) | P01 |
 | clone | *clone* | nouvelle VM créée à partir d'un modèle ; complet (copie indépendante) ou lié (partage le disque du modèle) | P01 |
@@ -80,6 +83,7 @@
 | collate_fn (fonction d'assemblage) | — | fonction qui reçoit la liste des exemples d'un batch et rend le batch ; par défaut `default_collate` empile des tenseurs de même forme | P08 |
 | commit de fusion | *merge commit* | commit à deux parents créé par `git merge` pour réunir deux branches | P02 |
 | communication collective | *collective communication* | opération que tous les processus d'un groupe appellent, dans le même ordre : broadcast, all-reduce, all-gather, reduce-scatter, barrière | P10 |
+| compile, fit (Keras) | — | `compile` fixe l'optimiseur, la loss et les métriques ; `fit` exécute la boucle d'entraînement et rend un historique | P13 |
 | compose.override.yaml | — | fichier que Docker Compose fusionne automatiquement avec le `compose.yaml` du même dossier | P05 |
 | compression (snappy, zstd) | *compression* | algorithme général qui réduit des octets en repérant les motifs répétés ; snappy est rapide, zstd compresse mieux | P04 |
 | compteur de versions | *version counter* | nombre augmenté à chaque modification en place d'un tenseur ; l'autograd s'en sert pour refuser un gradient calculé sur une valeur écrasée | P07 |
@@ -98,6 +102,7 @@
 | correction du biais (moyenne mobile) | *bias correction* | division d'une moyenne mobile exponentielle partie de 0 par $1 - \beta^{t+1}$, pour que ses premières valeurs ne soient pas sous-estimées | P08 |
 | CORS | *Cross-Origin Resource Sharing* | règles qui disent quelles pages web d'autres sites un navigateur laisse appeler un serveur (`--cors-allowed-origins` de MLflow) | P05 |
 | couche | *layer* | ensemble de fichiers ajoutés ou modifiés par une instruction d'un Dockerfile ; une image est une pile de couches | P03 |
+| couche de prétraitement (Keras) | *preprocessing layer* | couche qui prépare les données dans le modèle : `Normalization` (adaptée aux données), `RandomFlip` (active à l'entraînement) | P13 |
 | coupure du graphe | *graph break* | ligne que TorchDynamo ne sait pas capturer (`print`, `.item()`, `if` sur la valeur d'un tenseur) : le modèle est compilé en plusieurs morceaux, avec du Python entre eux | P09 |
 | coût des décisions | *decision cost* | somme des coûts des erreurs d'un classifieur sur un jeu de données (en PJ1 : 10 par panne manquée, 1 par inspection inutile) | PJ1 |
 | couverture | *coverage* | part des lignes du code exécutées par les tests ; montre le code jamais testé, ne prouve pas qu'il est juste | P02 |
@@ -115,6 +120,7 @@
 | décalage (tenseur) | *storage offset* | position, dans le stockage, du premier élément d'un tenseur (`storage_offset()`) | P07 |
 | découpage stratifié | *stratified split* | découpage qui garde la même proportion de chaque classe dans chaque partie | P08 |
 | DeepSpeed | — | bibliothèque d'entraînement distribué de Microsoft, qui réalise ZeRO et le déchargement des états vers le CPU ou un disque | P10 |
+| délégué (LiteRT) | *delegate* | composant auquel l'interpréteur LiteRT confie des opérations : XNNPACK sur CPU, ou le GPU, ou une puce d'IA | P13 |
 | démarrage à froid | *cold start* | temps entre le lancement d'un service et sa première réponse possible (import des bibliothèques, chargement, compilation du modèle) | P11 |
 | démon | *daemon* | programme qui tourne en permanence en arrière-plan, comme `dockerd` | P03 |
 | Deployment (Kubernetes) | — | objet qui décrit N pods d'un même modèle et les maintient, et remplace une version par une autre (mise à jour progressive, historique des révisions) | P12 |
@@ -141,6 +147,7 @@
 | DTensor | *distributed tensor* | tenseur dont chaque rang ne stocke qu'un morceau (FSDP2) ; `.to_local()` donne ce morceau | P10 |
 | DuckDB | — | base de données analytique **embarquée** (dans le programme, sans serveur), en colonnes, qui lance du SQL directement sur des fichiers CSV et Parquet | P04 |
 | DVC | *Data Version Control* | outil qui versionne les données à côté de git : git garde un petit fichier `.dvc` avec l'empreinte, les données vont dans un cache et un remote | P04 |
+| eager, graphe (TensorFlow) | *eager execution, graph* | exécution ligne à ligne, ou liste d'opérations compilée et optimisée d'un bloc (`tf.function`) | P13 |
 | échantillonneur (PyTorch) | *sampler* | objet qui produit les indices d'une epoch pour un `DataLoader` : `RandomSampler` (`shuffle=True`), `SequentialSampler`, `WeightedRandomSampler` (tirage selon des poids)… | P08 |
 | échantillonneur de batches | *batch sampler* | objet qui produit, à chaque epoch, des listes d'indices, une par batch ; se donne au `DataLoader` par `batch_sampler=` | P08 |
 | échantillonneur, élagueur | *sampler, pruner* | dans Optuna : le composant qui choisit les valeurs de chaque essai (TPE par défaut), et celui qui arrête tôt les essais sans avenir (`MedianPruner`) | P05 |
@@ -165,21 +172,25 @@
 | étiquette (d'image) | *tag* | nom lisible et mobile d'une version d'image (`python:3.13-slim`) ; l'éditeur peut la déplacer | P03 |
 | étiquette (de métrique) | *label* | paire clé et valeur qui distingue les séries d'une métrique (`status="500"`) ; quelques valeurs connues d'avance seulement | P12 |
 | étiquette locale de version | *local version label* | suffixe après `+` dans une version de paquet (`2.11.0+cpu`) : la même version, construite autrement | P07 |
+| exécution asynchrone (JAX) | *asynchronous dispatch* | JAX rend la main avant la fin du calcul ; `block_until_ready()` attend le résultat (indispensable pour chronométrer) | P13 |
 | expérience (ML) | *experiment* | exécution d'un apprentissage : code, données, configuration, environnement et graines en entrée ; métriques et artefacts en sortie | P05 |
 | `EXPLAIN ANALYZE` | — | commande SQL qui exécute une requête et affiche son plan d'exécution avec les durées et nombres de lignes réels | P04 |
 | fail2ban | — | service qui bannit temporairement une adresse après plusieurs échecs de connexion | P01 |
 | FastAPI | — | framework Python pour écrire des API web, qui valide les requêtes avec pydantic et documente l'API (OpenAPI) | P06 |
 | feuille (graphe d'autograd) | *leaf* | tenseur qui ne sort pas d'une opération enregistrée (des données, un paramètre) ; seules les feuilles qui demandent un gradient reçoivent un `.grad` | P07 |
 | fiche des données | *data card, datasheet* | page qui documente un jeu de données : provenance, contenu, défauts connus, conditions d'usage, comment le reproduire | P04 |
+| fichier .keras | — | archive zip d'un modèle Keras : architecture (JSON), poids, configuration de compilation ; se recharge sous n'importe quel backend | P13 |
 | fichier de verrouillage | *lock file* | fichier (`uv.lock`) qui fixe les versions exactes de toutes les dépendances, indirectes comprises | P02 |
 | fine-tuning | — (affinage) | réentraîner un modèle pré-entraîné sur une nouvelle tâche, souvent avec un learning rate plus petit pour la backbone | PJ2 |
 | fixture | — | fonction pytest qui prépare ce dont un test a besoin (`tmp_path`, `capsys`, `monkeypatch`) ; le test la reçoit en paramètre | P02 |
+| Flax, Optax | — | bibliothèques au-dessus de JAX : réseaux de neurones (API NNX) et optimiseurs | P13 |
 | float16 | *half precision* | réel sur 2 octets, plus précis que bfloat16 mais de plage réduite (jusqu'à 65 504) | P07 |
 | float32, float64 | *single, double precision* | réels sur 4 et 8 octets (environ 7 et 16 chiffres significatifs) ; float32 est le type par défaut de PyTorch | P07 |
 | FLOP | *floating-point operation* | une opération en virgule flottante (une multiplication ou une addition) ; FLOP/s : par seconde (GFLOP/s, TFLOPS) | P09 |
 | fonction asynchrone | *async function* | fonction `async def`, exécutée dans la boucle d'événements ; elle rend la main seulement sur un `await` | P06 |
 | fonction de fenêtre | *window function* | calcul SQL sur un groupe de lignes liées (`OVER (PARTITION BY …)`) qui garde toutes les lignes, contrairement à `GROUP BY` | P04 |
 | fonction de répartition empirique | *empirical CDF* | pour un échantillon, la part de ses valeurs inférieures ou égales à x | P12 |
+| fonction pure | *pure function* | fonction dont le résultat ne dépend que de ses arguments, sans effet de bord : ce que JAX dérive, compile et vectorise | P13 |
 | forêt aléatoire | *random forest* | ensemble d'arbres de décision entraînés sur des tirages au hasard des exemples et des features ; prédit la classe majoritaire | P05 |
 | fork, spawn, forkserver | *start methods* | façons de lancer un processus Python : copie de la mémoire du parent (`fork`), ou processus neuf qui reçoit tout par `pickle` (`spawn` ; `forkserver`, le défaut sous Linux depuis Python 3.14) | P08 |
 | formateur | *formatter* | outil qui réécrit la mise en page du code selon un style fixe (`ruff format`) | P02 |
@@ -235,6 +246,9 @@
 | intervalle de Wilson | *Wilson score interval* | intervalle de confiance d'une proportion (un recall, par exemple), fiable même près de 0 ou de 1 ; `binomtest(k, n).proportion_ci(method="wilson")` | PJ1 |
 | ISO 8601 | — | norme d'écriture des dates et heures : `2026-03-02T00:00:00.338Z` (`Z` : UTC) | P04 |
 | jalon | *milestone* | étape d'un projet, avec un critère observable « fini quand » | PJ1 |
+| JAX | — | bibliothèque de Google (2018) : NumPy plus des transformations de fonctions (`grad`, `jit`, `vmap`), compilée par XLA | P13 |
+| jax.grad, jax.jit, jax.vmap | — | dériver une fonction à valeur scalaire ; la compiler pour des formes d'entrée ; l'appliquer à un lot le long d'un axe (`in_axes`) | P13 |
+| jaxpr | — | la liste des opérations que JAX a notées en traçant une fonction (`jax.make_jaxpr`) | P13 |
 | jeu d'instructions | *instruction set architecture, ISA* | liste des instructions qu'un processeur sait exécuter (AVX-512, AMX…) ; une bibliothèque n'utilise que celles du processeur, ou celles qu'on lui permet (`ONEDNN_MAX_CPU_ISA`) | P09 |
 | jeu de données | *dataset* | ensemble de données rassemblées pour un usage (entraîner, évaluer, analyser) | P04 |
 | jointure | *join* | opération qui relie les lignes de deux tables selon une condition ; interne (`JOIN`) ou externe gauche (`LEFT JOIN`) | P04 |
@@ -245,6 +259,7 @@
 | JSON | *JavaScript Object Notation* | format texte de données structurées (objets, listes, nombres, chaînes, `true`, `false`, `null`) ; le corps des requêtes d'une API web | P06 |
 | k3s | — | distribution légère de Kubernetes en un seul programme, pour les petits serveurs (homelab, périphérie de réseau) | P12 |
 | kata | — | fonction à écrire d'après son contrat, vérifiée par des tests automatiques (le mot vient des arts martiaux) | P00 |
+| Keras 3 | — | bibliothèque de haut niveau (couches, modèles, `fit`) qui calcule sur JAX, TensorFlow ou PyTorch ; `tf.keras` depuis TensorFlow 2.16 | P13 |
 | kernel (GPU) | *kernel* | fonction qui s'exécute sur le GPU, en parallèle sur des milliers de cœurs ; chaque opération PyTorch en lance un ou plusieurs | P09 |
 | kubeconfig | — | fichier (`~/.kube/config`) qui dit à `kubectl` où joindre le cluster et avec quels droits ; un secret | P12 |
 | kubectl | — | outil en ligne de commande qui parle à l'API de Kubernetes (`apply`, `get`, `describe`, `logs`, `rollout`) | P12 |
@@ -260,6 +275,7 @@
 | ligne de cache | *cache line* | bloc de mémoire (64 octets) que le processeur charge d'un coup ; lire la mémoire dans l'ordre utilise tout le bloc | P07 |
 | linter | — | outil qui lit le code sans l'exécuter et signale les erreurs probables (`ruff check`) | P02 |
 | Literal | — | type de `typing` qui énumère les seules valeurs permises (`Literal["A", "B", "C"]`) ; pydantic refuse toute autre valeur | P06 |
+| LiteRT | *Lite Runtime* | nom, depuis 2024, de TensorFlow Lite : le runtime de Google pour téléphones et cartes embarquées (fichiers `.tflite`) | P13 |
 | liveness, readiness | *liveness, readiness* | vivacité (le processus répond-il ? sinon, redémarrage) et disponibilité (est-il prêt à servir ? sinon, pas de trafic) | P06 |
 | livraison continue | *continuous delivery, CD* | chaque modification validée produit un artefact prêt à déployer ; déployé sans intervention : déploiement continu | P12 |
 | localhost | — | nom de l'adresse `127.0.0.1`, qui désigne la machine elle-même | P01 |
@@ -298,6 +314,7 @@
 | model card | — (fiche du modèle) | document court versionné avec le modèle : usage prévu et exclu, données, performances globales et par sous-groupe, limites (Mitchell et al., 2019) | PJ1 |
 | modèle (de VM) | *template* | VM figée qui sert de point de départ ; on la clone, on ne la démarre plus | P01 |
 | modèle journalisé | *logged model* | modèle sauvegardé avec un run MLflow, rechargeable par `runs:/<run_id>/model` ; à ne pas confondre avec un modèle inscrit au registre (*registered model*) | P05 |
+| modèle séquentiel, fonctionnel (Keras) | *Sequential, functional model* | une pile de couches ; un graphe d'appels de couches sur des tenseurs symboliques (`keras.Input`, puis `keras.Model(inputs, outputs)`) | P13 |
 | moindre privilège | *least privilege* | règle qui ne donne à chaque programme que les droits dont il a besoin (une clé Garage limitée au bucket de MLflow) | P05 |
 | `mon_travail/` | — | le seul dossier où l'apprenant écrit ; Claude n'y écrit jamais | P00 |
 | monter (un disque) | *to mount* | rattacher un disque à un dossier (`/data`) ; `/etc/fstab` liste les montages du démarrage | P01 |
@@ -383,9 +400,11 @@
 | pydantic | — | bibliothèque Python de validation de données à partir de classes annotées (`BaseModel`, `Field`) | P06 |
 | `pyproject.toml` | — | fichier standard de configuration d'un projet Python : nom, dépendances, commande fournie, réglages des outils | P02 |
 | PYTHONHASHSEED | — | variable d'environnement qui fixe la graine de `hash()` des chaînes, lue au démarrage de Python ; elle fixe l'ordre des `set` | P05 |
+| pytree | — | structure imbriquée (dictionnaire, liste, tuple) de tableaux, acceptée par les transformations de JAX ; `jax.tree.map` agit sur chaque tableau | P13 |
 | QAT | *quantization-aware training* | réentraînement avec une fausse quantification dans le `forward` et l'estimateur straight-through dans le `backward` | P11 |
 | QDQ (format) | *QuantizeLinear, DequantizeLinear* | notation d'une quantification dans un graphe ONNX : une paire `QuantizeLinear` → `DequantizeLinear` devant chaque tenseur quantifié | P11 |
 | quantification | *quantization* | représenter des réels par des entiers (int8) et une échelle : $q = \text{arrondi}(x / s)$, $\hat{x} = q s$ | P07 |
+| quantification de la plage dynamique, entière (LiteRT) | *dynamic range, full integer quantization* | poids en int8 et calculs en float, sans données ; ou poids et activations en int8, calibrés sur un jeu représentatif | P13 |
 | quantification dynamique, statique | *dynamic, static quantization* | dynamique : la plage des activations est mesurée à chaque appel ; statique : elle est calibrée une fois, puis figée | P11 |
 | quantification par tenseur, par canal | *per-tensor, per-channel quantization* | une seule échelle pour tout le tenseur, ou une échelle par canal de sortie d'un poids | P11 |
 | quantification symétrique, asymétrique | *symmetric, asymmetric quantization* | symétrique : point zéro 0 et $s = \max|x| / 127$ ; asymétrique : point zéro quelconque, pour une plage décalée | P11 |
@@ -420,6 +439,7 @@
 | runner | — | machine qui exécute les jobs de la CI (prêtée par GitHub, ou auto-hébergée) | P02 |
 | S3 | *Simple Storage Service* | service de stockage objet d'Amazon, dont l'API est devenue un standard (Garage, Ceph…) | P04 |
 | sauvegarde | *backup* | copie complète d'une VM ou de données, sur un autre support (`vzdump` dans Proxmox) | P01 |
+| SavedModel | — | format de TensorFlow : un dossier avec le graphe, les poids et des points d'entrée nommés (signatures), rechargé par `tf.saved_model.load` | P13 |
 | scanner de vulnérabilités | *vulnerability scanner* | outil qui compare les paquets d'une image aux bases de CVE (Trivy) | P03 |
 | schéma (de données) | *schema* | liste des colonnes d'une table, de leurs types et, pour un schéma de validation, des règles sur leurs valeurs | P04 |
 | seau (DDP) | *bucket* | groupe de gradients (25 Mo par défaut) dont DDP lance l'all-reduce dès qu'il est prêt, pendant la passe arrière | P10 |
@@ -432,6 +452,7 @@
 | shadow (déploiement) | *shadow deployment* | la nouvelle version reçoit une copie des requêtes, ses réponses ne sont pas renvoyées : on compare sans risque | P12 |
 | shell | — | programme qui lit et exécute les commandes tapées dans le terminal (`bash` sur Ubuntu) | P01 |
 | signal | *signal* | message envoyé à un processus : SIGTERM (arrêt propre, `kill`), SIGKILL (arrêt immédiat, `kill -9`) | P01 |
+| signature runner (LiteRT) | — | appel d'un modèle LiteRT par le nom de son point d'entrée et de ses entrées : `get_signature_runner("serving_default")` | P13 |
 | simulation du homelab (types courts) | — | à la génération, mesure sur un processeur récent à qui l'on interdit les instructions que le Xeon E-2378G n'a pas ; elle ne copie que le jeu d'instructions, pas les cœurs ni les caches | P09 |
 | skops | — | format de sauvegarde des modèles scikit-learn qui n'exécute pas de code au chargement et refuse les types inconnus | P05 |
 | slim (image) | — | variante réduite d'une image officielle (`python:3.13-slim` : 178 Mo contre 1,61 Go) | P03 |
@@ -465,15 +486,18 @@
 | tampon | *buffer* | zone de mémoire où un programme accumule ce qu'il écrit avant de l'envoyer par paquets ; `print(…, flush=True)` le vide tout de suite | P08 |
 | tenseur | *tensor* | tableau multidimensionnel de PyTorch : un stockage, une forme, des pas et un décalage, sur un appareil | P07 |
 | Tensor Cores | — | unités des GPU NVIDIA spécialisées dans les produits de matrices en types courts (float16, bfloat16, int8) | P07 |
+| TensorFlow | — | framework de deep learning et plateforme de production de Google (2015) : moteur C++, SavedModel, TF Serving, `tf.data`, export vers LiteRT | P13 |
 | TensorRT | — | compilateur d'inférence de NVIDIA, qui construit un moteur optimisé pour un GPU (fusions, choix des noyaux, float16, int8 symétrique) | P11 |
 | test | *test* | fonction `test_…` qui appelle un code et vérifie son résultat ; `pytest` les trouve et les lance | P00 |
 | test de charge | *load test* | envoi de nombreuses requêtes simultanées pour mesurer le débit et la latence d'un service sous charge | P06 |
 | test de comportement | *behavioral test* | test qui vérifie une propriété (forme, gradient, indépendance des exemples, surapprentissage, reprise) plutôt qu'une sortie exacte | P08 |
 | test de fumée | *smoke test* | quelques requêtes réelles juste après un déploiement, pour vérifier que l'essentiel marche | P12 |
 | test de Kolmogorov-Smirnov | *KS test* | compare deux échantillons par le plus grand écart entre leurs fonctions de répartition empiriques ; donne une p-valeur | P12 |
+| test de parité | *parity test* | comparaison, sur les mêmes entrées, des sorties de deux implémentations du même modèle, à une tolérance fixée d'avance | P13 |
 | test instable | *flaky test* | test qui échoue parfois sans que le code ait changé (hasard non fixé, seuil trop juste) | P08 |
 | TestClient | — | client de FastAPI qui appelle une application sans serveur ni réseau, pour les tests ; `with TestClient(app)` exécute la lifespan | P06 |
 | tête (d'un réseau) | *head* | la dernière couche, propre à la tâche (ici `fc`, 512 → 6) ; remplacée par une couche neuve dans le transfer learning | PJ2 |
+| tf.data | — | API de TensorFlow qui décrit un pipeline de données : `from_tensor_slices`, `map`, `shuffle`, `batch`, `prefetch` | P13 |
 | thread | *thread* | fil d'exécution. **Matériel** : chaque cœur du Xeon E-2378G en exécute deux (16 threads pour 8 cœurs, P01). **Logiciel** : une suite d'instructions à l'intérieur d'un processus, qui partage sa mémoire avec les autres threads du processus (P06) | P01 |
 | tmux | — | gestionnaire de sessions de terminal qui survivent à la déconnexion | P01 |
 | `torch.autograd.Function` | — | classe qui définit une opération différentiable avec sa propre passe avant et sa propre passe arrière | P07 |
@@ -482,6 +506,8 @@
 | torchrun | — | lanceur de PyTorch : démarre les processus d'un entraînement distribué et leur donne `RANK`, `LOCAL_RANK`, `WORLD_SIZE`, `MASTER_ADDR`, `MASTER_PORT` | P10 |
 | torchvision | — | bibliothèque de PyTorch pour la vision : datasets (Fashion-MNIST…), transformations d'images, modèles | P08 |
 | TPE | *Tree-structured Parzen Estimator* | méthode d'optimisation bayésienne qui propose des valeurs plus probables chez les bons essais que chez les mauvais | P05 |
+| TPU | *Tensor Processing Unit* | puce de calcul de Google conçue pour le deep learning | P13 |
+| traçage (JAX) | *tracing* | exécution d'une fonction avec des valeurs symboliques (tracers) pour noter ses opérations, avant de la transformer | P13 |
 | trace (profileur) | *trace* | fichier qui enregistre le début et la durée de chaque opération d'une exécution ; `torch.profiler` l'écrit au format JSON de Chrome | P09 |
 | transaction | — | groupe d'opérations d'une base qui réussissent toutes (`COMMIT`) ou ne laissent aucune trace (`ROLLBACK`) | P04 |
 | transfer learning | — (apprentissage par transfert) | réutiliser un réseau entraîné sur une grande tâche (ImageNet) comme point de départ d'une nouvelle tâche avec peu de données | PJ2 |
@@ -509,4 +535,6 @@
 | worker (DataLoader) | *worker* | processus qui prépare des batches en parallèle du processus principal, avec sa propre copie du dataset (`num_workers`) | P08 |
 | workflow | — | fichier YAML de GitHub Actions qui décrit une automatisation : événements, jobs, étapes | P02 |
 | world size | — | nombre de processus d'un groupe distribué | P10 |
+| XLA | *Accelerated Linear Algebra* | compilateur qui fusionne les opérations d'algèbre linéaire pour CPU, GPU et TPU ; utilisé par JAX et TensorFlow | P13 |
+| XNNPACK | — | bibliothèque d'opérations rapides sur CPU, délégué par défaut de LiteRT | P13 |
 | ZeRO | *Zero Redundancy Optimizer* | découpage entre N rangs des états de l'optimiseur (ZeRO-1), puis des gradients (2), puis des paramètres (3) | P10 |

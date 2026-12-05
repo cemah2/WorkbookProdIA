@@ -1,0 +1,645 @@
+P13 · Sorties de référence du lab, machine de génération (5 décembre 2026)
+===========================================================================
+
+Machine : VM de 2 vCPU (Intel Xeon @ 2.30GHz), Python 3.13.18, Keras 3.16.0, TensorFlow (tensorflow-cpu) 2.22.0,
+JAX/jaxlib 0.11.2, PyTorch 2.11.0+cpu, ai-edge-litert 2.4.1, NumPy 2.1.3. Données : le cache 64x48 de P08 (TrashNet à la
+révision figée, empreinte vérifiée), refait à la génération. Seule la VM dev sert ; pas de GPU.
+
+--- Étape A : python prepare.py --cache /data/trivision/cache_64x48.pt
+train: images uint8 (1765, 3, 48, 64), labels per class [283, 348, 287, 416, 336, 95]
+val: images uint8 (378, 3, 48, 64), labels per class [60, 75, 61, 89, 72, 21]
+data/trivision_64x48.npz: 19.8 MB
+
+--- Étape B : python trivision_keras.py (KERAS_BACKEND=jax)
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 94,694 (369.90 KB)
+ Trainable params: 94,246 (368.15 KB)
+ Non-trainable params: 448 (1.75 KB)
+
+--- Étapes C et D : python train.py --backend torch (journal complet, sans les lignes d'information de TensorFlow)
+backend torch, Keras 3.16.0, 94,701 parameters
+Epoch 1/20
+55/55 - 5s - 99ms/step - accuracy: 0.4295 - loss: 1.5167 - val_accuracy: 0.3201 - val_loss: 1.6937
+Epoch 2/20
+55/55 - 5s - 86ms/step - accuracy: 0.5080 - loss: 1.2429 - val_accuracy: 0.4471 - val_loss: 1.4606
+Epoch 3/20
+55/55 - 4s - 76ms/step - accuracy: 0.5483 - loss: 1.1663 - val_accuracy: 0.4683 - val_loss: 1.3343
+Epoch 4/20
+55/55 - 5s - 85ms/step - accuracy: 0.5727 - loss: 1.1119 - val_accuracy: 0.5238 - val_loss: 1.2853
+Epoch 5/20
+55/55 - 5s - 87ms/step - accuracy: 0.5875 - loss: 1.0781 - val_accuracy: 0.5265 - val_loss: 1.2513
+Epoch 6/20
+55/55 - 5s - 98ms/step - accuracy: 0.6244 - loss: 1.0115 - val_accuracy: 0.5556 - val_loss: 1.1783
+Epoch 7/20
+55/55 - 5s - 97ms/step - accuracy: 0.6165 - loss: 1.0009 - val_accuracy: 0.5344 - val_loss: 1.1377
+Epoch 8/20
+55/55 - 5s - 99ms/step - accuracy: 0.6335 - loss: 0.9642 - val_accuracy: 0.5979 - val_loss: 1.0673
+Epoch 9/20
+55/55 - 5s - 85ms/step - accuracy: 0.6483 - loss: 0.9312 - val_accuracy: 0.6138 - val_loss: 1.0321
+Epoch 10/20
+55/55 - 5s - 99ms/step - accuracy: 0.6545 - loss: 0.9124 - val_accuracy: 0.6587 - val_loss: 1.0095
+Epoch 11/20
+55/55 - 5s - 87ms/step - accuracy: 0.6619 - loss: 0.9203 - val_accuracy: 0.6005 - val_loss: 1.0549
+Epoch 12/20
+55/55 - 5s - 97ms/step - accuracy: 0.6847 - loss: 0.8658 - val_accuracy: 0.6905 - val_loss: 0.9283
+Epoch 13/20
+55/55 - 5s - 85ms/step - accuracy: 0.6920 - loss: 0.8284 - val_accuracy: 0.6878 - val_loss: 0.9566
+Epoch 14/20
+55/55 - 5s - 84ms/step - accuracy: 0.6915 - loss: 0.8361 - val_accuracy: 0.6667 - val_loss: 0.9834
+Epoch 15/20
+55/55 - 5s - 85ms/step - accuracy: 0.7023 - loss: 0.8133 - val_accuracy: 0.7011 - val_loss: 0.9167
+Epoch 16/20
+55/55 - 5s - 99ms/step - accuracy: 0.7102 - loss: 0.7857 - val_accuracy: 0.6878 - val_loss: 0.9327
+Epoch 17/20
+55/55 - 4s - 80ms/step - accuracy: 0.6994 - loss: 0.7985 - val_accuracy: 0.6905 - val_loss: 0.9187
+Epoch 18/20
+55/55 - 5s - 84ms/step - accuracy: 0.7148 - loss: 0.7934 - val_accuracy: 0.7037 - val_loss: 0.9051
+Epoch 19/20
+55/55 - 5s - 99ms/step - accuracy: 0.7222 - loss: 0.7717 - val_accuracy: 0.7063 - val_loss: 0.9063
+Epoch 20/20
+55/55 - 5s - 97ms/step - accuracy: 0.7227 - loss: 0.7632 - val_accuracy: 0.6931 - val_loss: 0.9067
+{
+  "backend": "torch",
+  "epochs_run": 20,
+  "first_epoch_s": 5.46,
+  "median_epoch_s": 4.8,
+  "best_val_accuracy": 0.7063,
+  "best_epoch": 19,
+  "call_1_image_ms": 2.68,
+  "predict_on_batch_1_image_ms": 2.5
+}
+
+real	1m46.013s
+
+--- Étapes C et D : python train.py --backend jax (journal complet, sans les lignes d'information de TensorFlow)
+backend jax, Keras 3.16.0, 94,701 parameters
+Epoch 1/20
+55/55 - 9s - 172ms/step - accuracy: 0.4528 - loss: 1.4192 - val_accuracy: 0.3386 - val_loss: 1.6168
+Epoch 2/20
+55/55 - 8s - 146ms/step - accuracy: 0.5205 - loss: 1.2168 - val_accuracy: 0.4418 - val_loss: 1.4745
+Epoch 3/20
+55/55 - 10s - 175ms/step - accuracy: 0.5631 - loss: 1.1587 - val_accuracy: 0.4735 - val_loss: 1.4969
+Epoch 4/20
+55/55 - 6s - 116ms/step - accuracy: 0.5790 - loss: 1.0960 - val_accuracy: 0.4286 - val_loss: 1.4138
+Epoch 5/20
+55/55 - 11s - 194ms/step - accuracy: 0.6017 - loss: 1.0473 - val_accuracy: 0.4709 - val_loss: 1.3813
+Epoch 6/20
+55/55 - 10s - 185ms/step - accuracy: 0.6210 - loss: 1.0173 - val_accuracy: 0.5529 - val_loss: 1.2379
+Epoch 7/20
+55/55 - 7s - 120ms/step - accuracy: 0.6023 - loss: 1.0014 - val_accuracy: 0.5053 - val_loss: 1.3095
+Epoch 8/20
+55/55 - 10s - 182ms/step - accuracy: 0.6273 - loss: 0.9768 - val_accuracy: 0.6349 - val_loss: 1.0722
+Epoch 9/20
+55/55 - 6s - 114ms/step - accuracy: 0.6438 - loss: 0.9444 - val_accuracy: 0.6217 - val_loss: 1.0994
+Epoch 10/20
+55/55 - 7s - 126ms/step - accuracy: 0.6670 - loss: 0.9077 - val_accuracy: 0.6772 - val_loss: 0.9408
+Epoch 11/20
+55/55 - 7s - 134ms/step - accuracy: 0.6631 - loss: 0.9074 - val_accuracy: 0.6825 - val_loss: 0.9515
+Epoch 12/20
+55/55 - 10s - 177ms/step - accuracy: 0.6892 - loss: 0.8672 - val_accuracy: 0.6958 - val_loss: 0.9167
+Epoch 13/20
+55/55 - 7s - 133ms/step - accuracy: 0.6926 - loss: 0.8295 - val_accuracy: 0.7037 - val_loss: 0.9143
+Epoch 14/20
+55/55 - 10s - 182ms/step - accuracy: 0.6903 - loss: 0.8325 - val_accuracy: 0.6720 - val_loss: 0.9406
+Epoch 15/20
+55/55 - 10s - 188ms/step - accuracy: 0.7091 - loss: 0.7963 - val_accuracy: 0.6878 - val_loss: 0.9049
+Epoch 16/20
+55/55 - 10s - 175ms/step - accuracy: 0.7131 - loss: 0.7975 - val_accuracy: 0.7169 - val_loss: 0.8915
+Epoch 17/20
+55/55 - 11s - 195ms/step - accuracy: 0.7131 - loss: 0.7822 - val_accuracy: 0.7037 - val_loss: 0.8787
+Epoch 18/20
+55/55 - 10s - 183ms/step - accuracy: 0.7188 - loss: 0.7731 - val_accuracy: 0.7037 - val_loss: 0.8770
+Epoch 19/20
+55/55 - 10s - 178ms/step - accuracy: 0.7267 - loss: 0.7647 - val_accuracy: 0.7063 - val_loss: 0.8729
+Epoch 20/20
+55/55 - 7s - 126ms/step - accuracy: 0.7205 - loss: 0.7725 - val_accuracy: 0.7063 - val_loss: 0.8724
+{
+  "backend": "jax",
+  "epochs_run": 20,
+  "first_epoch_s": 9.44,
+  "median_epoch_s": 9.63,
+  "best_val_accuracy": 0.7169,
+  "best_epoch": 16,
+  "call_1_image_ms": 3.54,
+  "predict_on_batch_1_image_ms": 0.95
+}
+
+real	3m3.269s
+
+--- Étapes C et D : python train.py --backend tensorflow (journal complet, sans les lignes d'information de TensorFlow)
+backend tensorflow, Keras 3.16.0, 94,701 parameters
+Epoch 1/20
+55/55 - 4s - 72ms/step - accuracy: 0.4472 - loss: 1.4302 - val_accuracy: 0.3466 - val_loss: 1.5735
+Epoch 2/20
+55/55 - 3s - 50ms/step - accuracy: 0.5364 - loss: 1.1953 - val_accuracy: 0.3968 - val_loss: 1.5069
+Epoch 3/20
+55/55 - 5s - 94ms/step - accuracy: 0.5699 - loss: 1.1414 - val_accuracy: 0.3624 - val_loss: 1.5268
+Epoch 4/20
+55/55 - 3s - 54ms/step - accuracy: 0.5886 - loss: 1.0724 - val_accuracy: 0.4312 - val_loss: 1.5159
+Epoch 5/20
+55/55 - 5s - 90ms/step - accuracy: 0.6119 - loss: 1.0178 - val_accuracy: 0.5079 - val_loss: 1.2733
+Epoch 6/20
+55/55 - 3s - 50ms/step - accuracy: 0.6313 - loss: 0.9805 - val_accuracy: 0.5608 - val_loss: 1.1876
+Epoch 7/20
+55/55 - 3s - 56ms/step - accuracy: 0.6210 - loss: 0.9851 - val_accuracy: 0.6376 - val_loss: 1.0450
+Epoch 8/20
+55/55 - 6s - 103ms/step - accuracy: 0.6432 - loss: 0.9340 - val_accuracy: 0.6217 - val_loss: 1.0859
+Epoch 9/20
+55/55 - 3s - 60ms/step - accuracy: 0.6580 - loss: 0.9013 - val_accuracy: 0.5794 - val_loss: 1.1259
+Epoch 10/20
+55/55 - 5s - 96ms/step - accuracy: 0.6597 - loss: 0.9117 - val_accuracy: 0.6825 - val_loss: 0.9674
+Epoch 11/20
+55/55 - 3s - 60ms/step - accuracy: 0.6739 - loss: 0.8680 - val_accuracy: 0.6614 - val_loss: 0.9679
+Epoch 12/20
+55/55 - 3s - 60ms/step - accuracy: 0.6801 - loss: 0.8525 - val_accuracy: 0.6799 - val_loss: 0.9164
+Epoch 13/20
+55/55 - 3s - 60ms/step - accuracy: 0.7074 - loss: 0.8123 - val_accuracy: 0.6958 - val_loss: 0.9145
+Epoch 14/20
+55/55 - 5s - 99ms/step - accuracy: 0.6977 - loss: 0.8142 - val_accuracy: 0.6878 - val_loss: 0.8956
+Epoch 15/20
+55/55 - 3s - 62ms/step - accuracy: 0.7176 - loss: 0.7712 - val_accuracy: 0.6905 - val_loss: 0.9130
+Epoch 16/20
+55/55 - 4s - 66ms/step - accuracy: 0.7284 - loss: 0.7674 - val_accuracy: 0.6931 - val_loss: 0.8758
+Epoch 17/20
+55/55 - 3s - 61ms/step - accuracy: 0.7341 - loss: 0.7545 - val_accuracy: 0.7063 - val_loss: 0.8623
+Epoch 18/20
+55/55 - 3s - 62ms/step - accuracy: 0.7074 - loss: 0.7607 - val_accuracy: 0.7063 - val_loss: 0.8617
+Epoch 19/20
+55/55 - 3s - 57ms/step - accuracy: 0.7301 - loss: 0.7436 - val_accuracy: 0.7090 - val_loss: 0.8597
+Epoch 20/20
+55/55 - 5s - 94ms/step - accuracy: 0.7278 - loss: 0.7437 - val_accuracy: 0.7090 - val_loss: 0.8600
+{
+  "backend": "tensorflow",
+  "epochs_run": 20,
+  "first_epoch_s": 3.98,
+  "median_epoch_s": 3.37,
+  "best_val_accuracy": 0.709,
+  "best_epoch": 19,
+  "call_1_image_ms": 6.45,
+  "predict_on_batch_1_image_ms": 1.25
+}
+
+real	1m24.446s
+
+--- Étape D : seconde exécution de python train.py --backend jax (seule sur la machine)
+{
+  "backend": "jax",
+  "epochs_run": 20,
+  "first_epoch_s": 9.13,
+  "median_epoch_s": 7.56,
+  "best_val_accuracy": 0.7169,
+  "best_epoch": 16,
+  "call_1_image_ms": 4.09,
+  "predict_on_batch_1_image_ms": 1.01
+}
+real	2m59.114s
+durées des 20 epochs (s, arrondies par Keras) : 9s 8s 10s 11s 10s 10s 7s 10s 7s 7s 11s 7s 7s 10s 6s 11s 7s 11s 7s 7s 
+
+--- Étape E : python check_portable.py runs/jax/best.keras
+model runs/jax/best.keras: 378 validation images, compared with jax
+backend     | accuracy | max |logits - jax logits| | same class
+jax         |   0.7169 |                 0.00e+00 | 378/378
+torch       |   0.7169 |                 2.86e-06 | 378/378
+tensorflow  |   0.7169 |                 2.86e-06 | 378/378
+
+real	0m14.541s
+
+--- Étape F : python export.py runs/jax/best.keras
+fully_quantize: 0, inference_type: 6, input_inference_type: FLOAT32, output_inference_type: FLOAT32
+trivision_savedmodel_default: max |logits - Keras logits| = 7.47e-01, between two calls = 5.82e-01
+trivision_savedmodel: max |logits - Keras logits| = 0.00e+00, between two calls = 0.00e+00
+trivision_savedmodel/             456.1 kB (graph + weights)
+trivision_fp32.tflite             381.1 kB
+trivision_int8_dynamic.tflite     107.0 kB
+trivision_int8_static.tflite      105.9 kB
+
+real	0m6.265s
+contenu de export/ :
+keras_val_logits.npy
+trivision_fp32.tflite
+trivision_int8_dynamic.tflite
+trivision_int8_static.tflite
+trivision_savedmodel
+trivision_savedmodel_default
+
+--- Étape F : python litert_bench.py export/*.tflite
+378 validation images, one at a time, 2 threads
+file                          |  size kB | accuracy | same class as Keras | max |logits gap| | ms per image
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+trivision_fp32.tflite         |    381.1 |   0.7169 |           378/378 |         1.91e-06 |        0.279
+trivision_int8_dynamic.tflite |    107.0 |   0.7196 |           377/378 |         4.14e-02 |        0.132
+trivision_int8_static.tflite  |    105.9 |   0.7037 |           363/378 |         1.15e+00 |        0.190
+
+--- Étape F (variante) : python litert_bench.py export/*.tflite --threads 1
+378 validation images, one at a time, 1 threads
+file                          |  size kB | accuracy | same class as Keras | max |logits gap| | ms per image
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+trivision_fp32.tflite         |    381.1 |   0.7169 |           378/378 |         1.91e-06 |        0.517
+trivision_int8_dynamic.tflite |    107.0 |   0.7196 |           377/378 |         4.14e-02 |        0.154
+trivision_int8_static.tflite  |    105.9 |   0.7037 |           363/378 |         1.15e+00 |        0.233
+
+--- Étape G : python jax_train.py
+JAX 0.11.2 on cpu; features (1765, 576)
+linear: without jit 6.61 ms per step; with jit: first call 132 ms (tracing + compilation), then 1.058 ms per step (6 times faster)
+linear: loss 0.984 after 301 steps, val accuracy 0.474
+same key, same numbers: True
+mlp: loss 0.086 after 500 steps, val accuracy 0.550
+per-example gradient norms: median 2.298, max 33.793
+the 5 training images with the largest gradient:
+  image  152: norm 33.79, label cardboard predicted plastic
+  image  225: norm 31.13, label cardboard predicted plastic
+  image  686: norm 28.00, label metal     predicted glass
+  image 1651: norm 25.99, label plastic   predicted plastic
+  image  881: norm 24.92, label metal     predicted metal
+
+real	0m5.860s
+
+===========================================================================
+Exemples de la fiche (même machine)
+===========================================================================
+
+--- §1 : le backend (sans ~/.keras/keras.json, puis avec KERAS_BACKEND)
+tensorflow 3.16.0
+KERAS_BACKEND=jax -> jax
+KERAS_BACKEND=torch -> torch
+KERAS_BACKEND=tensorflow -> tensorflow
+KERAS_BACKEND=jax, puis os.environ['KERAS_BACKEND'] = 'torch' après l'import -> jax
+
+--- §2 : un modèle séquentiel
+Model: "tiny"
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ conv2d (Conv2D)                 │ (None, 46, 62, 16)     │           448 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling2d (MaxPooling2D)    │ (None, 23, 31, 16)     │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ flatten (Flatten)               │ (None, 11408)          │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 6)              │        68,454 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 68,902 (269.15 KB)
+ Trainable params: 68,902 (269.15 KB)
+ Non-trainable params: 0 (0.00 B)
+
+--- §4 : grad, jaxpr, vmap, clés (s4.py)
+f(x) = 1.5093749
+grad f(x) = [0.         0.63969994 0.13621868]
+by hand   = [0.         0.6397     0.13621867]
+{ lambda ; a:f32[3]. let
+    b:f32[3] = tanh a
+    c:f32[3] = integer_pow[y=2] b
+    d:f32[] = reduce_sum[axes=(0,) out_sharding=None] c
+  in (d,) }
+first jit call 32.7 ms
+eager: 1.635 ms per call
+jit: 1.469 ms per call
+(4,) (4, 5)
+[-0.02830462  0.46713185  0.29570296] [-0.02830462  0.46713185  0.29570296]
+[ 0.07592554 -0.48634264  1.2903206 ] [ 0.60576403  0.7990441  -0.908927  ]
+
+--- §4 : jit, pièges (s5.py)
+first jit call: 64.9 ms
+eager: 3.413 ms per call
+jit: 0.111 ms per call
+operations in the jaxpr: 150
+--- immutable
+TypeError: JAX arrays are immutable and do not support in-place item assignment. Instead of x[idx] = y, use x = x.at[idx].set(y) or another .at[] method: https://docs.jax.dev/en/latest/_autosummary/jax.numpy.ndarray.at.html
+[1. 0. 0.] [0. 0. 0.]
+--- python if on a traced value
+TracerBoolConversionError: Attempted boolean conversion of traced array with shape bool[].
+--- print inside jit
+tracing with JitTracer(float32[2])
+tracing with JitTracer(float32[3])
+--- float64
+float32 ['Explicitly requested dtype float64 requested in array is not available, and will be truncated to dtype float32. To enable more dtypes, set the jax_enable_x64 configuration option or the JAX_ENABLE_X64']
+--- recompilation on a new shape
+10 30.48 ms
+10 0.16 ms
+11 30.10 ms
+12 29.87 ms
+
+--- §5 : valeurs par défaut et formes des poids (s6.py, KERAS_BACKEND=jax)
+keras BatchNormalization {'momentum': 0.99, 'epsilon': 0.001}
+torch BatchNorm2d        {'momentum': 0.1, 'eps': 1e-05}
+keras LayerNormalization {'epsilon': 0.001}
+torch LayerNorm          {'eps': 1e-05}
+keras Adam  {'learning_rate': 0.001, 'epsilon': 1e-07}
+torch Adam  {'lr': 0.001, 'eps': 1e-08}
+keras AdamW {'learning_rate': 0.001, 'weight_decay': 0.004, 'epsilon': 1e-07}
+torch AdamW {'lr': 0.001, 'weight_decay': 0.01, 'eps': 1e-08}
+keras Dense  {'kernel_initializer': 'glorot_uniform', 'bias_initializer': 'zeros'}
+keras Conv2D {'padding': 'valid', 'kernel_initializer': 'glorot_uniform'}
+keras image_data_format: channels_last
+keras SparseCategoricalCrossentropy {'from_logits': False}
+keras RandomFlip.call (self, data, training=True) | keras Dropout.call (self, inputs, training=False)
+keras Dense(4) on 3 inputs: kernel (3, 4) | keras Conv2D(8, 3) on 3 channels: kernel (3, 3, 3, 8)
+torch Linear(3, 4): weight (4, 3) | torch Conv2d(3, 8, 3): weight (8, 3, 3, 3)
+
+--- §5 : erreurs de portage mesurées sur le réseau du kata P13.6 (s7.py, 64 images aléatoires)
+logits of the PyTorch net: mean |logit| 0.0508
+correct port                      : max gap 2.98e-08
+images reshaped instead of transposed: max gap 1.97e-02
+fc1 transposed but not reordered  : max gap 5.78e-02
+bn1 mean and variance swapped     : max gap nan
+
+--- Messages d'erreur et avertissements cités (recopiés de la machine de génération)
+1. tf.lite.Interpreter (TensorFlow 2.22), avertissement à la création :
+    Warning: tf.lite.Interpreter is deprecated and is scheduled for deletion in
+    TF 2.20. Please use the LiteRT interpreter from the ai_edge_litert package.
+2. ai_edge_litert : get_signature_runner(), puis allocate_tensors() :
+RuntimeError: There is at least 1 reference to internal data
+      in the interpreter in the form of a numpy array or slice. Be sure to
+      only hold the function returned from tensor() if you are using raw
+      data access.
+3. Backend torch : runs/jax/best.keras rechargé AVEC sa configuration de compilation (load_model sans compile=False)
+jit_compile of the loaded model: True
+W1205 03:04:18.232000 5185 torch/_dynamo/convert_frame.py:1743] [32/8] torch._dynamo hit config.recompile_limit (8)
+   (le même fichier entraîné avec torch : jit_compile = False ; avec compile=False, aucun avertissement)
+4. SavedModel par défaut (model.export(..., format="tf_saved_model")) d'un modèle qui contient RandomFlip :
+   deux appels de serve() sur les mêmes images diffèrent (voir l'étape F) ; RandomFlip.call a pour défaut training=True.
+
+--- §2 : un pipeline tf.data minimal (s3.py)
+import tensorflow as tf
+
+dataset = (
+    tf.data.Dataset.range(10)                        # the numbers 0 to 9, one element each
+    .shuffle(10, seed=0, reshuffle_each_iteration=True)
+    .map(lambda i: (i * 10, i % 2), num_parallel_calls=tf.data.AUTOTUNE)  # (x, y) pairs
+    .batch(4, drop_remainder=True)
+    .prefetch(tf.data.AUTOTUNE)
+)
+print(dataset.element_spec)
+for epoch in (1, 2):
+    print(f"epoch {epoch}:", [x.numpy().tolist() for x, _ in dataset])
+sortie :
+(TensorSpec(shape=(4,), dtype=tf.int64, name=None), TensorSpec(shape=(4,), dtype=tf.int64, name=None))
+epoch 1: [[20, 0, 10, 40], [50, 60, 90, 70]]
+epoch 2: [[90, 30, 60, 50], [70, 20, 10, 80]]
+
+--- §2 : une image, trois façons d'appeler le modèle (runs/jax/best.keras rechargé avec compile=False ; médiane de 50 appels)
+torch      predict   3.59 ms | model(x, training=False)  2.58 ms | predict_on_batch  2.54 ms
+jax        predict   1.70 ms | model(x, training=False)  4.07 ms | predict_on_batch  1.06 ms
+tensorflow predict  40.68 ms | model(x, training=False)  6.63 ms | predict_on_batch  1.48 ms
+
+--- Exercices P13.2 et P13.3 (même machine, KERAS_BACKEND=jax)
+Le modèle de P13.2 a), model.summary() : conv2d (None, 32, 32, 8) 224 | batch_normalization (None, 32, 32, 8) 32 |
+max_pooling2d (None, 16, 16, 8) 0 | conv2d_1 (None, 14, 14, 16) 1,168 | global_average_pooling2d (None, 16) 0 |
+dense (None, 10) 170 ; Total params: 1,594 ; Trainable params: 1,578 ; Non-trainable params: 16
+runs/jax/best.keras, 64 images de validation : model(x) deux fois -> écart max 0.7470609 ;
+model(x) contre model(x, training=False) -> écart max 0.5379474 (RandomFlip actif sans training=False)
+
+--- Exercice P13.4 a) : compteur global dans une fonction jit, appelée sur jnp.ones(3), jnp.ones(3), jnp.ones(4)
+counter 2
+
+===========================================================================
+Ajouts après la relecture novice (5 décembre 2026, vers 4 h). L'environnement de génération a redémarré pendant la
+relecture : la machine est alors un Xeon à 2,1 GHz (famille 6, modèle 207 : AVX-512, AVX512_BF16, AMX), 2 vCPU.
+===========================================================================
+
+--- §2 et §3 : le modèle séquentiel « tiny » entraîné 3 epochs sur les tableaux NumPy (backend TensorFlow), puis exporté en LiteRT (s9.py)
+import os, statistics, time
+os.environ["KERAS_BACKEND"] = "tensorflow"   # this example exports to LiteRT at the end
+import keras
+import numpy as np
+import tensorflow as tf
+from keras import layers
+from ai_edge_litert.interpreter import Interpreter
+
+data = np.load("/tmp/p13gen/mt/lab/data/trivision_64x48.npz")
+def to_keras(images):
+    return np.ascontiguousarray(images.transpose(0, 2, 3, 1)).astype("float32") / 255
+x_train, y_train = to_keras(data["x_train"]), data["y_train"]
+x_val, y_val = to_keras(data["x_val"]), data["y_val"]
+
+keras.utils.set_random_seed(0)
+model = keras.Sequential([
+    keras.Input(shape=(48, 64, 3)),
+    layers.Conv2D(16, 3, activation="relu"),
+    layers.MaxPooling2D(2),
+    layers.Flatten(),
+    layers.Dense(6),
+], name="tiny")
+model.compile(
+    optimizer="adam",
+    loss=keras.losses.SparseCategoricalCrossentropy(from_logits=True),
+    metrics=["accuracy"],
+)
+history = model.fit(x_train, y_train, validation_data=(x_val, y_val), epochs=3, batch_size=32, verbose=2)
+print(type(history).__name__, {k: [round(v, 3) for v in vs] for k, vs in history.history.items()})
+
+# --- §3: LiteRT, float32 and int8 (dynamic range), one image at a time
+reference = model.predict(x_val, verbose=0)
+model.export("tiny_fp32.tflite", format="litert", verbose=False)
+model.export("tiny_int8.tflite", format="litert", verbose=False, optimizations=[tf.lite.Optimize.DEFAULT])
+for name in ("tiny_fp32.tflite", "tiny_int8.tflite"):
+    run = Interpreter(model_path=name, num_threads=2).get_signature_runner("serving_default")
+    inputs = list(run.get_input_details())[0]
+    logits = np.concatenate([list(run(**{inputs: image[None]}).values())[0] for image in x_val])
+    durations = []
+    for image in x_val[:200]:
+        started = time.perf_counter(); run(**{inputs: image[None]}); durations.append((time.perf_counter() - started) * 1000)
+    same = int(np.sum(logits.argmax(1) == reference.argmax(1)))
+    print(f"{name}: {os.path.getsize(name) / 1e3:.1f} kB, same class as Keras {same}/{len(x_val)}, "
+          f"max |logits gap| {np.abs(logits - reference).max():.2e}, {statistics.median(durations):.3f} ms per image")
+sortie :
+Epoch 1/3
+56/56 - 1s - 22ms/step - accuracy: 0.3326 - loss: 1.6368 - val_accuracy: 0.4471 - val_loss: 1.4669
+Epoch 2/3
+56/56 - 1s - 10ms/step - accuracy: 0.5059 - loss: 1.3473 - val_accuracy: 0.4974 - val_loss: 1.3262
+Epoch 3/3
+56/56 - 0s - 9ms/step - accuracy: 0.5456 - loss: 1.2204 - val_accuracy: 0.5185 - val_loss: 1.2940
+History {'accuracy': [0.333, 0.506, 0.546], 'loss': [1.637, 1.347, 1.22], 'val_accuracy': [0.447, 0.497, 0.519], 'val_loss': [1.467, 1.326, 1.294]}
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+tiny_fp32.tflite: 278.4 kB, same class as Keras 378/378, max |logits gap| 1.72e-05, 0.084 ms per image
+tiny_int8.tflite: 73.2 kB, same class as Keras 378/378, max |logits gap| 9.13e-03, 0.088 ms per image
+
+--- Lignes de TensorFlow à l'import (python -c "import tensorflow"), sans réglage :
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 … port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set
+I0000 … cpu_feature_guard.cc:227] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI AVX512_BF16 AVX512_FP16 AVX_VNNI AMX_TILE AMX_INT8 AMX_BF16 FMA, in other operations, rebuild TensorFlow with the appropriate compiler fl
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 … port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set
+avec TF_CPP_MIN_LOG_LEVEL=2 : les mêmes, sans les deux lignes cpu_feature_guard (oneDNN reste)
+
+--- Les scripts des exemples de la fiche (s3.py est plus haut, s9.py aussi)
+
+### s4.py
+import time
+import jax
+import jax.numpy as jnp
+
+def f(x):
+    return jnp.sum(jnp.tanh(x) ** 2)
+
+x = jnp.arange(3.0)
+print("f(x) =", f(x))
+print("grad f(x) =", jax.grad(f)(x))
+print("by hand   =", 2 * jnp.tanh(x) * (1 - jnp.tanh(x) ** 2))
+print(jax.make_jaxpr(f)(x))
+
+def step(w, x):
+    return jnp.tanh(x @ w) @ w.T
+
+w = jax.random.normal(jax.random.key(0), (512, 512))
+xb = jax.random.normal(jax.random.key(1), (256, 512))
+fast = jax.jit(step)
+t = time.perf_counter(); fast(w, xb).block_until_ready(); print(f"first jit call {1000*(time.perf_counter()-t):.1f} ms")
+for name, fn in (("eager", step), ("jit", fast)):
+    fn(w, xb).block_until_ready()
+    t = time.perf_counter()
+    for _ in range(100):
+        fn(w, xb).block_until_ready()
+    print(f"{name}: {10*(time.perf_counter()-t):.3f} ms per call")
+
+def dist(u, v):
+    return jnp.sqrt(jnp.sum((u - v) ** 2))
+a = jnp.ones((4, 3)); b = jnp.zeros((5, 3))
+print(jax.vmap(dist, in_axes=(0, None))(a, b[0]).shape, jax.vmap(jax.vmap(dist, (None, 0)), (0, None))(a, b).shape)
+
+key = jax.random.key(42)
+print(jax.random.normal(key, (3,)), jax.random.normal(key, (3,)))
+k1, k2 = jax.random.split(key)
+print(jax.random.normal(k1, (3,)), jax.random.normal(k2, (3,)))
+
+### s5.py
+import time, warnings
+import jax
+import jax.numpy as jnp
+
+def many_small_ops(x):
+    for _ in range(50):           # a Python loop: unrolled when JAX traces the function
+        x = jnp.sin(x) * 0.9 + 0.1
+    return x
+
+x = jnp.ones(1000)
+fast = jax.jit(many_small_ops)
+t = time.perf_counter(); fast(x).block_until_ready(); print(f"first jit call: {1000*(time.perf_counter()-t):.1f} ms")
+for name, fn in (("eager", many_small_ops), ("jit", fast)):
+    fn(x).block_until_ready()
+    t = time.perf_counter()
+    for _ in range(200):
+        fn(x).block_until_ready()
+    print(f"{name}: {1000*(time.perf_counter()-t)/200:.3f} ms per call")
+print("operations in the jaxpr:", len(jax.make_jaxpr(many_small_ops)(x).jaxpr.eqns))
+
+print("--- immutable")
+a = jnp.zeros(3)
+try:
+    a[0] = 1.0
+except TypeError as e:
+    print(type(e).__name__ + ":", str(e)[:300])
+print(a.at[0].set(1.0), a)
+
+print("--- python if on a traced value")
+@jax.jit
+def relu_if(x):
+    if x > 0:
+        return x
+    return 0.0
+try:
+    relu_if(jnp.float32(2.0))
+except Exception as e:
+    print(type(e).__name__ + ":", str(e).splitlines()[0][:300])
+
+print("--- print inside jit")
+@jax.jit
+def noisy(x):
+    print("tracing with", x)
+    return x * 2
+noisy(jnp.ones(2)); noisy(jnp.ones(2)); noisy(jnp.ones(3))
+
+print("--- float64")
+with warnings.catch_warnings(record=True) as w:
+    warnings.simplefilter("always")
+    y = jnp.array(1.0, dtype=jnp.float64)
+    print(y.dtype, [str(m.message)[:200] for m in w])
+
+print("--- recompilation on a new shape")
+@jax.jit
+def g(x): return x.sum()
+for n in (10, 10, 11, 12):
+    t = time.perf_counter(); g(jnp.ones(n)).block_until_ready(); print(n, f"{1000*(time.perf_counter()-t):.2f} ms")
+
+### s6.py
+import inspect, keras, torch
+from keras import layers
+def d(f, *names):
+    s = inspect.signature(f)
+    return {n: s.parameters[n].default for n in names}
+print("keras BatchNormalization", d(layers.BatchNormalization.__init__, "momentum", "epsilon"))
+print("torch BatchNorm2d       ", d(torch.nn.BatchNorm2d.__init__, "momentum", "eps"))
+print("keras LayerNormalization", d(layers.LayerNormalization.__init__, "epsilon"))
+print("torch LayerNorm         ", d(torch.nn.LayerNorm.__init__, "eps"))
+print("keras Adam ", d(keras.optimizers.Adam.__init__, "learning_rate", "epsilon"))
+print("torch Adam ", d(torch.optim.Adam.__init__, "lr", "eps"))
+print("keras AdamW", d(keras.optimizers.AdamW.__init__, "learning_rate", "weight_decay", "epsilon"))
+print("torch AdamW", d(torch.optim.AdamW.__init__, "lr", "weight_decay", "eps"))
+print("keras Dense ", d(layers.Dense.__init__, "kernel_initializer", "bias_initializer"))
+print("keras Conv2D", d(layers.Conv2D.__init__, "padding", "kernel_initializer"))
+print("keras image_data_format:", keras.config.image_data_format())
+print("keras SparseCategoricalCrossentropy", d(keras.losses.SparseCategoricalCrossentropy.__init__, "from_logits"))
+print("keras RandomFlip.call", inspect.signature(layers.RandomFlip.call), "| keras Dropout.call", inspect.signature(layers.Dropout.call))
+d1 = layers.Dense(4); d1.build((None, 3)); c1 = layers.Conv2D(8, 3); c1.build((None, 12, 16, 3))
+print("keras Dense(4) on 3 inputs: kernel", tuple(d1.kernel.shape), "| keras Conv2D(8, 3) on 3 channels: kernel", tuple(c1.kernel.shape))
+print("torch Linear(3, 4): weight", tuple(torch.nn.Linear(3, 4).weight.shape), "| torch Conv2d(3, 8, 3): weight", tuple(torch.nn.Conv2d(3, 8, 3).weight.shape))
+
+### s7.py
+import sys; sys.path.insert(0, "/home/claude/workbookprodia/modules/P13_keras_tf_jax/solutions/katas")
+import numpy as np, torch, keras, port
+torch.manual_seed(0)
+net = port.TorchNet(); net.eval()
+with torch.no_grad():
+    net.bn1.running_mean.uniform_(-0.5, 0.5); net.bn1.running_var.uniform_(0.5, 2.0); net.bn1.weight.uniform_(0.5, 1.5); net.bn1.bias.uniform_(-0.3, 0.3)
+model = port.build_keras_net()
+x = np.random.default_rng(1).random((64, 3, 12, 16), dtype=np.float32)
+with torch.no_grad(): want = net(torch.from_numpy(x)).numpy()
+def gap(inputs): return float(np.abs(keras.ops.convert_to_numpy(model(inputs, training=False)) - want).max())
+port.copy_torch_to_keras(net, model)
+print(f"logits of the PyTorch net: mean |logit| {np.abs(want).mean():.4f}")
+print(f"correct port                      : max gap {gap(port.to_channels_last(x)):.2e}")
+print(f"images reshaped instead of transposed: max gap {gap(x.reshape(64, 12, 16, 3)):.2e}")
+sd = {k: v.numpy() for k, v in net.state_dict().items()}
+model.get_layer("fc1").set_weights([sd["fc1.weight"].T, sd["fc1.bias"]])
+print(f"fc1 transposed but not reordered  : max gap {gap(port.to_channels_last(x)):.2e}")
+port.copy_torch_to_keras(net, model)
+model.get_layer("bn1").set_weights([sd["bn1.weight"], sd["bn1.bias"], sd["bn1.running_var"], sd["bn1.running_mean"]])
+print(f"bn1 mean and variance swapped     : max gap {gap(port.to_channels_last(x))}")
+
+--- Observé pendant la relecture novice (machine d'avant le redémarrage) : à chaque entraînement, une ligne
+E0000 … util.cc:131] oneDNN supports DT_UINT8 only on platforms with AVX-512. Falling back… (fin de ligne non relevée)
+(absente des journaux des mesures de référence)
+
+--- §4 : jit, petites opérations et produit de matrices (s5b.py), après le redémarrage : Intel Xeon @ 2.10GHz, 2 vCPU ; deux exécutions
+many_small_ops: eager 2.788 ms, jit 0.138 ms, ratio 20.1
+matmul 256x512 @ 512x512: eager 0.557 ms, jit 0.529 ms, ratio 1.1
+many_small_ops: eager 2.875 ms, jit 0.170 ms, ratio 16.9
+matmul 256x512 @ 512x512: eager 0.660 ms, jit 0.690 ms, ratio 1.0
+
+### s5b.py
+import time
+import jax
+import jax.numpy as jnp
+
+def many_small_ops(x):
+    for _ in range(50):
+        x = jnp.sin(x) * 0.9 + 0.1
+    return x
+
+def matmul(a, b):
+    return a @ b
+
+def per_call(fn, *args, n=200):
+    fn(*args).block_until_ready()
+    t = time.perf_counter()
+    for _ in range(n):
+        fn(*args).block_until_ready()
+    return 1000 * (time.perf_counter() - t) / n
+
+x = jnp.ones(1000)
+a = jax.random.normal(jax.random.key(0), (256, 512))
+b = jax.random.normal(jax.random.key(1), (512, 512))
+for name, fn, args in (("many_small_ops", many_small_ops, (x,)), ("matmul 256x512 @ 512x512", matmul, (a, b))):
+    eager, jitted = per_call(fn, *args), per_call(jax.jit(fn), *args)
+    print(f"{name}: eager {eager:.3f} ms, jit {jitted:.3f} ms, ratio {eager / jitted:.1f}")

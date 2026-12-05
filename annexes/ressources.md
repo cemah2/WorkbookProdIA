@@ -72,6 +72,12 @@
 | [Documentation de k3s](https://docs.k3s.io/) | installation, prérequis réseau et pare-feu (P12) |
 | [B. Beyer et coll., *Site Reliability Engineering*, « Monitoring Distributed Systems »](https://sre.google/sre-book/monitoring-distributed-systems/) | les quatre signaux, alerter sur les symptômes (P12) |
 | [S. Rabanser et coll., « Failing Loudly », NeurIPS 2019](https://arxiv.org/abs/1810.11953) | détecter une dérive des données : tests comparés (P12) |
+| [Keras : l'API fonctionnelle](https://keras.io/guides/functional_api/), [l'entraînement avec `fit`](https://keras.io/guides/training_with_built_in_methods/) et [les callbacks](https://keras.io/guides/writing_your_own_callbacks/) | écrire et entraîner un modèle Keras 3 (P13) |
+| [Migrer de Keras 2 vers Keras 3](https://keras.io/guides/migrating_to_keras_3/) | lire et faire tourner du vieux code Keras (P13) |
+| [TensorFlow : le guide de `tf.data`](https://www.tensorflow.org/guide/data) et [ses performances](https://www.tensorflow.org/guide/data_performance) | pipelines de données, `prefetch`, `map` en parallèle (P13) |
+| [JAX : « How to think in JAX »](https://docs.jax.dev/en/latest/notebooks/thinking_in_jax.html) et [« The Sharp Bits »](https://docs.jax.dev/en/latest/notebooks/Common_Gotchas_in_JAX.html) | fonctions pures, `jit`, `grad`, `vmap`, et leurs pièges (P13) |
+| [LiteRT : présentation](https://ai.google.dev/edge/litert) et [quantification après entraînement](https://ai.google.dev/edge/litert/models/post_training_quantization) | exporter et quantifier pour les appareils (P13) |
+| [Keras : `Model.export`](https://keras.io/api/models/model_saving_apis/export/) | les formats d'export de Keras 3 et leurs options (P13) |
 
 ## Deep learning d'ingénieur (phases 3 et 5)
 

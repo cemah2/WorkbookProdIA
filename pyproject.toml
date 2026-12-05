@@ -5,6 +5,11 @@
 testpaths = ["modules", "tests"]
 # one line per failure or error; the ⏳ / ❌ / ✅ summary is printed by conftest.py
 addopts = "-rN --tb=short --import-mode=importlib"
+# noise from libraries imported by Keras and TensorFlow (P13), not from the workbook's code
+filterwarnings = [
+    "ignore:'\\w+' deprecated - use:UserWarning",
+    "ignore:.*___pyct_anno:DeprecationWarning",
+]
 norecursedirs = [".git", ".venv", "mon_travail", "projets", "katas", "solutions", "lab", "figures"]
 
 [tool.ruff]
