@@ -1,0 +1,790 @@
+P14 · Sorties de référence du lab et des exemples de la fiche, machine de génération (5 décembre 2026)
+=====================================================================================================
+
+Machine : VM de 2 vCPU, Intel(R) Xeon(R) Processor @ 2.10GHz (AVX-512 avec VNNI, bf16, fp16, AMX),
+7 Go de RAM, Ubuntu 24.04 (le homelab est en 26.04), g++ 13.3.0, CMake 3.28.3, Eigen 3.4.0
+(libeigen3-dev 3.4.0-4build0.1), Python 3.13, pybind11 3.1.0, numpy 2.1.3 (OpenBLAS 0.3.27),
+onnxruntime 1.32.0 (Python) et la bibliothèque C/C++ d'ONNX Runtime 1.32.0 du paquet NuGet
+Microsoft.ML.OnnxRuntime 1.32.0 (get_onnxruntime.py).
+Le Xeon E-2378G du homelab a l'AVX-512 et VNNI, mais ni AMX ni bf16, et 12 vCPU dans la VM dev.
+Modèle : le run r18p-128-nofreeze de la solution de PJ2, réentraîné à l'identique (best val accuracy
+0.892, epoch 8, 4 min 15 s sur 2 vCPU), exporté avec le kit de P11 (models/teacher.onnx, 44.8 MB,
+mêmes sorties qu'en P11 : parité max_abs 3.55e-06) ; teacher_u8_channel.onnx (11.4 MB) aussi produit.
+Données : TrashNet à la révision figée (P08), images de validation (378) décodées par Pillow.
+
+--- Étape A : python get_onnxruntime.py (ici --dest /tmp/p14gen/opt/onnxruntime-1.32.0)
+downloading https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg (184 MB)
+package: SHA-256 OK
+/tmp/p14gen/opt/onnxruntime-1.32.0: 16 headers in include/, 34.8 MB in lib/
+(2.0 s ; le SHA-512 du paquet est celui du catalogue NuGet : fj2P9s5o…EsQ==)
+
+--- Étape B : compiler et lier à la main (dossier hello/)
+$ g++ -std=c++20 -Wall -c stats.cpp
+$ g++ -std=c++20 -Wall -c main.cpp
+$ ls
+main.cpp
+main.o
+stats.cpp
+stats.hpp
+stats.o
+$ g++ main.o stats.o -o hello
+$ ./hello
+mean latency: 10.55 ms
+exit 0
+$ g++ -std=c++20 main.cpp -o hello2
+/usr/bin/ld: /tmp/ccYlLg0E.o: in function `main':
+main.cpp:(.text+0xa1): undefined reference to `mean(std::vector<double, std::allocator<double> > const&)'
+collect2: error: ld returned 1 exit status
+exit 1
+$ g++ -std=c++20 -O2 -shared -fPIC stats.cpp -o libstats.so
+$ g++ -std=c++20 main.cpp -L. -lstats -o hello_shared
+$ ./hello_shared
+./hello_shared: error while loading shared libraries: libstats.so: cannot open shared object file: No such file or directory
+exit 127
+$ ldd hello_shared
+	linux-vdso.so.1 (0x00007f3ca5f37000)
+	libstats.so => not found
+	libstdc++.so.6 => /lib/x86_64-linux-gnu/libstdc++.so.6 (0x00007f3ca5c00000)
+	libgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007f3ca5eed000)
+	libc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007f3ca5800000)
+	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007f3ca5b17000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f3ca5f39000)
+$ LD_LIBRARY_PATH=. ./hello_shared
+mean latency: 10.55 ms
+$ g++ -std=c++20 main.cpp -L. -lstats -Wl,-rpath,'$ORIGIN' -o hello_shared
+mean latency: 10.55 ms
+	libstats.so => /tmp/p14gen/hello/./libstats.so (0x00007f2fddef8000)
+$ nm -C stats.o | grep mean
+0000000000000000 T mean(std::vector<double, std::allocator<double> > const&)
+$ nm -C main.o | grep mean
+                 U mean(std::vector<double, std::allocator<double> > const&)
+
+--- Étape C : cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPython_EXECUTABLE=$(which python) -Dpybind11_DIR=$(python -m pybind11 --cmakedir)
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test HAS_FLTO_AUTO
+-- Performing Test HAS_FLTO_AUTO - Success
+-- Configuring done (1.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/p14gen/mt/lab/build
+(1.4 s)
+$ cmake --build build -j 2
+[ 12%] Building CXX object CMakeFiles/bug_hunt.dir/bug_hunt.cpp.o
+[ 25%] Building CXX object CMakeFiles/matmul_bench.dir/matmul_bench.cpp.o
+[ 37%] Linking CXX executable bug_hunt
+[ 37%] Built target bug_hunt
+[ 50%] Building CXX object CMakeFiles/trivision_infer.dir/trivision_infer.cpp.o
+[ 62%] Linking CXX executable matmul_bench
+[ 62%] Built target matmul_bench
+[ 75%] Building CXX object CMakeFiles/fastprep.dir/fastprep.cpp.o
+[ 87%] Linking CXX executable trivision_infer
+[ 87%] Built target trivision_infer
+[100%] Linking CXX shared module fastprep.cpython-313-x86_64-linux-gnu.so
+[100%] Built target fastprep
+(9.2 s)
+
+--- Étape D : bug_hunt, compilé en Release sans sanitizer
+$ ./build/bug_hunt
+mean of the last 3 latencies: 10.8 ms
+first latency: 1.13596e-313 ms
+memory for a batch of 1000 images: -1935671296 bytes
+exit 0
+
+--- Étape D : avec les sanitizers (cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DSANITIZE=ON ; cmake --build build-asan --target bug_hunt), 1er bug (extrait)
+==1364==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x503000000060 at pc 0x55e6ff57558b bp 0x7ffd6727fe90 sp 0x7ffd6727fe80
+READ of size 8 at 0x503000000060 thread T0
+    #0 0x55e6ff57558a in recent_mean(std::vector<double, std::allocator<double> > const&, unsigned long) /tmp/p14gen/mt/lab/bug_hunt.cpp:17
+    #1 0x55e6ff5759f9 in main /tmp/p14gen/mt/lab/bug_hunt.cpp:31
+0x503000000060 is located 0 bytes after 32-byte region [0x503000000040,0x503000000060)
+allocated by thread T0 here:
+    #0 0x7f68b6efe548 in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:95
+    #1 0x55e6ff577a06 in std::__new_allocator<double>::allocate(unsigned long, void const*) /usr/include/c++/13/bits/new_allocator.h:151
+
+--- 2e lancement, après la correction de la boucle (dans un terminal ; extrait)
+mean of the last 3 latencies: 10.8 ms
+=================================================================
+==1551==ERROR: AddressSanitizer: heap-use-after-free on address 0x503000000040 at pc 0x55e99f633ca8 bp 0x7ffd30282990 sp 0x7ffd30282980
+READ of size 8 at 0x503000000040 thread T0
+    #0 0x55e99f633ca7 in main /tmp/p14gen/mt/lab/bug_hunt.cpp:35
+
+0x503000000040 is located 0 bytes inside of 32-byte region [0x503000000040,0x503000000060)
+freed by thread T0 here:
+    #0 0x7f2c642ff5e8 in operator delete(void*, unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:164
+
+previously allocated by thread T0 here:
+    #0 0x7f2c642fe548 in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:95
+(un autre lancement du même programme, sortie redirigée dans un fichier : les lignes utiles de toute la pile)
+==1398==ERROR: AddressSanitizer: heap-use-after-free on address 0x503000000040 at pc 0x55a78cd4aca8 bp 0x7ffe0a2d42d0 sp 0x7ffe0a2d42c0
+READ of size 8 at 0x503000000040 thread T0
+    #0 0x55a78cd4aca7 in main /tmp/p14gen/mt/lab/bug_hunt.cpp:35
+    #7 0x55a78cd4cc85 in std::vector<double, std::allocator<double> >::push_back(double&&) /usr/include/c++/13/bits/stl_vector.h:1299
+    #8 0x55a78cd4ab0e in main /tmp/p14gen/mt/lab/bug_hunt.cpp:34
+SUMMARY: AddressSanitizer: heap-use-after-free /tmp/p14gen/mt/lab/bug_hunt.cpp:35 in main
+
+--- 3e lancement, après la correction de la référence
+$ ./build-asan/bug_hunt
+/tmp/p14gen/mt/lab/bug_hunt.cpp:24:13: runtime error: signed integer overflow: 196608000 * 12 cannot be represented in type 'int'
+mean of the last 3 latencies: 10.8 ms
+first latency: 9.8 ms
+memory for a batch of 1000 images: -1935671296 bytes
+exit 0
+
+--- après la 3e correction (solutions/lab/bug_hunt_fixed.cpp)
+$ ./build-asan/bug_hunt
+mean of the last 3 latencies: 10.8 ms
+first latency: 9.8 ms
+memory for a batch of 1000 images: 2359296000 bytes
+exit 0
+
+--- Étape E : ./build/matmul_bench puis python matmul_numpy.py, deux fois (Release, options par défaut)
+n = 512, float32, 1 thread(s) for Eigen
+naive ijk: 151.696 ms (1.76956 GFLOP/s)
+naive ikj: 17.8924 ms (15.0028 GFLOP/s), max gap 0
+Eigen    : 12.4535 ms (21.5551 GFLOP/s), max gap 0
+n = 512, float32, 1 thread, openblas 0.3.27
+NumPy    : 2.11 ms (127 GFLOP/s)
+n = 512, float32, 1 thread(s) for Eigen
+naive ijk: 150.767 ms (1.78046 GFLOP/s)
+naive ikj: 17.8009 ms (15.0799 GFLOP/s), max gap 0
+Eigen    : 14.2836 ms (18.7932 GFLOP/s), max gap 0
+n = 512, float32, 1 thread, openblas 0.3.27
+NumPy    : 1.97 ms (136 GFLOP/s)
+
+--- Variantes (solution) : -DNATIVE=ON (-march=native) et Debug (-O0)
+$ ./build-native/matmul_bench
+n = 512, float32, 1 thread(s) for Eigen
+naive ijk: 154.233 ms (1.74045 GFLOP/s)
+naive ikj: 10.8351 ms (24.7746 GFLOP/s), max gap 1.33514e-05
+Eigen    : 1.95433 ms (137.354 GFLOP/s), max gap 1.33514e-05
+$ ./build-native/matmul_bench
+n = 512, float32, 1 thread(s) for Eigen
+naive ijk: 150.895 ms (1.77895 GFLOP/s)
+naive ikj: 10.6568 ms (25.189 GFLOP/s), max gap 1.33514e-05
+Eigen    : 1.93869 ms (138.462 GFLOP/s), max gap 1.33514e-05
+$ ./build-debug/matmul_bench
+n = 512, float32, 1 thread(s) for Eigen
+naive ijk: 602.278 ms (0.4457 GFLOP/s)
+naive ikj: 501.071 ms (0.535723 GFLOP/s), max gap 0
+Eigen    : 567.047 ms (0.473392 GFLOP/s), max gap 0
+
+--- Étape F : python prepare.py (--images vers les images de TrashNet)
+$ python prepare.py
+data/frames.u8: 378 frames 512x384, 223.0 MB
+data/frames.txt: labels per class [60, 75, 61, 89, 72, 21]
+(0.7 s)
+
+--- Étape F : Python, Pillow puis blocs NumPy (1 thread)
+$ python infer.py --model models/teacher.onnx --resize pillow
+model models/teacher.onnx, 1 thread(s), 378 frames 512x384 -> 128x96 (pillow, Python)
+ready after 0.238 s (imports and model loaded)
+accuracy 0.892 (337/378)
+preprocess  p50 1.036 ms  p95 1.456 ms
+inference   p50 7.181 ms  p95 9.514 ms
+total       p50 8.221 ms  p95 10.925 ms
+predictions: results/predictions_py_pillow.csv
+$ python infer.py --model models/teacher.onnx 
+model models/teacher.onnx, 1 thread(s), 378 frames 512x384 -> 128x96 (box, Python)
+ready after 0.224 s (imports and model loaded)
+accuracy 0.886 (335/378)
+preprocess  p50 5.632 ms  p95 8.084 ms
+inference   p50 8.153 ms  p95 9.747 ms
+total       p50 13.808 ms  p95 17.544 ms
+predictions: results/predictions_py_box_numpy.csv
+
+--- Étape G : C++ et comparaisons
+$ ./build/trivision_infer --model models/teacher.onnx --threads 1
+model models/teacher.onnx, 1 thread(s), 378 frames 512x384 -> 128x96 (box, C++)
+ready after 0.134 s (model loaded)
+accuracy 0.886 (335/378)
+preprocess  p50 0.236 ms  p95 0.261 ms
+inference   p50 6.932 ms  p95 7.782 ms
+total       p50 7.158 ms  p95 8.029 ms
+predictions: results/predictions_cpp.csv
+$ python compare.py results/predictions_py_box_numpy.csv results/predictions_cpp.csv
+same class: 378/378; max |logits gap|: 0
+$ python infer.py --model models/teacher.onnx --preprocess cpp
+model models/teacher.onnx, 1 thread(s), 378 frames 512x384 -> 128x96 (box, C++ (fastprep))
+ready after 0.213 s (imports and model loaded)
+accuracy 0.886 (335/378)
+preprocess  p50 0.156 ms  p95 0.185 ms
+inference   p50 6.874 ms  p95 7.175 ms
+total       p50 7.033 ms  p95 7.342 ms
+predictions: results/predictions_py_box_cpp.csv
+$ python compare.py results/predictions_py_box_cpp.csv results/predictions_cpp.csv
+same class: 378/378; max |logits gap|: 0
+$ python compare.py results/predictions_py_pillow.csv results/predictions_cpp.csv
+same class: 361/378; max |logits gap|: 1.06
+
+--- Étape H : trois exécutions de chaque variante, 1 puis 2 threads, sous measure.py (extrait : p50, p95, mémoire)
+### run 1, threads 1
+$ python measure.py ./build/trivision_infer --model models/teacher.onnx --threads 1
+ready after 0.135 s (model loaded)
+preprocess  p50 0.236 ms  p95 0.290 ms
+inference   p50 7.163 ms  p95 8.757 ms
+total       p50 7.396 ms  p95 9.034 ms
+--- wall time 3.07 s, peak memory 179 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 1
+ready after 0.210 s (imports and model loaded)
+preprocess  p50 5.600 ms  p95 6.345 ms
+inference   p50 7.859 ms  p95 8.902 ms
+total       p50 13.485 ms  p95 15.045 ms
+--- wall time 5.50 s, peak memory 202 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 1 --preprocess cpp
+ready after 0.215 s (imports and model loaded)
+preprocess  p50 0.160 ms  p95 0.249 ms
+inference   p50 7.124 ms  p95 8.799 ms
+total       p50 7.292 ms  p95 8.973 ms
+--- wall time 3.16 s, peak memory 215 MB, exit 0
+### run 1, threads 2
+$ python measure.py ./build/trivision_infer --model models/teacher.onnx --threads 2
+ready after 0.143 s (model loaded)
+preprocess  p50 0.238 ms  p95 0.284 ms
+inference   p50 3.724 ms  p95 5.016 ms
+total       p50 3.959 ms  p95 5.357 ms
+--- wall time 1.84 s, peak memory 179 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 2
+ready after 0.218 s (imports and model loaded)
+preprocess  p50 5.583 ms  p95 8.597 ms
+inference   p50 4.017 ms  p95 5.744 ms
+total       p50 9.625 ms  p95 14.989 ms
+--- wall time 4.16 s, peak memory 211 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 2 --preprocess cpp
+ready after 0.211 s (imports and model loaded)
+preprocess  p50 0.158 ms  p95 0.207 ms
+inference   p50 3.767 ms  p95 5.892 ms
+total       p50 3.935 ms  p95 6.058 ms
+--- wall time 1.96 s, peak memory 206 MB, exit 0
+### run 2, threads 1
+$ python measure.py ./build/trivision_infer --model models/teacher.onnx --threads 1
+ready after 0.123 s (model loaded)
+preprocess  p50 0.237 ms  p95 0.278 ms
+inference   p50 6.908 ms  p95 8.823 ms
+total       p50 7.140 ms  p95 9.041 ms
+--- wall time 2.95 s, peak memory 179 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 1
+ready after 0.242 s (imports and model loaded)
+preprocess  p50 5.751 ms  p95 9.912 ms
+inference   p50 8.927 ms  p95 12.774 ms
+total       p50 14.729 ms  p95 22.899 ms
+--- wall time 6.49 s, peak memory 202 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 1 --preprocess cpp
+ready after 0.229 s (imports and model loaded)
+preprocess  p50 0.160 ms  p95 0.288 ms
+inference   p50 7.191 ms  p95 10.299 ms
+total       p50 7.351 ms  p95 10.593 ms
+--- wall time 3.25 s, peak memory 211 MB, exit 0
+### run 2, threads 2
+$ python measure.py ./build/trivision_infer --model models/teacher.onnx --threads 2
+ready after 0.123 s (model loaded)
+preprocess  p50 0.212 ms  p95 0.305 ms
+inference   p50 3.620 ms  p95 4.491 ms
+total       p50 3.828 ms  p95 4.820 ms
+--- wall time 1.68 s, peak memory 179 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 2
+ready after 0.214 s (imports and model loaded)
+preprocess  p50 5.733 ms  p95 7.406 ms
+inference   p50 4.427 ms  p95 6.423 ms
+total       p50 10.259 ms  p95 12.872 ms
+--- wall time 4.34 s, peak memory 211 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 2 --preprocess cpp
+ready after 0.211 s (imports and model loaded)
+preprocess  p50 0.155 ms  p95 0.183 ms
+inference   p50 3.649 ms  p95 3.890 ms
+total       p50 3.806 ms  p95 4.060 ms
+--- wall time 1.76 s, peak memory 206 MB, exit 0
+### run 3, threads 1
+$ python measure.py ./build/trivision_infer --model models/teacher.onnx --threads 1
+ready after 0.122 s (model loaded)
+preprocess  p50 0.239 ms  p95 0.334 ms
+inference   p50 7.437 ms  p95 9.928 ms
+total       p50 7.681 ms  p95 10.217 ms
+--- wall time 3.25 s, peak memory 179 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 1
+ready after 0.218 s (imports and model loaded)
+preprocess  p50 5.657 ms  p95 6.895 ms
+inference   p50 8.429 ms  p95 9.957 ms
+total       p50 14.110 ms  p95 16.927 ms
+--- wall time 5.79 s, peak memory 202 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 1 --preprocess cpp
+ready after 0.258 s (imports and model loaded)
+preprocess  p50 0.160 ms  p95 0.214 ms
+inference   p50 7.049 ms  p95 8.667 ms
+total       p50 7.219 ms  p95 8.840 ms
+--- wall time 3.18 s, peak memory 211 MB, exit 0
+### run 3, threads 2
+$ python measure.py ./build/trivision_infer --model models/teacher.onnx --threads 2
+ready after 0.127 s (model loaded)
+preprocess  p50 0.239 ms  p95 0.323 ms
+inference   p50 3.715 ms  p95 5.112 ms
+total       p50 3.957 ms  p95 5.400 ms
+--- wall time 1.76 s, peak memory 179 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 2
+ready after 0.217 s (imports and model loaded)
+preprocess  p50 5.613 ms  p95 6.157 ms
+inference   p50 4.005 ms  p95 5.027 ms
+total       p50 9.664 ms  p95 11.028 ms
+--- wall time 4.05 s, peak memory 211 MB, exit 0
+$ python measure.py python infer.py --model models/teacher.onnx --threads 2 --preprocess cpp
+ready after 0.211 s (imports and model loaded)
+preprocess  p50 0.160 ms  p95 0.251 ms
+inference   p50 3.821 ms  p95 4.647 ms
+total       p50 3.988 ms  p95 4.865 ms
+--- wall time 1.87 s, peak memory 206 MB, exit 0
+
+--- Exemples de la fiche (dossier /tmp/p14gen/snip)
+
+### s1
+$ g++ -std=c++20 -Wall s1_error.cpp -o s1
+s1_error.cpp: In function 'int main()':
+s1_error.cpp:5:16: error: cannot convert 'std::vector<float>' to 'float' in initialization
+    5 |   float best = logits;  // a vector is not a float
+      |                ^~~~~~
+      |                |
+      |                std::vector<float>
+s1_error.cpp:5:9: warning: unused variable 'best' [-Wunused-variable]
+    5 |   float best = logits;  // a vector is not a float
+      |         ^~~~
+exit 1
+
+### s2
+$ g++ -std=c++20 -Wall -O2 s2_basics.cpp -o s2 && ./s2
+1. a block { }:
+  create image (36864 floats)
+  destroy image
+2. by value, then by const reference:
+  create frame (589824 floats)
+  COPY frame -> frame'
+  destroy frame'
+3. std::unique_ptr: one owner, freed when it goes away
+  create owned (10 floats)
+  owned is empty, other holds owned
+4. end of main:
+  destroy owned
+  destroy frame
+
+### s7
+$ ./s7
+labels[3]    = 0  (no check: undefined behaviour)
+terminate called after throwing an instance of 'std::out_of_range'
+  what():  vector::_M_range_check: __n (which is 3) >= this->size() (which is 3)
+
+### s4
+$ g++ -std=c++20 -O2 -I/usr/include/eigen3 s4_eigen.cpp -o s4 && ./s4
+column-major view:
+1 3 5
+2 4 6
+row-major view:
+1 2 3
+4 5 6
+right * w = 4.5   9
+data[0] = 100
+
+### s5
+$ g++ -O2 -std=c++20 -shared -fPIC $(python -m pybind11 --includes) minimath.cpp -o minimath$(python -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
+$ ls minimath*
+minimath.cpp
+minimath.cpython-313-x86_64-linux-gnu.so
+$ python -m pybind11 --includes
+-I/usr/local/include/python3.13 -I/home/claude/venv313/lib/python3.13/site-packages/pybind11/include
+$ python -c ...
+12.0
+6.0
+scale_sum(values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], factor: typing.SupportsFloat | typing.SupportsIndex = 1.0) -> float
+
+Sum of values * factor.
+
+ValueError: factor must be positive
+TypeError: scale_sum(): incompatible function arguments. The following argument types are supported:
+
+### s6
+$ g++ -std=c++20 -O2 -I$ORT/include s6_ort.cpp -L$ORT/lib -lonnxruntime -Wl,-rpath,$ORT/lib -o s6 && ./s6
+input images [ -1 3 96 128 ], output logits
+logits: 0.338526 -0.0604949 -0.102407 -0.784013 0.711417 -0.158355
+
+### s6b
+$ ./s6_norpath
+./s6_norpath: error while loading shared libraries: libonnxruntime.so.1: cannot open shared object file: No such file or directory
+exit 127
+
+### s8
+$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/p14gen/snip/hello_cmake/build
+$ cmake --build build
+[ 33%] Building CXX object CMakeFiles/hello.dir/main.cpp.o
+[ 66%] Building CXX object CMakeFiles/hello.dir/stats.cpp.o
+[100%] Linking CXX executable hello
+[100%] Built target hello
+$ ./build/hello
+mean latency: 10.55 ms
+$ touch stats.cpp && cmake --build build
+[ 33%] Building CXX object CMakeFiles/hello.dir/stats.cpp.o
+[ 66%] Linking CXX executable hello
+[100%] Built target hello
+
+--- Les sources des exemples de la fiche
+
+### s1_error.cpp
+#include <vector>
+
+int main() {
+  std::vector<float> logits = {0.1f, 2.3f, -0.4f};
+  float best = logits;  // a vector is not a float
+  return 0;
+}
+
+### s2_basics.cpp
+#include <cstdint>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <vector>
+
+// A class that says when it is created, copied and destroyed.
+struct Buffer {
+  std::string name;
+  std::vector<float> values;
+  Buffer(std::string n, std::size_t size) : name(std::move(n)), values(size) {
+    std::cout << "  create " << name << " (" << size << " floats)\n";
+  }
+  Buffer(const Buffer& other) : name(other.name + "'"), values(other.values) {
+    std::cout << "  COPY " << other.name << " -> " << name << "\n";
+  }
+  ~Buffer() { std::cout << "  destroy " << name << "\n"; }  // the destructor
+};
+
+float first_by_value(Buffer b) { return b.values[0]; }             // receives a copy
+float first_by_ref(const Buffer& b) { return b.values[0]; }        // receives the original
+
+int main() {
+  std::cout << "1. a block { }:\n";
+  {
+    Buffer image("image", 36864);  // 3 x 96 x 128
+  }                                // end of the block: destroyed here, automatically
+  std::cout << "2. by value, then by const reference:\n";
+  Buffer frame("frame", 589824);
+  first_by_value(frame);
+  first_by_ref(frame);
+  std::cout << "3. std::unique_ptr: one owner, freed when it goes away\n";
+  auto owned = std::make_unique<Buffer>("owned", 10);
+  std::unique_ptr<Buffer> other = std::move(owned);  // the ownership moves; no copy
+  std::cout << "  owned is " << (owned ? "set" : "empty") << ", other holds " << other->name << "\n";
+  std::cout << "4. end of main:\n";
+  return 0;
+}
+
+### s7_bounds.cpp
+#include <iostream>
+#include <vector>
+
+int main() {
+  std::vector<int> labels = {0, 3, 5};
+  std::cout << "labels[3]    = " << labels[3] << "  (no check: undefined behaviour)\n";
+  std::cout << "labels.at(3) = " << labels.at(3) << "\n";  // checked: throws
+  return 0;
+}
+
+### s4_eigen.cpp
+#include <iostream>
+#include <vector>
+
+#include <Eigen/Dense>
+
+int main() {
+  std::vector<float> data = {1, 2, 3, 4, 5, 6};  // a NumPy array (2, 3) in C order
+  using RowMajor = Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
+  Eigen::Map<Eigen::MatrixXf> wrong(data.data(), 2, 3);  // Eigen's default: column-major
+  Eigen::Map<RowMajor> right(data.data(), 2, 3);
+  std::cout << "column-major view:\n" << wrong << "\nrow-major view:\n" << right << "\n";
+
+  Eigen::Vector3f w(0.5f, -1.0f, 2.0f);
+  std::cout << "right * w = " << (right * w).transpose() << "\n";  // a matrix-vector product
+  right(0, 0) = 100;  // a Map writes into the vector itself
+  std::cout << "data[0] = " << data[0] << "\n";
+  return 0;
+}
+
+### minimath.cpp
+#include <stdexcept>
+
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
+
+namespace py = pybind11;
+
+double scale_sum(py::array_t<double, py::array::c_style | py::array::forcecast> values,
+                 double factor) {
+  if (factor <= 0) throw std::invalid_argument("factor must be positive");
+  double total = 0.0;
+  const double* data = values.data();  // the NumPy array's memory, without a copy
+  for (py::ssize_t i = 0; i < values.size(); ++i) total += data[i] * factor;
+  return total;
+}
+
+PYBIND11_MODULE(minimath, m) {
+  m.doc() = "a first C++ module";
+  m.def("scale_sum", &scale_sum, py::arg("values"), py::arg("factor") = 1.0,
+        "Sum of values * factor.");
+}
+
+### s6_ort.cpp
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+#include <onnxruntime_cxx_api.h>
+
+int main() {
+  Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "demo");
+  Ort::SessionOptions options;
+  options.SetIntraOpNumThreads(1);
+  Ort::Session session(env, "teacher.onnx", options);  // loads and optimizes the model
+
+  Ort::AllocatorWithDefaultOptions allocator;
+  auto input_name = session.GetInputNameAllocated(0, allocator);
+  auto output_name = session.GetOutputNameAllocated(0, allocator);
+  auto shape = session.GetInputTypeInfo(0).GetTensorTypeAndShapeInfo().GetShape();
+  std::cout << "input " << input_name.get() << " [";
+  for (auto d : shape) std::cout << ' ' << d;  // -1: a dimension chosen at run time
+  std::cout << " ], output " << output_name.get() << "\n";
+
+  std::vector<std::uint8_t> image(3 * 96 * 128, 128);  // a grey image, C order (3, 96, 128)
+  std::array<std::int64_t, 4> dims = {1, 3, 96, 128};
+  auto memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+  Ort::Value input = Ort::Value::CreateTensor<std::uint8_t>(memory, image.data(), image.size(),
+                                                            dims.data(), dims.size());
+  const char* inputs[] = {input_name.get()};
+  const char* outputs[] = {output_name.get()};
+  auto results = session.Run(Ort::RunOptions{nullptr}, inputs, &input, 1, outputs, 1);
+  const float* logits = results[0].GetTensorData<float>();
+  std::cout << "logits:";
+  for (int k = 0; k < 6; ++k) std::cout << ' ' << logits[k];
+  std::cout << "\n";
+  return 0;
+}
+
+### hello_cmake/CMakeLists.txt
+cmake_minimum_required(VERSION 3.25...4.2)  # the CMake versions this file was written for
+project(hello LANGUAGES CXX)                # a C++ project named hello
+set(CMAKE_CXX_STANDARD 20)                  # -std=c++20
+add_executable(hello main.cpp stats.cpp)    # a target: the program and its sources
+
+### s9 (find_package sans Eigen : le dossier /usr/share/eigen3/cmake renommé le temps de la commande)
+CMake Error at CMakeLists.txt:3 (find_package):
+  Could not find a package configuration file provided by "Eigen3" (requested
+  version 3.4) with any of the following names:
+    Eigen3Config.cmake
+    eigen3-config.cmake
+  Add the installation prefix of "Eigen3" to CMAKE_PREFIX_PATH or set
+  "Eigen3_DIR" to a directory containing one of the above files.  If "Eigen3"
+  provides a separate development package or SDK, be sure it has been
+  installed.
+
+### s10 (un module renommé)
+$ cp minimath.cpython-313-x86_64-linux-gnu.so mathx.cpython-313-x86_64-linux-gnu.so && python -c "import mathx"
+ImportError: dynamic module does not define module export function (PyInit_mathx)
+
+### s11 (un tenseur float32 pour une entrée uint8)
+$ ./s11
+ONNX Runtime error: Unexpected input data type. Actual: (tensor(float)) , expected: (tensor(uint8))
+exit 1
+
+### s11_dtype.cpp
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+#include <onnxruntime_cxx_api.h>
+
+int main() try {
+  Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "demo");
+  Ort::Session session(env, "teacher.onnx", Ort::SessionOptions{});
+  std::vector<float> image(3 * 96 * 128, 0.5f);  // float32, but the model expects uint8
+  std::array<std::int64_t, 4> dims = {1, 3, 96, 128};
+  auto memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+  Ort::Value input = Ort::Value::CreateTensor<float>(memory, image.data(), image.size(),
+                                                     dims.data(), dims.size());
+  const char* inputs[] = {"images"};
+  const char* outputs[] = {"logits"};
+  session.Run(Ort::RunOptions{nullptr}, inputs, &input, 1, outputs, 1);
+  return 0;
+} catch (const Ort::Exception& error) {
+  std::cerr << "ONNX Runtime error: " << error.what() << "\n";
+  return 1;
+}
+
+### python, la même image grise (s6) dans ONNX Runtime pour Python
+[ 0.33852628 -0.06049493 -0.10240701 -0.78401315  0.71141696 -0.1583553 ]
+
+### le paquet Python onnxruntime 1.32.0 contient la bibliothèque C++ et un module pybind11
+libonnxruntime.so.1.32.0
+libonnxruntime_providers_shared.so
+onnxruntime_pybind11_state.cpython-313-x86_64-linux-gnu.so
+
+--- Exercices P14.1 et P14.2 : messages et sorties réels
+
+### e1
+$ g++ -std=c++20 -c e1_undeclared.cpp
+e1_undeclared.cpp: In function 'int main()':
+e1_undeclared.cpp:6:16: error: 'mean' was not declared in this scope
+    6 |   std::cout << mean(latencies) << "\n";  // stats.hpp not included
+      |                ^~~~
+
+### e2
+$ g++ -std=c++20 -O2 -I$ORT/include s6_ort.cpp -o s6_nolib
+/usr/bin/ld: /tmp/ccNWGs49.o: in function `Ort::detail::Global::Api(OrtApi const*)':
+s6_ort.cpp:(.text._ZN3Ort6detail6Global3ApiEPK6OrtApi[_ZN3Ort6detail6Global3ApiEPK6OrtApi]+0x44): undefined reference to `OrtGetApiBase'
+/usr/bin/ld: /tmp/ccNWGs49.o: in function `Ort::detail::OrtRelease(OrtEnv*)':
+s6_ort.cpp:(.text._ZN3Ort6detail10OrtReleaseEP6OrtEnv[_ZN3Ort6detail10OrtReleaseEP6OrtEnv]+0x4c): undefined reference to `OrtGetApiBase'
+/usr/bin/ld: /tmp/ccNWGs49.o: in function `Ort::detail::OrtRelease(OrtMemoryInfo*)':
+s6_ort.cpp:(.text._ZN3Ort6detail10OrtReleaseEP13OrtMemoryInfo[_ZN3Ort6detail10OrtReleaseEP13OrtMemoryInfo]+0x4c): undefined reference to `OrtGetApiBase'
+/usr/bin/ld: /tmp/ccNWGs49.o: in function `Ort::detail::OrtRelease(OrtRunOptions*)':
+
+### e3
+$ ./e3
+589824
+0.5
+1.63195e-09
+10 1
+
+### e3b
+$ ./e3_asan
+==217==ERROR: AddressSanitizer: heap-use-after-free on address 0x7ff3a35bf800 at pc 0x55f2697d820c bp 0x7ffdebc057f0 sp 0x7ffdebc057e0
+    #0 0x55f2697d820b in main /tmp/p14gen/snip/e3_read.cpp:27
+0x7ff3a35bf800 is located 0 bytes inside of 2359296-byte region [0x7ff3a35bf800,0x7ff3a37ff800)
+    #0 0x7ff3a78ff5e8 in operator delete(void*, unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:164
+    #0 0x7ff3a78fe548 in operator new(unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:95
+
+### e3_read.cpp
+#include <iostream>
+#include <memory>
+#include <vector>
+
+struct Tensor {
+  std::vector<float> data;
+  explicit Tensor(std::size_t n) : data(n) {}
+};
+
+float sum(std::vector<float> v) {
+  float total = 0.0f;
+  for (float x : v) total += x;
+  return total;
+}
+void scale(std::vector<float>& v, float k) {
+  for (float& x : v) x *= k;
+}
+const float& first(const std::vector<float>& v) { return v[0]; }
+
+int main() {
+  std::vector<float> pixels(589824, 1.0f);
+  std::cout << sum(pixels) << "\n";       // 1
+  scale(pixels, 0.5f);                    // 2
+  std::cout << pixels[0] << "\n";
+  const float& p0 = first(pixels);        // 3
+  pixels.push_back(2.0f);                 // 4
+  std::cout << p0 << "\n";                // 5
+  auto t = std::make_unique<Tensor>(10);  // 6
+  auto u = std::move(t);                  // 7
+  std::cout << u->data.size() << " " << (t == nullptr) << "\n";  // 8
+  return 0;
+}
+
+### e4 (CMakeLists de P14.4 a, sans target_link_libraries)
+$ cmake --build build
+[ 50%] Building CXX object CMakeFiles/infer.dir/infer.cpp.o
+[100%] Linking CXX executable infer
+/usr/bin/ld: CMakeFiles/infer.dir/infer.cpp.o: in function `Ort::detail::Global::DefaultInit()':
+infer.cpp:(.text._ZN3Ort6detail6Global11DefaultInitEv[_ZN3Ort6detail6Global11DefaultInitEv]+0x9): undefined reference to `OrtGetApiBase'
+(avec la ligne target_link_libraries(infer PRIVATE "${ORT}/lib/libonnxruntime.so") ajoutée, sans BUILD_RPATH :)
+ 0x000000000000001d (RUNPATH)            Library runpath: [/tmp/p14gen/opt/onnxruntime-1.32.0/lib]
+
+### ldd et readelf du trivision_infer du kit
+	libonnxruntime.so.1 => /tmp/p14gen/opt/onnxruntime-1.32.0/lib/libonnxruntime.so.1 (0x00007f9a58000000)
+ 0x000000000000001d (RUNPATH)            Library runpath: [/tmp/p14gen/opt/onnxruntime-1.32.0/lib]
+-rwxr-xr-x 1 root root 131992 trivision_infer
+
+### Kata P14.6 pas encore écrit (le squelette)
+$ ./build/trivision_infer --model models/teacher.onnx
+error: not implemented: P14.6
+exit 1
+$ python infer.py --model models/teacher.onnx --preprocess cpp
+                         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+RuntimeError: not implemented: P14.6
+
+### bug_hunt avec -D_GLIBCXX_ASSERTIONS (Release -O2, sans sanitizer)
+/usr/include/c++/13/bits/stl_vector.h:1147: constexpr std::vector<_Tp, _Alloc>::const_reference std::vector<_Tp, _Alloc>::operator[](size_type) const [with _Tp = double; ...]: Assertion '__n < this->size()' failed.
+
+--- Étape H, second passage, 5 décembre 2026 vers 14 h (même machine, plusieurs heures après le premier), 1 fil, deux fois chaque variante
+### pass 1
+ready after 0.110 s (model loaded)
+preprocess  p50 0.124 ms  p95 0.224 ms
+inference   p50 6.429 ms  p95 8.457 ms
+total       p50 6.556 ms  p95 8.646 ms
+--- wall time 2.79 s, peak memory 168 MB, exit 0
+ready after 0.218 s (imports and model loaded)
+preprocess  p50 4.001 ms  p95 5.501 ms
+inference   p50 7.586 ms  p95 9.893 ms
+total       p50 11.569 ms  p95 15.563 ms
+--- wall time 4.81 s, peak memory 201 MB, exit 0
+ready after 0.180 s (imports and model loaded)
+preprocess  p50 0.116 ms  p95 0.162 ms
+inference   p50 6.517 ms  p95 7.135 ms
+total       p50 6.643 ms  p95 7.300 ms
+--- wall time 2.80 s, peak memory 211 MB, exit 0
+### pass 2
+ready after 0.107 s (model loaded)
+preprocess  p50 0.124 ms  p95 0.163 ms
+inference   p50 6.606 ms  p95 7.638 ms
+total       p50 6.735 ms  p95 7.763 ms
+--- wall time 2.76 s, peak memory 169 MB, exit 0
+ready after 0.172 s (imports and model loaded)
+preprocess  p50 4.040 ms  p95 5.316 ms
+inference   p50 7.356 ms  p95 9.677 ms
+total       p50 11.390 ms  p95 15.198 ms
+--- wall time 4.81 s, peak memory 202 MB, exit 0
+ready after 0.183 s (imports and model loaded)
+preprocess  p50 0.116 ms  p95 0.159 ms
+inference   p50 6.435 ms  p95 7.339 ms
+total       p50 6.566 ms  p95 7.494 ms
+--- wall time 2.79 s, peak memory 211 MB, exit 0
+
+(trivision_infer reconstruit après l ajout de commentaires : preprocess p50 0.123 et 0.124 ms, inference 6.403 et 6.220 ms ; l ancien binaire au même moment : 0.124 et 0.125 ms. Les 0.24 ms du premier passage venaient donc de l état de la machine à ce moment, pas du programme.)
+
+--- Exemples du kit (lab/depart/exemples/), une ligne d en-tête ajoutée : s1_error.cpp
+s1_error.cpp: In function 'int main()':
+s1_error.cpp:7:16: error: cannot convert 'std::vector<float>' to 'float' in initialization
+    7 |   float best = logits;  // a vector is not a float
+      |                ^~~~~~
+      |                |
+      |                std::vector<float>
+s1_error.cpp:7:9: warning: unused variable 'best' [-Wunused-variable]
+    7 |   float best = logits;  // a vector is not a float
+      |         ^~~~
+
+### minimath, la commande de la fiche avec try/except
+12.0
+6.0
+scale_sum(values: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], factor: typing.SupportsFloat | typing.SupportsIndex = 1.0) -> float
+
+Sum of values * factor.
+
+ValueError: factor must be positive
+
+### crash sous pytest (kata P14.6 sans la vérification du facteur)
+........Fatal Python error: Floating-point exception
+
+Current thread 0x00007f7b920d2740 (most recent call first):
+(le shell : "Floating point exception", code 136)

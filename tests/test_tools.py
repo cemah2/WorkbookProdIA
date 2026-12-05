@@ -1,5 +1,6 @@
 """Tests of the workbook tooling: tools/start_module.py, tools/check_repo.py and conftest.py."""
 
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -194,3 +195,42 @@ def test_expect_error_lets_not_implemented_through(expect_error):
 
     with pytest.raises(NotImplementedError):
         expect_error(ValueError, not_written_yet, "un kata pas encore écrit")
+
+
+CPP_KATA = """\
+#include <stdexcept>
+#include <pybind11/pybind11.h>
+int twice(int x) { throw std::logic_error("not implemented: P42.2"); }
+PYBIND11_MODULE(demo_cpp, m) { m.def("twice", &twice); }
+"""
+
+
+@pytest.mark.skipif(
+    shutil.which("c++") is None and shutil.which("g++") is None, reason="no C++ compiler"
+)
+def test_cpp_kata_reports_todo_and_compiler_errors(tmp_path):
+    """A C++ stub shows ⏳, a function not yet exposed too, a compiler error shows ❌."""
+    pytest.importorskip("pybind11")
+    (tmp_path / "conftest.py").write_text((ROOT / "conftest.py").read_text())
+    module = tmp_path / "modules" / "P42_demo"
+    (module / "tests").mkdir(parents=True)
+    (module / "tests" / "test_demo_cpp.py").write_text(
+        "def test_twice(cpp_kata):\n    assert cpp_kata('demo_cpp.cpp', 'P42.2').twice(2) == 4\n"
+        "def test_half(cpp_kata):\n    assert cpp_kata('demo_cpp.cpp', 'P42.2').half(4) == 2\n"
+        "def test_broken(cpp_kata):\n    cpp_kata('broken.cpp', 'P42.3')\n"
+    )
+    work = tmp_path / "mon_travail" / "P42_demo" / "katas"
+    work.mkdir(parents=True)
+    (work / "demo_cpp.cpp").write_text(CPP_KATA)
+    (work / "broken.cpp").write_text("int f() { return undefined_name; }\n")
+    proc = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "modules"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert "⏳ à faire : P42.2 (2 tests)" in proc.stdout, proc.stdout + proc.stderr
+    assert "compilation de mon_travail/P42_demo/katas/broken.cpp" in proc.stdout, proc.stdout
+    assert "undefined_name" in proc.stdout, proc.stdout
+    assert "❌ 1 à corriger" in proc.stdout, proc.stdout

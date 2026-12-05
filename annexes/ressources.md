@@ -78,6 +78,12 @@
 | [JAX : « How to think in JAX »](https://docs.jax.dev/en/latest/notebooks/thinking_in_jax.html) et [« The Sharp Bits »](https://docs.jax.dev/en/latest/notebooks/Common_Gotchas_in_JAX.html) | fonctions pures, `jit`, `grad`, `vmap`, et leurs pièges (P13) |
 | [LiteRT : présentation](https://ai.google.dev/edge/litert) et [quantification après entraînement](https://ai.google.dev/edge/litert/models/post_training_quantization) | exporter et quantifier pour les appareils (P13) |
 | [Keras : `Model.export`](https://keras.io/api/models/model_saving_apis/export/) | les formats d'export de Keras 3 et leurs options (P13) |
+| [LearnCpp](https://www.learncpp.com/) | un cours de C++ moderne gratuit et complet, pour aller plus loin que P14 |
+| [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines) | les règles du C++ moderne (RAII, pointeurs intelligents, `const`) (P14) |
+| [Le tutoriel de CMake](https://cmake.org/cmake/help/latest/guide/tutorial/index.html) | construire un projet C++ pas à pas (P14) |
+| [Eigen](https://libeigen.gitlab.io/) | l'algèbre linéaire en C++ : démarrage, tutoriel, ordre de rangement (P14) |
+| [pybind11 et NumPy](https://pybind11.readthedocs.io/en/latest/advanced/pycpp/numpy.html) | `py::array_t`, `c_style`, `forcecast`, accès `unchecked` (P14) |
+| [ONNX Runtime en C++](https://onnxruntime.ai/docs/get-started/with-cpp.html) | l'API C++ d'ONNX Runtime et ses paquets (P14) |
 
 ## Deep learning d'ingénieur (phases 3 et 5)
 

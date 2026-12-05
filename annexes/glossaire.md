@@ -12,6 +12,7 @@
 | accumulation des gradients | *gradient accumulation* | `backward()` **ajoute** au `.grad` existant : voulu pour sommer plusieurs mini-batches, une erreur si l'on oublie `zero_grad()` | P07 |
 | activation checkpointing | *activation checkpointing, gradient checkpointing* | ne garder pendant la passe avant que l'entrée de chaque segment du modèle, et refaire sa passe avant pendant la passe arrière : moins de mémoire, environ un tiers de temps en plus (`torch.utils.checkpoint`) | P09 |
 | activations gardées | *saved activations* | tenseurs que l'autograd garde pendant la passe avant pour la passe arrière ; ils grandissent avec le batch et dominent souvent la mémoire d'un entraînement | P09 |
+| AddressSanitizer (ASan) | — | option de compilation (`-fsanitize=address`) qui vérifie chaque accès mémoire et arrête le programme à la première lecture hors d'un tableau ou d'une mémoire rendue, avec le fichier et la ligne | P14 |
 | adresse IP | *IP address* | numéro qui identifie une machine sur un réseau, par exemple `192.168.1.50` (IP : *Internet Protocol*) | P01 |
 | agent SSH | *SSH agent* | programme qui garde une clé privée déverrouillée pendant la session, pour ne pas retaper sa phrase de passe | P01 |
 | Alertmanager | — | service du projet Prometheus qui reçoit les alertes déclenchées, les regroupe et les envoie à des destinataires (e-mail, messagerie, webhook) | P12 |
@@ -22,6 +23,7 @@
 | AMX | *Advanced Matrix Extensions* | unités de calcul de matrices (int8, bfloat16) des Xeon depuis Sapphire Rapids (2023) ; le Xeon E-2378G du homelab ne les a pas | P11 |
 | Apache Arrow | — | format standard de tableaux en colonnes **en mémoire**, que pandas, Polars et DuckDB s'échangent sans copie | P04 |
 | API | *Application Programming Interface* | ensemble des opérations qu'un programme offre à d'autres ; une API web les expose par des requêtes HTTP | P06 |
+| API C, API C++ (d'ONNX Runtime) | — | les fonctions en C, stables, de la bibliothèque ; l'API C++ est une couche d'en-têtes au-dessus (RAII, exceptions) | P14 |
 | API REST | *REpresentational State Transfer* | API web organisée en ressources (des chemins) sur lesquelles on applique les méthodes HTTP standard | P06 |
 | APIRouter | — | objet de FastAPI qui regroupe des routes dans un fichier à part ; `app.include_router(router)` les ajoute à l'application | P06 |
 | appareil (PyTorch) | *device* | là où vit un tenseur et où se fait son calcul : `cpu`, `cuda` (GPU NVIDIA), `mps` (puces Apple) ; les opérandes d'une opération doivent être sur le même | P07 |
@@ -46,6 +48,8 @@
 | baseline (modèle de référence) | *baseline* | modèle simple (une régression logistique, par exemple) qui fixe le score à battre ; un modèle plus complexe ne vaut que s'il fait nettement mieux | PJ1 |
 | batch effectif | *effective batch, global batch* | nombre d'exemples qui contribuent à un pas de l'optimiseur : batch par rang × nombre de rangs × micro-batches accumulés | P10 |
 | bfloat16 | *brain floating point* | réel sur 2 octets avec l'exposant de float32 (même plage) et une mantisse réduite (environ 3 chiffres) ; le type de la précision mixte moderne | P07 |
+| bibliothèque d'en-têtes | *header-only library* | bibliothèque dont tout le code est dans les en-têtes : rien à lier (Eigen) | P14 |
+| bibliothèque partagée | *shared library, shared object* | fichier de code compilé (`.so`) chargé au lancement par plusieurs programmes ; une bibliothèque **statique** (`.a`) est copiée dans l'exécutable | P14 |
 | bilan des tests | *test summary* | résumé affiché à la fin de `pytest` : ✅ réussis, ❌ à corriger, ⏳ pas encore faits, 📂 sans copie | P00 |
 | bind mount | — | montage d'un dossier ou d'un fichier de l'hôte dans un conteneur (`-v /chemin:/dans/le/conteneur`) | P03 |
 | BLAS | *Basic Linear Algebra Subprograms* | interface standard des bibliothèques de calcul matriciel (produit de matrices…), implémentée par MKL, OpenBLAS… | P07 |
@@ -72,18 +76,23 @@
 | certificat | *certificate* | carte d'identité numérique d'un serveur, qui permet au navigateur de vérifier une connexion `https` | P01 |
 | cgroups | *control groups* | mécanisme du noyau Linux qui mesure et limite les ressources (mémoire, CPU) d'un groupe de processus | P03 |
 | `channels_last` | *NHWC* | rangement d'un batch d'images pixel par pixel (tous les canaux d'un pixel voisins en mémoire), même forme `(N, C, H, W)` ; plus rapide pour les convolutions de oneDNN et cuDNN | P09 |
+| chargeur dynamique | *dynamic loader* | programme du système (`ld-linux`) qui trouve et charge les bibliothèques partagées au lancement d'un programme | P14 |
 | checkpoint complet | *full checkpoint* | point de reprise qui contient modèle, optimiseur, planning, epoch, état de l'early stopping et état de tous les générateurs aléatoires | P08 |
+| cible (CMake) | *target* | produit d'une construction CMake : un programme (`add_executable`) ou une bibliothèque (`add_library`), avec ses sources et ses dépendances | P14 |
 | clé aléatoire (JAX) | *PRNG key* | valeur explicite d'où JAX tire ses nombres aléatoires (`jax.random.key`) ; même clé, mêmes nombres ; on la découpe avec `jax.random.split` | P13 |
 | clé primaire, clé étrangère | *primary key, foreign key* | colonne qui identifie chaque ligne de façon unique ; colonne qui fait référence à la clé primaire d'une autre table | P04 |
 | clé privée, clé publique | *private key, public key* | paire de clés SSH : la privée reste sur ton ordinateur, la publique va sur le serveur (`authorized_keys`) | P01 |
 | clone | *clone* | nouvelle VM créée à partir d'un modèle ; complet (copie indépendante) ou lié (partage le disque du modèle) | P01 |
 | cloud-init | — | programme qui configure une image cloud au premier démarrage (utilisateur, clé SSH, réseau) | P01 |
+| CMake | — | outil qui lit la description d'un projet (`CMakeLists.txt`) et écrit les commandes de construction ; `cmake -S . -B build` configure, `cmake --build build` construit | P14 |
 | code de sortie | *exit code* | nombre renvoyé par un programme qui se termine : 0 pour un succès, autre chose pour un échec (`echo $?`) | P01 |
 | code de statut | *status code* | nombre de trois chiffres d'une réponse HTTP : 2xx réussi, 4xx faute du client (404, 405, 422), 5xx faute du serveur (500, 503) | P06 |
 | collate_fn (fonction d'assemblage) | — | fonction qui reçoit la liste des exemples d'un batch et rend le batch ; par défaut `default_collate` empile des tenseurs de même forme | P08 |
 | commit de fusion | *merge commit* | commit à deux parents créé par `git merge` pour réunir deux branches | P02 |
 | communication collective | *collective communication* | opération que tous les processus d'un groupe appellent, dans le même ordre : broadcast, all-reduce, all-gather, reduce-scatter, barrière | P10 |
+| compilateur | *compiler* | programme (`g++`) qui traduit un fichier source et ses en-têtes en fichier objet (code machine) | P14 |
 | compile, fit (Keras) | — | `compile` fixe l'optimiseur, la loss et les métriques ; `fit` exécute la boucle d'entraînement et rend un historique | P13 |
+| comportement indéfini | *undefined behaviour, UB* | opération que la norme du C++ ne définit pas (lecture hors d'un tableau, mémoire rendue, débordement d'un entier signé) : le programme peut planter, rendre un nombre faux, ou sembler marcher | P14 |
 | compose.override.yaml | — | fichier que Docker Compose fusionne automatiquement avec le `compose.yaml` du même dossier | P05 |
 | compression (snappy, zstd) | *compression* | algorithme général qui réduit des octets en repérant les motifs répétés ; snappy est rapide, zstd compresse mieux | P04 |
 | compteur de versions | *version counter* | nombre augmenté à chaque modification en place d'un tenseur ; l'autograd s'en sert pour refuser un gradient calculé sur une valeur écrasée | P07 |
@@ -91,6 +100,7 @@
 | conflit | *merge conflict* | situation où deux branches ont modifié les mêmes lignes : git s'arrête et demande de choisir | P02 |
 | conflit d'étiquettes | *label conflict* | une même donnée présente plusieurs fois avec des étiquettes différentes (3 photos de TrashNet) | P08 |
 | connexion gardée ouverte | *keep-alive* | connexion TCP réutilisée par un client pour plusieurs requêtes HTTP, au lieu d'en ouvrir une par requête | P06 |
+| constructeur, destructeur | *constructor, destructor* | fonctions d'une classe C++ appelées à la création d'un objet et, automatiquement, à sa disparition (fin de son bloc) | P14 |
 | containerd | — | moteur de conteneurs (celui que Docker utilise en dessous, et que k3s embarque) ; son outil en ligne de commande est `ctr` | P12 |
 | conteneur | *container* | groupe de programmes isolé qui partage le noyau de la machine hôte (LXC, Docker) ; pour Docker, lancé à partir d'une image (P03 §1) | P01 |
 | contexte de build | *build context* | dossier envoyé au moteur de construction par `docker build` ; `COPY` ne copie que depuis lui | P03 |
@@ -118,6 +128,7 @@
 | débit | *throughput* | nombre de requêtes (ou de prédictions) traitées par seconde | P06 |
 | débordement, annulation | *overflow, underflow* | un résultat trop grand devient `inf`, un résultat trop petit devient 0 (float16 : au-delà de 65 504, sous $3 \times 10^{-8}$) | P07 |
 | décalage (tenseur) | *storage offset* | position, dans le stockage, du premier élément d'un tenseur (`storage_offset()`) | P07 |
+| décalage entraînement-service | *training-serving skew* | différence entre le traitement des données à l'entraînement et en production (par exemple deux façons de réduire une image), qui change les prédictions | P14 |
 | découpage stratifié | *stratified split* | découpage qui garde la même proportion de chaque classe dans chaque partie | P08 |
 | DeepSpeed | — | bibliothèque d'entraînement distribué de Microsoft, qui réalise ZeRO et le déchargement des états vers le CPU ou un disque | P10 |
 | délégué (LiteRT) | *delegate* | composant auquel l'interpréteur LiteRT confie des opérations : XNNPACK sur CPU, ou le GPU, ou une puce d'IA | P13 |
@@ -155,12 +166,16 @@
 | échelle logarithmique | *log scale* | tirage d'un hyperparamètre avec autant d'essais par ordre de grandeur (`log=True`) | P05 |
 | échouer tôt | *fail fast* | refuser de démarrer (ou s'arrêter) dès qu'une condition nécessaire manque, plutôt que de continuer en produisant des erreurs | P06 |
 | écriture atomique | *atomic write* | écriture d'un fichier dans un temporaire du même dossier, puis renommage (`os.replace`) : le nom désigne toujours un fichier complet, l'ancien ou le nouveau | P08 |
+| édition de liens | *linking* | étape (`ld`) qui rassemble fichiers objets et bibliothèques en un exécutable et relie chaque symbole à sa définition ; son erreur type : `undefined reference` | P14 |
 | efficacité (passage à l'échelle) | *scaling efficiency* | $E(N) = S(N)/N$ ; 100 % si N processeurs vont N fois plus vite | P10 |
+| Eigen | — | bibliothèque d'en-têtes C++ d'algèbre linéaire ; matrices rangées par colonnes par défaut | P14 |
+| Eigen::Map | — | matrice Eigen posée sur une mémoire existante (un `std::vector`, un tableau NumPy), sans copie | P14 |
 | élagage | *pruning* | arrêt anticipé d'un essai d'Optuna dont les valeurs intermédiaires sont moins bonnes que celles des autres | P05 |
 | élagage (des poids) | *weight pruning* | mettre des poids d'un réseau à zéro, les plus petits en valeur absolue (par magnitude), un par un (non structuré) ou par canaux entiers (structuré), global ou par couche | P11 |
 | élagage de partitions | *partition pruning* | lecture d'un dataset partitionné qui n'ouvre que les dossiers dont la valeur correspond au filtre | P04 |
 | empreinte | *hash* | suite de caractères de taille fixe calculée à partir d'un contenu (MD5, SHA-256) ; un octet changé change toute l'empreinte | P04 |
 | émulation (d'un type) | *emulation* | calcul d'un type que le matériel ne sait pas faire (bfloat16 sur une T4 ou sur un Xeon sans AMX) par des conversions et du code générique : juste, mais lent | P09 |
+| en-tête (C++) | *header* | fichier (`.hpp`, `.h`) de déclarations qu'un fichier source inclut par `#include` | P14 |
 | en-tête HTTP | *HTTP header* | ligne `Nom: valeur` envoyée avant le contenu d'une requête ou d'une réponse ; `Host` donne le nom du serveur visé | P05 |
 | encodage par dictionnaire | *dictionary encoding* | remplacement de chaque valeur d'une colonne par un petit code, quand il y a peu de valeurs distinctes | P04 |
 | endpoint, route | *endpoint, route* | une route est une méthode HTTP et un chemin (`POST /predict`) ; l'endpoint est la fonction qui y répond | P06 |
@@ -181,6 +196,7 @@
 | fiche des données | *data card, datasheet* | page qui documente un jeu de données : provenance, contenu, défauts connus, conditions d'usage, comment le reproduire | P04 |
 | fichier .keras | — | archive zip d'un modèle Keras : architecture (JSON), poids, configuration de compilation ; se recharge sous n'importe quel backend | P13 |
 | fichier de verrouillage | *lock file* | fichier (`uv.lock`) qui fixe les versions exactes de toutes les dépendances, indirectes comprises | P02 |
+| fichier objet | *object file* | fichier `.o` produit par la compilation d'un fichier source : du code machine dont certains symboles restent à relier | P14 |
 | fine-tuning | — (affinage) | réentraîner un modèle pré-entraîné sur une nouvelle tâche, souvent avec un learning rate plus petit pour la backbone | PJ2 |
 | fixture | — | fonction pytest qui prépare ce dont un test a besoin (`tmp_path`, `capsys`, `monkeypatch`) ; le test la reçoit en paramètre | P02 |
 | Flax, Optax | — | bibliothèques au-dessus de JAX : réseaux de neurones (API NNX) et optimiseurs | P13 |
@@ -315,6 +331,7 @@
 | modèle (de VM) | *template* | VM figée qui sert de point de départ ; on la clone, on ne la démarre plus | P01 |
 | modèle journalisé | *logged model* | modèle sauvegardé avec un run MLflow, rechargeable par `runs:/<run_id>/model` ; à ne pas confondre avec un modèle inscrit au registre (*registered model*) | P05 |
 | modèle séquentiel, fonctionnel (Keras) | *Sequential, functional model* | une pile de couches ; un graphe d'appels de couches sur des tenseurs symboliques (`keras.Input`, puis `keras.Model(inputs, outputs)`) | P13 |
+| module d'extension | *extension module* | fichier `.so` compilé que Python importe comme un module (suffixe `.cpython-313-x86_64-linux-gnu.so`) | P14 |
 | moindre privilège | *least privilege* | règle qui ne donne à chaque programme que les droits dont il a besoin (une clé Garage limitée au bucket de MLflow) | P05 |
 | `mon_travail/` | — | le seul dossier où l'apprenant écrit ; Claude n'y écrit jamais | P00 |
 | monter (un disque) | *to mount* | rattacher un disque à un dossier (`/data`) ; `/etc/fstab` liste les montages du démarrage | P01 |
@@ -334,6 +351,7 @@
 | norme des gradients | *gradient norm* | longueur du vecteur de tous les gradients réunis ; journalisée pour voir explosions et disparitions (`clip_grad_norm_` la rend) | P08 |
 | noyau | *kernel* | cœur du système d'exploitation, qui gère le matériel | P01 |
 | noyau de calcul | *kernel* | fonction compilée qui exécute une opération (une addition, un produit de matrices) sur le processeur ou le GPU ; rien à voir avec le noyau du système d'exploitation | P07 |
+| NuGet | — | le dépôt de paquets de l'écosystème .NET ; Microsoft y publie aussi la bibliothèque C++ d'ONNX Runtime | P14 |
 | nœud | *node* | une machine d'un entraînement distribué ; `torchrun --nnodes`, `--node-rank` | P10 |
 | nœud (Kubernetes) | *node* | une machine du cluster ; le serveur porte le plan de contrôle (API, état, ordonnanceur), un agent fait tourner des pods | P12 |
 | `NULL` | — | la valeur manquante du SQL ; toute comparaison avec elle vaut « inconnu » (`IS NULL` pour la tester) | P04 |
@@ -353,6 +371,7 @@
 | Optuna | — | bibliothèque Python d'optimisation d'hyperparamètres : études, essais, échantillonneurs (TPE), élagueurs | P05 |
 | oracle | *oracle* | implémentation de confiance (NumPy, scikit-learn, PyTorch…) à laquelle un test compare le résultat d'un code | P00 |
 | orchestrateur | *orchestrator* | programme qui lance et surveille des conteneurs (Docker Compose, Kubernetes) ; Kubernetes les redémarre et répartit le trafic selon leur santé | P06 |
+| ordre par colonnes, par lignes | *column-major, row-major order* | rangement en mémoire d'une matrice colonne après colonne (Eigen, Fortran) ou ligne après ligne (l'ordre C de NumPy et PyTorch) | P14 |
 | padding (remplissage) | *padding* | valeurs ajoutées après la fin des séquences courtes pour former un tenseur rectangulaire ; un masque dit lesquelles ignorer | P08 |
 | pandera | — | bibliothèque Python de validation : un schéma de colonnes, de types et de règles, vérifié sur un `DataFrame` | P04 |
 | paquet installable | *installable package* | projet qui déclare dans `pyproject.toml` comment l'installer ; une fois installé, il s'importe de partout | P02 |
@@ -380,12 +399,14 @@
 | poignée (hook) | *handle* | objet rendu par `register_…_hook`, dont `remove()` retire le hook | P07 |
 | point d'équilibre (roofline) | *ridge point, machine balance* | plafond de calcul divisé par la bande passante, en FLOP par octet : en dessous, une opération est limitée par la mémoire | P09 |
 | point zéro | *zero point* | dans une quantification affine, l'entier qui représente le réel 0 : $q = \text{arrondi}(x/s) + z$ | P07 |
+| pointeur intelligent | *smart pointer* | objet C++ qui possède un objet alloué et le détruit lui-même : `std::unique_ptr` (un propriétaire), `std::shared_ptr` (plusieurs) | P14 |
 | Polars | — | bibliothèque de `DataFrame` écrite en Rust, sur Arrow, multicœur, avec un mode paresseux | P04 |
 | pont réseau | *bridge* | commutateur virtuel (`vmbr0`) qui relie les VM au réseau physique | P01 |
 | port | *port* | numéro (1 à 65535) qui désigne un service sur une machine : 22 pour SSH, 8006 pour Proxmox | P01 |
 | PostgreSQL | — | système de gestion de base de données relationnel en mode client-serveur (port 5432), avec transactions et contraintes | P04 |
 | pre-commit | — | outil qui lance des contrôles (ruff, espaces, YAML) avant chaque commit, et refuse le commit s'ils échouent | P02 |
 | précision mixte | *mixed precision* | calculs en float16 ou bfloat16 pour la vitesse, poids maîtres et accumulations en float32 pour la justesse | P07 |
+| préprocesseur | *preprocessor* | première passe de la compilation : `#include` recopie un fichier, `#pragma once` empêche de le recopier deux fois | P14 |
 | processus | *process* | programme en cours d'exécution, identifié par son PID | P01 |
 | profileur | *profiler* | outil qui enregistre le début et la durée de chaque opération d'un programme ; celui de PyTorch est `torch.profiler` | P09 |
 | Prometheus | — | base de données de métriques : lit régulièrement la page `/metrics` des cibles (*scrape*), garde les séries, évalue les règles d'alerte | P12 |
@@ -397,6 +418,7 @@
 | PTQ | *post-training quantization* | quantification d'un modèle déjà entraîné, sans réentraînement, dynamique ou statique | P11 |
 | publier un port | *publish a port* | relier un port de l'hôte à un port d'un conteneur (`-p 127.0.0.1:8000:8000`) | P03 |
 | pull request | *PR, merge request* | page GitHub qui propose de fusionner une branche : modifications, CI, commentaires et approbation | P02 |
+| pybind11 | — | bibliothèque d'en-têtes qui expose des fonctions et des classes C++ à Python (`PYBIND11_MODULE`, `m.def`, `py::array_t`) | P14 |
 | pydantic | — | bibliothèque Python de validation de données à partir de classes annotées (`BaseModel`, `Field`) | P06 |
 | `pyproject.toml` | — | fichier standard de configuration d'un projet Python : nom, dépendances, commande fournie, réglages des outils | P02 |
 | PYTHONHASHSEED | — | variable d'environnement qui fixe la graine de `hash()` des chaînes, lue au démarrage de Python ; elle fixe l'ordre des `set` | P05 |
@@ -410,6 +432,7 @@
 | quantification symétrique, asymétrique | *symmetric, asymmetric quantization* | symétrique : point zéro 0 et $s = \max|x| / 127$ ; asymétrique : point zéro quelconque, pour une plage décalée | P11 |
 | quantile, centile | *quantile, percentile* | valeur sous laquelle se trouve une proportion donnée des observations ; le p95 (95ᵉ centile) laisse 95 % des valeurs en dessous | P04 |
 | queue de latence | *tail latency* | les latences les plus longues d'un service (au-delà du p95, du p99), celles que vivent les clients malchanceux | P06 |
+| RAII | *Resource Acquisition Is Initialization* | règle du C++ : une ressource est prise par le constructeur d'un objet et rendue par son destructeur, à la fin de son bloc | P14 |
 | rang | *rank* | numéro d'un processus dans le groupe, de 0 à N − 1 ; le rang 0 affiche, évalue, sauvegarde | P10 |
 | rang local | *local rank* | numéro d'un processus sur sa machine, à partir de 0 ; choisit son GPU | P10 |
 | range test (du learning rate) | *LR range test, LR finder* | court entraînement où le learning rate grandit à chaque batch ; on part environ dix fois sous le minimum de la loss lissée (L. N. Smith) | P08 |
@@ -419,6 +442,7 @@
 | recouvrement | *overlap* | faire deux choses en même temps : préparer le batch suivant (workers) ou copier vers le GPU (`non_blocking=True`) pendant le calcul | P09 |
 | redirection de port locale | *local port forwarding* | tunnel SSH : un port de ton ordinateur est relié à un port de la machine distante (`LocalForward`) | P01 |
 | reduce-scatter | — | communication collective : la somme des tenseurs, dont chaque rang ne reçoit qu'un morceau | P10 |
+| référence (C++) | *reference* | second nom d'un objet existant (`T&`, `const T&`) : pas de copie ; elle « pend » si l'objet est détruit ou déplacé | P14 |
 | registre (d'images) | *registry* | serveur qui stocke et distribue des images (Docker Hub, ghcr.io, `registry:3` sur ton homelab) | P03 |
 | registre de modèles | *model registry* | catalogue de modèles nommés, avec des versions numérotées et des alias | P05 |
 | règle 3-2-1 | *3-2-1 rule* | 3 copies des données, sur 2 supports différents, dont 1 hors du lieu | P01 |
@@ -435,6 +459,7 @@
 | révision figée | *pinned revision* | identifiant de commit d'un dépôt (git, Hugging Face) qui désigne une version qui ne changera plus | P08 |
 | revue de code | *code review* | relecture d'une modification par un collègue avant sa fusion | P02 |
 | roofline | *roofline model* | modèle de performance : la vitesse atteignable d'une opération est $\min(P,\ I \times B)$ (plafond de calcul, intensité arithmétique, bande passante) | P09 |
+| rpath | *run-time search path* | chemin écrit dans un programme, où le chargeur dynamique cherche ses bibliothèques partagées (`RUNPATH` pour les éditeurs de liens récents) | P14 |
 | run | — | une exécution enregistrée dans MLflow, avec ses paramètres, métriques, tags et artefacts | P05 |
 | runner | — | machine qui exécute les jobs de la CI (prêtée par GitHub, ou auto-hébergée) | P02 |
 | S3 | *Simple Storage Service* | service de stockage objet d'Amazon, dont l'API est devenue un standard (Garage, Ceph…) | P04 |
@@ -467,6 +492,8 @@
 | SSH | *Secure Shell* | protocole et outil pour ouvrir un terminal chiffré sur une machine distante | P01 |
 | Starlette | — | bibliothèque web Python sur laquelle repose FastAPI (routes, requêtes, réponses, `TestClient`) | P06 |
 | `state_dict` | — | dictionnaire ordonné nom → tenseur des paramètres et buffers persistants d'un module : ce qu'on sauvegarde | P07 |
+| std::span | — | vue C++20 sur des éléments contigus (une adresse et une longueur), sans copie | P14 |
+| std::vector | — | tableau C++ d'éléments contigus qui peut grandir ; `push_back` peut déplacer tous les éléments | P14 |
 | stdout, stderr | *standard output, standard error* | les deux sorties texte d'un programme : les résultats, et les messages (erreurs, avertissements) | P02 |
 | stockage (Proxmox) | *storage* | emplacement déclaré dans Proxmox pour les disques, images ou sauvegardes (Directory, LVM-Thin, ZFS) | P01 |
 | stockage (tenseur) | *storage* | bloc d'éléments d'un même type, à la suite en mémoire, que partagent un tenseur et ses vues | P07 |
@@ -479,6 +506,7 @@
 | surcharge (threads) | *oversubscription* | plus de threads qui veulent calculer que de cœurs : ils alternent et se gênent | P10 |
 | surface d'attaque | *attack surface* | ensemble des points d'entrée possibles pour un attaquant ; sécuriser, c'est la réduire | P01 |
 | Swagger UI | — | page web interactive générée à partir de la description OpenAPI d'une API (`/docs` avec FastAPI) : routes, schémas et requêtes d'essai | P06 |
+| symbole | *symbol* | nom d'une fonction ou d'une variable dans un fichier objet ; `nm` les liste (`T` défini, `U` à trouver ailleurs) | P14 |
 | SyncBatchNorm | — | BatchNorm dont les statistiques sont calculées sur tous les rangs (un all-reduce par couche), sur GPU seulement | P10 |
 | synchroniser (GPU) | *synchronize* | attendre que le GPU ait fini tout ce qui est en file (`torch.cuda.synchronize()`) ; `.item()` et `print(tensor)` le font en silence | P09 |
 | `sys.path` | — | liste des dossiers où Python cherche les modules à importer ; son premier élément dépend de la façon de lancer Python | P02 |
@@ -516,8 +544,10 @@
 | Triton Inference Server | — | serveur d'inférence de NVIDIA (BSD-3) : dépôt de modèles, `config.pbtxt`, regroupement dynamique, protocole KServe v2, sur CPU et GPU | P12 |
 | typage fort (TensorRT) | *strongly typed network* | réseau dont les types des tenseurs, lus dans le fichier ONNX, décident seuls de la précision ; le seul mode de TensorRT 11 | P11 |
 | type (de colonne) | *dtype* | ce que contient une colonne et la place de chaque valeur : `int8` (1 octet), `float32` (4), `category`, `object`… | P04 |
+| type de construction | *build type* | réglage de CMake : Release (optimisé, `-O3`), Debug (`-g`, sans optimisation) | P14 |
 | type de CPU | *CPU type* | réglage d'une VM qui fixe les instructions qu'elle voit (`host` : toutes) | P01 |
 | U8S8, S8S8 | — | les types d'une quantification int8 : activations uint8 ou int8, poids int8 ; sur un Xeon avec VNNI, U8S8 est le rapide | P11 |
+| UndefinedBehaviorSanitizer (UBSan) | — | option de compilation (`-fsanitize=undefined`) qui signale à l'exécution les comportements indéfinis (débordement d'un entier signé…) | P14 |
 | URI | *Uniform Resource Identifier* | adresse de la forme `schéma:…` (`http://…`, `sqlite:///mlflow.db`, `models:/nom@alias`) | P05 |
 | UTC | *Coordinated Universal Time* | le temps universel, sans heure d'été ; celui des journaux informatiques | P04 |
 | uv | — | outil d'Astral qui installe Python, crée l'environnement et gère les dépendances d'un projet | P02 |

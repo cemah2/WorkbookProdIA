@@ -15,15 +15,23 @@ Usage inside a test file (``modules/<module>/tests/test_<theme>.py``)::
     def test_something(kata):
         m = kata("premiers_pas")          # loads katas/premiers_pas.py
         assert m.min_max_scale([1.0, 3.0]) == [0.0, 1.0]
+
+Other fixtures: ``kata_file("backup.sh")`` (path of a non-Python kata), ``expect_error``
+(an expected exception, with a message for a novice) and ``cpp_kata("ops.cpp", "P14.5")``
+(a C++ kata compiled into a Python module with pybind11).
 """
 
 from __future__ import annotations
 
+import hashlib
+import importlib.machinery
 import importlib.util
+import os
 import re
 import shutil
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 import pytest
@@ -175,6 +183,146 @@ def kata_file(request: pytest.FixtureRequest):
         return path
 
     return locate
+
+
+# ---------------------------------------------------------------------------
+# C++ katas: compiled into a Python module with pybind11 (P14)
+# ---------------------------------------------------------------------------
+
+NOT_IMPLEMENTED_CPP = re.compile(r"not implemented: (P\d{2}\.\d+)")
+_cpp_builds: dict[tuple[str, str], object] = {}
+
+
+class CppKataError(Exception):
+    """The C++ kata does not compile: the message carries the compiler's first errors."""
+
+
+class _CppModule:
+    """A compiled C++ kata, seen as a Python module.
+
+    A C++ stub throws ``std::logic_error("not implemented: P14.5")``, which pybind11 turns into
+    a ``RuntimeError``: it becomes a ``NotImplementedError`` again (⏳ for the learner). A
+    function that the module does not define yet is shown the same way.
+    """
+
+    def __init__(self, module, exercise: str) -> None:
+        self._module = module
+        self._exercise = exercise
+
+    def __getattr__(self, name: str):
+        try:
+            value = getattr(self._module, name)
+        except AttributeError:
+            raise NotImplementedError(
+                f"{self._exercise} : la fonction {name} n'est pas dans le module "
+                f"{self._module.__name__} (as-tu écrit sa ligne m.def ?)"
+            ) from None
+        if not callable(value):
+            return value
+
+        def call(*args, **kwargs):
+            try:
+                return value(*args, **kwargs)
+            except RuntimeError as error:
+                match = NOT_IMPLEMENTED_CPP.search(str(error))
+                if match:
+                    raise NotImplementedError(match.group(1)) from None
+                raise
+
+        call.__name__ = name
+        call.__doc__ = getattr(value, "__doc__", None)
+        return call
+
+
+def cpp_compiler() -> str | None:
+    """The C++ compiler to use: $CXX, else c++, else g++ (None if there is none)."""
+    return os.environ.get("CXX") or shutil.which("c++") or shutil.which("g++")
+
+
+def compile_cpp_module(source: Path, include_dir: Path, build_dir: Path) -> Path:
+    """Compile ``source`` (it holds a PYBIND11_MODULE named like the file) into an extension.
+
+    ``include_dir`` is searched by ``#include "..."``. Raise CppKataError on a compiler error.
+    """
+    import pybind11  # noqa: PLC0415 (only the C++ katas need it)
+
+    compiler = cpp_compiler()
+    if compiler is None:
+        raise FileNotFoundError("no C++ compiler")
+    build_dir.mkdir(parents=True, exist_ok=True)
+    target = build_dir / f"{source.stem}{sysconfig.get_config_var('EXT_SUFFIX')}"
+    cmd = [
+        compiler,
+        "-O2",
+        "-std=c++20",
+        "-shared",
+        "-fPIC",
+        "-fvisibility=hidden",
+        "-Wall",
+        "-Wextra",
+        f"-I{sysconfig.get_paths()['include']}",
+        f"-I{pybind11.get_include()}",
+        f"-I{include_dir}",
+        str(source),
+        "-o",
+        str(target),
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    if proc.returncode != 0:
+        lines = proc.stderr.strip().splitlines()
+        errors = [i for i, line in enumerate(lines) if "error" in line]
+        start = max(errors[0] - 2, 0) if errors else 0
+        raise CppKataError("\n".join(lines[start : start + 25]))
+    return target
+
+
+def load_extension(path: Path, module_name: str):
+    """Import a compiled extension module from its file."""
+    loader = importlib.machinery.ExtensionFileLoader(module_name, str(path))
+    spec = importlib.util.spec_from_file_location(module_name, path, loader=loader)
+    if spec is None:
+        raise ImportError(f"cannot import {path}")
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def cpp_kata(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory):
+    """Return a builder for C++ katas, compiled with pybind11 (P14).
+
+    ``cpp_kata("postprocess.cpp", "P14.5")`` compiles the kata itself (it holds its
+    ``PYBIND11_MODULE``); ``cpp_kata("preprocess.hpp", "P14.6", bindings="x_bindings.cpp")``
+    compiles ``tests/x_bindings.cpp`` of the module, which includes the kata header.
+    """
+
+    def build(name: str, exercise: str, bindings: str | None = None) -> _CppModule:
+        module_dir, path, impl = _existing_kata(request, name)
+        if cpp_compiler() is None:
+            pytest.skip("compilateur C++ absent : `sudo apt install g++` (P14, lab étape A)")
+        if importlib.util.find_spec("pybind11") is None:
+            pytest.skip("pybind11 absent : `uv pip install -r requirements.txt` (P14)")
+        source = module_dir / "tests" / bindings if bindings else path
+        digest = hashlib.sha256(path.read_bytes() + source.read_bytes()).hexdigest()[:16]
+        key = (str(source), digest)
+        if key not in _cpp_builds:
+            build_dir = tmp_path_factory.getbasetemp() / "cpp" / f"{impl}_{source.stem}_{digest}"
+            try:
+                target = compile_cpp_module(source, path.parent, build_dir)
+                _cpp_builds[key] = load_extension(target, source.stem)
+            except CppKataError as error:
+                _cpp_builds[key] = error
+        built = _cpp_builds[key]
+        if isinstance(built, CppKataError):
+            rel = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+            pytest.fail(
+                f"compilation de {rel} : attendu un module compilé, obtenu des erreurs du "
+                f"compilateur :\n{built}",
+                pytrace=False,
+            )
+        return _CppModule(built, exercise)
+
+    return build
 
 
 # ---------------------------------------------------------------------------

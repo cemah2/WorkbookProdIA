@@ -89,3 +89,13 @@ mon_travail/*/lab/api/model/
 *.keras
 *.tflite
 mon_travail/*/lab/export/
+
+# P14 lab: C++ build products (object files, libraries, programs, extra build folders)
+*.o
+*.a
+*.so
+mon_travail/*/lab/build-*/
+mon_travail/*/lab/hello/hello
+mon_travail/*/lab/hello/hello2
+mon_travail/*/lab/hello/hello_shared
+mon_travail/*/lab/exemples/s[0-9]

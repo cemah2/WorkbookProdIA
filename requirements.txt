@@ -53,6 +53,7 @@ tensorflow-cpu==2.22.0  # P13 (TensorFlow without GPU code: tf.data, SavedModel 
 jax==0.11.2           # P13 (jit, grad, vmap); 0.12.x needs numpy>=2.2, workbookIA pins numpy 2.1.3
 jaxlib==0.11.2        # P13 (JAX's compiled part, XLA on CPU)
 ai-edge-litert==2.4.1  # P13 (the LiteRT runtime: runs .tflite files, replaces tf.lite.Interpreter)
+pybind11==3.1.0       # P14 (C++ functions as Python modules; headers and CMake files, no dependency)
 
 # --- Shared with workbookIA, pulled by MLflow (P05): same versions -----
 fastapi==0.141.1
