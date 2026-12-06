@@ -84,6 +84,10 @@
 | [Eigen](https://libeigen.gitlab.io/) | l'algèbre linéaire en C++ : démarrage, tutoriel, ordre de rangement (P14) |
 | [pybind11 et NumPy](https://pybind11.readthedocs.io/en/latest/advanced/pycpp/numpy.html) | `py::array_t`, `c_style`, `forcecast`, accès `unchecked` (P14) |
 | [ONNX Runtime en C++](https://onnxruntime.ai/docs/get-started/with-cpp.html) | l'API C++ d'ONNX Runtime et ses paquets (P14) |
+| [B. Beyer et coll., *The Site Reliability Workbook*, « Alerting on SLOs »](https://sre.google/workbook/alerting-on-slos/) | SLO, budget d'erreur, taux de combustion, alertes à deux fenêtres (PJ3) |
+| [Prometheus : la fédération](https://prometheus.io/docs/prometheus/latest/federation/) et [la découverte des cibles dans Kubernetes](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#kubernetes_sd_config) | `/federate`, `honor_labels`, `kubernetes_sd_configs` et les étiquettes `__meta_kubernetes_*` (PJ3) |
+| [Kubernetes : RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) et [l'API descendante](https://kubernetes.io/docs/concepts/workloads/pods/downward-api/) | Roles, RoleBindings, ServiceAccounts ; le nom du pod dans le conteneur (PJ3) |
+| [GitHub : travailler avec le registre de conteneurs](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) et [la visibilité d'un paquet](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility) | GHCR, jetons, paquets privés et publics (PJ3) |
 
 ## Deep learning d'ingénieur (phases 3 et 5)
 

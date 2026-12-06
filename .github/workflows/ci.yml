@@ -77,3 +77,27 @@ jobs:
           uv run python -m trivision.train data.root=data data.size=64x48 model.name=trinet
           train.epochs=2 run.name=ci
       - run: uv run python -m trivision.evaluate runs/ci
+
+  # PJ3 has no reference solution: the kit itself must install from its lock, pass ruff, pass the
+  # tests of its provided code (the others wait for the learner's functions), and its example
+  # alert rules must pass promtool.
+  pj3-kit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: projets/PJ3_production/depart
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest tests/test_tools.py
+      - name: the example rules pass promtool
+        run: |
+          IMAGE=quay.io/prometheus/prometheus:v3.13.5
+          docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool "$IMAGE" check rules /m/alerts.yml
+          docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool "$IMAGE" test rules /m/alerts_test.yml

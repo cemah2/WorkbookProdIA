@@ -1,0 +1,44 @@
+name: release
+
+# Build the image of a version and push it to GHCR, when you publish a GitHub Release whose
+# tag is that version (v1, v2...). The heavy files of the model are attached to the Release;
+# their manifest is versioned in git (releases/vN.json): the workflow trusts the manifest of
+# the repository, not a file downloaded next to the model.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  packages: write                    # push to ghcr.io, nothing else
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v7      # the commit of the tag
+      # TODO (J4): replace the last step by these steps:
+      # 1. astral-sh/setup-uv@v10.4.0 with Python 3.13, then
+      #    `uv sync --locked --no-default-groups` (the API's dependencies only);
+      # 2. download the model files of the Release into model/ with the GitHub command line,
+      #    present on the runners (the step needs GH_TOKEN: ${{ github.token }} in its env):
+      #      gh release download "$TAG" --dir model --pattern model.onnx --pattern reference.npz
+      #    then copy releases/$TAG.json to model/manifest.json;
+      # 3. `uv run --no-default-groups python -m trivision_serve.release verify
+      #    model/manifest.json model`: it stops the job if a file does not match;
+      # 4. build ghcr.io/<owner in lowercase>/trivision-serve:$TAG with the three build arguments
+      #    of your Dockerfile: VERSION=$TAG, REVISION=$GITHUB_SHA, and SOURCE, the URL of the
+      #    repository ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY). In bash,
+      #    ${GITHUB_REPOSITORY_OWNER,,} is the owner in lowercase. Write IMAGE=... into
+      #    "$GITHUB_ENV": the next steps of the job see it as a variable;
+      # 5. a smoke test: run the image, wait for /health/ready (curl in a loop, 30 s at most),
+      #    check that /version says $TAG (`jq -r .version`), and POST /predict one black image
+      #    (36 864 zero bytes in base64); a last step `if: failure()` prints `docker logs`;
+      # 6. log in to ghcr.io with the GITHUB_TOKEN (P12 §6), push, and append the digest of the
+      #    pushed image (docker inspect --format '{{index .RepoDigests 0}}') to the summary of
+      #    the run, the file "$GITHUB_STEP_SUMMARY".
+      - run: echo "TODO (J4) - build, check and push the image of $TAG" && exit 1

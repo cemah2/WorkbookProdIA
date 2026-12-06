@@ -1,0 +1,9 @@
+# Grafana reads this file at start-up: the Prometheus data source, created without clicks.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy             # the Grafana server queries Prometheus (not your browser)
+    url: http://prometheus:9090
+    isDefault: true

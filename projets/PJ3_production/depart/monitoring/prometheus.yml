@@ -1,0 +1,32 @@
+# The Prometheus of the VM services (J5): it copies the series of the TriVision pods from
+# the Prometheus of the cluster (federation), evaluates YOUR rules (alerts.yml), and sends
+# the alerts to Alertmanager.
+global:
+  scrape_interval: 15s        # read every target every 15 s
+  evaluation_interval: 15s    # evaluate the rules every 15 s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # FEDERATION: GET /federate on the cluster's Prometheus returns the last value of every
+  # series that matches `match[]`, here all the series of its job trivision-api (one per
+  # pod). honor_labels keeps their labels (job, instance, pod, track, node) instead of
+  # replacing them by this job's.
+  - job_name: federate-k3s
+    honor_labels: true
+    metrics_path: /federate
+    params:
+      "match[]": ['{job="trivision-api"}']
+    static_configs:
+      # ONE node of the cluster, on the NodePort of its Prometheus (deploy/k8s/prometheus.yaml).
+      # Not two: both would return the same series, twice.
+      - targets: ["192.168.1.52:30090"]   # TODO (J5): the address of YOUR worker-1
+  - job_name: prometheus             # Prometheus watches itself too
+    static_configs:
+      - targets: ["localhost:9090"]

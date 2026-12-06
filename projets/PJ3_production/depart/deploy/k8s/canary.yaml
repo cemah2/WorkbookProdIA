@@ -1,0 +1,29 @@
+# A canary (J6): ONE pod of the new version, behind the same Service as the three stable
+# pods (the Service selects app: trivision-api only): it receives about a quarter of the
+# traffic. Compare with `python -m trivision_serve.canary`, then promote or delete it.
+#   kubectl apply -f deploy/k8s/canary.yaml
+#   kubectl delete -f deploy/k8s/canary.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trivision-api-canary
+  namespace: trivision
+  labels: {app: trivision-api}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: trivision-api, track: canary}
+  template:
+    metadata:
+      labels: {app: trivision-api, track: canary}
+      # TODO (J6): the same scrape annotation as the stable pods
+    spec:
+      containers:
+        - name: api
+          # TODO (J6): the NEW version (same image name as the stable one, another tag)
+          image: ghcr.io/OWNER/trivision-serve:TODO
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          # TODO (J6): the same env, resources and probes as the stable pods: a canary differs
+          # by its version ONLY, otherwise the comparison says nothing about the version.

@@ -1,0 +1,54 @@
+# The monitoring of TriVision, on the VM services (J5): the stack of P12 without the API (the
+# API now runs on k3s), with YOUR alert rules. On services, in a copy of this folder:
+#   cp .env.example .env   (then choose the Grafana password)
+#   docker compose up -d --wait
+# Every port listens on the loopback of services only: reach them by SSH tunnels (P01).
+name: pj3-monitoring
+
+services:
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.13.5   # LTS line (long-term support, to July 2027)
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=35d   # an SLO over 30 days needs 30 days of history
+      - --web.enable-lifecycle              # curl -X POST localhost:9090/-/reload rereads the rules
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.35.1
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "127.0.0.1:9093:9093"
+    restart: unless-stopped
+
+  alert-log:                            # stands for a chat or an on-call tool: prints alerts
+    image: python:3.13-slim
+    command: ["python", "-u", "/alert_log.py"]
+    volumes:
+      - ./alert_log.py:/alert_log.py:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.2.7
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

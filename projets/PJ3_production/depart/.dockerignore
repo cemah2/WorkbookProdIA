@@ -1,0 +1,7 @@
+# Send to `docker build` only what the image needs (see Dockerfile).
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!model/

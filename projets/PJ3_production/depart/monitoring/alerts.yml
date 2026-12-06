@@ -1,0 +1,65 @@
+# YOUR rules (J6), evaluated by the Prometheus of services every 15 s on the federated series.
+# Check them, then test them, with promtool (the checker shipped in Prometheus's image):
+#   docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool \
+#     quay.io/prometheus/prometheus:v3.13.5 check rules /m/alerts.yml
+#   docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool \
+#     quay.io/prometheus/prometheus:v3.13.5 test rules /m/alerts_test.yml
+# A RECORDING rule (`record:`) computes a query every 15 s and stores its result as a new
+# series: the alerts and the dashboard read it instead of recomputing it.
+groups:
+  - name: trivision-sli
+    rules:
+      # The two objectives, written ONCE: the alerts and the dashboard read them. vector(x) is
+      # a series without labels whose value is x.
+      # TODO (J6): the `availability` and the `latency_target` of YOUR conf/budget.yaml
+      # (tests/test_deploy.py compares them).
+      - record: trivision:availability_objective
+        expr: vector(0.995)
+      - record: trivision:latency_objective
+        expr: vector(0.99)
+
+      # The share of /predict requests answered with a 5xx, over the last 5 minutes.
+      - record: trivision:predict_error_ratio:rate5m
+        expr: |
+          sum(rate(trivision_http_requests_total{route="/predict", status=~"5.."}[5m]))
+            / sum(rate(trivision_http_requests_total{route="/predict"}[5m]))
+
+      # TODO (J6): the same ratio over 30m, 1h and 6h, with these names (the dashboard and
+      # your alerts use them): trivision:predict_error_ratio:rate30m, ...:rate1h, ...:rate6h.
+
+      # TODO (J6): the LATENCY SLI, as a ratio of slow requests over 5m and 1h, named
+      # trivision:predict_slow_ratio:rate5m and ...:rate1h: one minus the share of requests
+      # answered within YOUR latency_ms (the bucket le="0.05" for 50 ms), that is the rate of
+      # trivision_http_request_duration_seconds_bucket{route="/predict", le="0.05"} divided by
+      # the rate of trivision_http_request_duration_seconds_count{route="/predict"}.
+
+  - name: trivision-alerts
+    rules:
+      # Example, complete: the alert that says that every other alert is blind. `or` keeps the
+      # series of either side; absent(x) returns 1 when x has NO series at all (the target
+      # vanished from the configuration): `== 0` alone would then say nothing.
+      - alert: TriVisionMonitoringBlind
+        expr: up{job="federate-k3s"} == 0 or absent(up{job="federate-k3s"})
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: services no longer reads the cluster's Prometheus; the other alerts are blind
+          runbook: docs/RUNBOOK.md#trivisionmonitoringblind
+
+      # TODO (J6), one rule each, with `severity` (page or ticket), a `summary` and the link to
+      # its entry of docs/RUNBOOK.md (`runbook`). The three burn-rate alerts have NO `for`:
+      # their short window already filters the noise, and a `for` would only delay them (the
+      # SRE Workbook advises against it). `a > x and b > x` returns the series of `a` only
+      # when `b` exceeds its threshold too; scalar(...) turns the objective into a number:
+      # - TriVisionErrorBudgetFastBurn (page): the error ratio over 1h AND over 5m above
+      #   14.4 x (1 - objective) (python -m trivision_serve.slo plan prints the thresholds);
+      # - TriVisionErrorBudgetSlowBurn (ticket): over 6h AND over 30m above 6 x (1 - objective);
+      # - TriVisionLatencyBudgetFastBurn (page): the same as the first, on the slow ratio,
+      #   with YOUR latency_target;
+      # - TriVisionPodsDown (page): fewer than 2 pods of the stable track scraped successfully
+      #   (sum of `up{job="trivision-api", track="stable"}`), for 3 minutes; when every pod is
+      #   gone, that sum has no series at all: add `or absent(up{job="trivision-api",
+      #   track="stable"})`;
+      # - TriVisionInputDrift (ticket): the PSI of P12 (trivision_input_psi), above 0.25 for
+      #   10 minutes, one alert per feature (`max by (feature)`).

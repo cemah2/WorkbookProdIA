@@ -1,0 +1,15 @@
+# PJ3 (from P12, lab, step E): where the alerts go. Here, one receiver: the alert-log service (a
+# webhook: Alertmanager POSTs a JSON document). In a company: a chat channel, an e-mail,
+# or an on-call tool that phones the engineer on duty.
+route:
+  receiver: alert-log
+  group_by: [alertname]
+  group_wait: 10s           # wait 10 s to group alerts that fire together
+  group_interval: 1m
+  repeat_interval: 1h       # remind every hour while the alert is still firing
+
+receivers:
+  - name: alert-log
+    webhook_configs:
+      - url: http://alert-log:5001/
+        send_resolved: true   # also say when the problem is over

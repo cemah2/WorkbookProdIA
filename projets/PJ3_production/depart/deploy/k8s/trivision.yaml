@@ -1,0 +1,70 @@
+# The TriVision API on k3s (J5): a namespace, a Deployment of the STABLE version, a Service.
+#   kubectl apply --dry-run=server -f deploy/k8s/trivision.yaml   (checked by the cluster)
+#   kubectl apply -f deploy/k8s/trivision.yaml
+# Start from your manifest of P12 (lab, step G); every TODO is checked by tests/test_deploy.py.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trivision
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trivision-api
+  namespace: trivision
+  labels: {app: trivision-api}
+spec:
+  replicas: 3                      # TODO (J5): at least 2 (one pod lost must not stop the line)
+  revisionHistoryLimit: 5          # keep 5 old versions for `kubectl rollout undo`
+  selector:
+    matchLabels: {app: trivision-api, track: stable}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0            # never fewer ready pods than `replicas` during an update
+  template:
+    metadata:
+      labels: {app: trivision-api, track: stable}
+      # TODO (J5): the annotation that asks the cluster's Prometheus to scrape this pod
+      #   (deploy/k8s/prometheus.yaml keeps only the pods annotated prometheus.io/scrape: "true")
+    spec:
+      containers:
+        - name: api
+          # TODO (J5): your image in GHCR, owner in lowercase, versioned (never latest):
+          #   ghcr.io/<your-login-in-lowercase>/trivision-serve:v1
+          image: ghcr.io/OWNER/trivision-serve:TODO
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            # TODO (J5): three variables (api.py, "Settings"):
+            # - TRIVISION_THREADS: the `threads` of conf/budget.yaml (as a string, "2");
+            # - TRIVISION_MAX_IN_FLIGHT: your shedding limit, measured at J3 (a string);
+            # - POD_NAME: the name of the pod, given by Kubernetes (the "downward API"):
+            #     valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - {name: TRIVISION_THREADS, value: "TODO"}
+          resources:
+            # TODO (J5): from YOUR measures (J3: memory of the API in its container):
+            #   requests: cpu and memory (what the scheduler reserves for the pod);
+            #   limits: memory (above it, the container is killed: OOMKilled, P12).
+            requests: {}
+            limits: {}
+          readinessProbe:          # receives traffic only once the model is loaded and checked
+            httpGet: {path: /health/ready, port: http}
+            periodSeconds: 5
+          livenessProbe:           # restarted if it stops answering
+            httpGet: {path: /health/live, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trivision-api
+  namespace: trivision
+spec:
+  type: NodePort                   # reachable on port 30080 of every node
+  selector: {app: trivision-api}   # stable AND canary pods: both receive traffic
+  ports:
+    - {name: http, port: 80, targetPort: http, nodePort: 30080}

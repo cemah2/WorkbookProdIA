@@ -1,0 +1,22 @@
+# What TriVision promises, written BEFORE the first measure (J1; P11 §6: a budget chosen after
+# seeing the results always ends up fitting them). Replace every null by your value, and say
+# why in your README. The commands refuse to run while a value they need is still null.
+
+# The release gate (J2): a candidate model ships only if it meets EVERY line, measured on the
+# VM dev by `python -m trivision_serve.release check` against the reference model.
+model:
+  threads: 2                # ONNX Runtime threads of ONE pod (TRIVISION_THREADS of the Deployment)
+  p99_ms: null              # p99 latency of ONE image (batch 1), in ms, with `threads` threads
+  min_accuracy: null        # validation accuracy, absolute floor (PJ2's objective was 0.85)
+  max_accuracy_drop: null   # largest loss of accuracy against the reference model (fp32)
+  min_agreement: null       # share of validation images given the class of the reference model
+  max_rss_mb: null          # peak memory of a process that loads the model and predicts (MB)
+
+# The service level objectives of the API (J6): what the sorting line is promised, over a
+# rolling period. They set the alert thresholds (python -m trivision_serve.slo plan).
+service:
+  period_days: 30
+  availability: null        # share of /predict requests answered without a 5xx, e.g. 0.995
+  latency_ms: null          # threshold of the latency SLI: one of the histogram buckets
+                            # (5, 10, 25, 50, 100, 250, 500, 1000 or 2500 ms)
+  latency_target: null      # share of /predict requests answered in at most latency_ms

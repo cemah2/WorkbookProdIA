@@ -1,0 +1,28 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read                         # read the code, nothing else
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15                    # a stuck test fails the job instead of running for hours
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked              # fails if uv.lock does not match pyproject.toml
+      # TODO (J1): ruff, check then format (P02), before the tests.
+      - run: uv run pytest                 # a tiny ONNX model: no PJ2 model, no real data
+
+  # TODO (J6): a second job `rules`, at the same level as `test`, that checks YOUR alert rules
+  # with promtool, in the image of Prometheus (the runners of GitHub have Docker):
+  #   docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool \
+  #     quay.io/prometheus/prometheus:v3.13.5 check rules /m/alerts.yml
+  # then the same with `test rules /m/alerts_test.yml` (your promtool tests).

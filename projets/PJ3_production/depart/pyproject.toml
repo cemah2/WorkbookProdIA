@@ -1,0 +1,61 @@
+[project]
+name = "trivision-serve"
+version = "0.1.0"
+description = "TriVision in production: an optimized ONNX model under a CPU latency budget, served, deployed on k3s, watched."
+readme = "README.md"
+requires-python = ">=3.13"
+# What the API needs at run time: the Docker image installs only these (--no-default-groups).
+dependencies = [
+    "fastapi==0.141.1",
+    "uvicorn==0.55.0",
+    "pydantic==2.13.5",
+    "numpy==2.1.3",
+    "scipy==1.16.3",
+    "onnxruntime==1.32.0",
+    "prometheus-client==0.26.0",
+    "pyyaml==6.0.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "trivision_serve"
+
+[dependency-groups]
+# Read the PJ2 cache and best.pt, export to ONNX, quantize: on the VM dev, not in the image.
+export = [
+    "torch==2.11.0",
+    "torchvision==0.26.0",
+    "onnx==1.23.2",
+    "onnxscript==0.7.2",
+]
+# Development tools; httpx2 is FastAPI's test client and the client of the traffic tools.
+dev = ["pytest==8.4.2", "ruff==0.17.6", "httpx2==2.16.2"]
+
+[tool.uv]
+default-groups = ["dev", "export"]
+# The VM dev and the CI runners are Linux x86-64: no need to lock wheels for other systems.
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+# PyTorch's CPU wheels (no CUDA libraries of several gigabytes), as in PJ2.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true  # only torch and torchvision come from this index
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]  # the rules of P02 (lab, step C)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,18 @@
+# Python and tools
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+# Data, weights, models and measures: never versioned (the models go to GitHub Releases)
+data/
+artifacts/
+model/
+results/
+*.pt
+*.pth
+*.onnx
+*.npz
+# Secrets
+.env
+*.kubeconfig

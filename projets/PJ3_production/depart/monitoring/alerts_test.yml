@@ -1,0 +1,50 @@
+# YOUR tests of the rules (J6): promtool replays series written by hand against alerts.yml.
+#   docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool \
+#     quay.io/prometheus/prometheus:v3.13.5 test rules /m/alerts_test.yml
+# Notation of the values: '1x8' is 1 repeated 9 times (the first value, then 8 more), one per
+# `interval`; '0+10x6' is 0, 10, 20... 60 (a counter that grows by 10 per interval).
+# For each alert, at least two checks (two `eval_time` of `alert_rule_test`): one where it must
+# fire, and one where it must stay silent (before its time, or under its threshold). A long
+# window needs its history: to test the slow burn (6 h), write 6 h of healthy traffic first.
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # Example, complete: the federation answers for 2 minutes, then stops.
+  - interval: 15s
+    input_series:
+      - series: 'up{job="federate-k3s", instance="192.168.1.52:30090"}'
+        values: '1x8 0x24'
+    alert_rule_test:
+      - eval_time: 3m          # down since 2m15s: 45 s, pending (for: 2m), not firing yet
+        alertname: TriVisionMonitoringBlind
+        exp_alerts: []
+      - eval_time: 5m          # down for 2m45s: firing
+        alertname: TriVisionMonitoringBlind
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              job: federate-k3s
+              instance: 192.168.1.52:30090
+            exp_annotations:
+              summary: services no longer reads the cluster's Prometheus; the other alerts are blind
+              runbook: docs/RUNBOOK.md#trivisionmonitoringblind
+
+  # Example, complete: a recording rule checked by its value. 100 requests per 15 s, 10 of
+  # them in error: the error ratio over 5 minutes is 0.1.
+  - interval: 15s
+    input_series:
+      - series: 'trivision_http_requests_total{route="/predict", status="200"}'
+        values: '0+90x40'
+      - series: 'trivision_http_requests_total{route="/predict", status="500"}'
+        values: '0+10x40'
+    promql_expr_test:
+      - expr: trivision:predict_error_ratio:rate5m
+        eval_time: 8m
+        exp_samples:
+          - labels: 'trivision:predict_error_ratio:rate5m'
+            value: 0.1
+
+  # TODO (J6): your tests, at least two checks per alert you wrote (it fires; it stays silent).

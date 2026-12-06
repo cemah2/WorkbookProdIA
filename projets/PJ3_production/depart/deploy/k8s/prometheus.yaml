@@ -1,0 +1,129 @@
+# A small Prometheus INSIDE the cluster (J5, provided): it finds the TriVision pods by asking
+# the Kubernetes API, scrapes each pod's /metrics every 15 s, and exposes the result on the
+# NodePort 30090. The Prometheus of the VM services (P12) then copies these series from it
+# ("federation", monitoring/prometheus.yml), and keeps the alerts, Alertmanager and Grafana.
+#   kubectl apply -f deploy/k8s/prometheus.yaml
+#
+# Why not let the Prometheus of services scrape the pods directly? It cannot reach them: the
+# pods' addresses (10.42.x.x) exist only inside the cluster, and through the Service each
+# scrape would land on a random pod (its counters would jump from one pod's to another's).
+#
+# Rights: least privilege. The ServiceAccount (the identity of the Prometheus pod in the
+# cluster) gets a Role limited to the namespace trivision: read the pods, nothing else.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: trivision
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prometheus-discovery
+  namespace: trivision
+rules:
+  - apiGroups: [""]                # the core group: pods, services...
+    resources: [pods]
+    verbs: [get, list, watch]      # read only
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus-discovery
+  namespace: trivision
+subjects:
+  - {kind: ServiceAccount, name: prometheus, namespace: trivision}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: prometheus-discovery
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: trivision
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      external_labels:
+        cluster: k3s-homelab         # added to every series that leaves (federation)
+    scrape_configs:
+      - job_name: trivision-api      # the job name of P12: the dashboard and alerts use it
+        kubernetes_sd_configs:
+          - role: pod                # one target per declared port of each pod...
+            namespaces:
+              names: [trivision]     # ...of this namespace only (what the Role allows)
+        relabel_configs:
+          # keep the pods annotated prometheus.io/scrape: "true"...
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            regex: "true"
+            action: keep
+          # ...on their port named http...
+          - source_labels: [__meta_kubernetes_pod_container_port_name]
+            regex: http
+            action: keep
+          # ...and running (a finished or pending pod has nothing to say)
+          - source_labels: [__meta_kubernetes_pod_phase]
+            regex: Running
+            action: keep
+          # labels that help reading the series: which pod, which track, which node
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          - source_labels: [__meta_kubernetes_pod_label_track]
+            target_label: track
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: node
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: trivision
+  labels: {app: prometheus}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: prometheus}
+  strategy:
+    type: Recreate                 # one Prometheus at a time on its data
+  template:
+    metadata:
+      labels: {app: prometheus}
+    spec:
+      serviceAccountName: prometheus
+      containers:
+        - name: prometheus
+          image: quay.io/prometheus/prometheus:v3.13.5   # the LTS line of P12
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=2d   # a buffer: the history lives on services
+          ports:
+            - {name: web, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /-/ready, port: web}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 200Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus}
+            - {name: data, mountPath: /prometheus}
+      volumes:
+        - name: config
+          configMap: {name: prometheus-config}
+        - name: data
+          emptyDir: {}             # lost if the pod moves: fine for a 2-day buffer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: trivision
+spec:
+  type: NodePort
+  selector: {app: prometheus}
+  ports:
+    - {name: web, port: 9090, targetPort: web, nodePort: 30090}
