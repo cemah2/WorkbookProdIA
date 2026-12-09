@@ -1,0 +1,108 @@
+P17 · Sorties de référence du lab, machine de génération (9 décembre 2026)
+========================================================================
+
+Machine : VM de 2 vCPU partagés, Intel(R) Xeon(R) Processor @ 2.80GHz, 7,8 Gio, Python 3.13,
+torch 2.11.0+cpu, tokenizers 0.23.3, transformers 5.21.0, numpy 2.1.3. Katas : la référence.
+Données dans /tmp/p17gen/data (au lieu de /data/tinystories, option --root / --data).
+
+--- Étape B : python tinystories.py   (fichiers déjà téléchargés : pas de lignes « downloading »)
+tinystories-train.parquet: 248,731,111 bytes, SHA-256 OK
+tinystories-val.parquet: 9,989,127 bytes, SHA-256 OK
+stories: 529,930 in the training shard, 21,990 for validation
+tokenizer: 4096 tokens, trained in 5.3 s
+example: ['Once', 'Ġupon', 'Ġa', 'Ġtime', ',', 'Ġthere', 'Ġwas', 'Ġa', 'Ġlittle', 'Ġgirl', 'Ġnamed', 'ĠLily', '.']
+encoded in 28.1 s: {"revision": "f54c09fd23315a6f9c86f9dc80f725de7d8f9c64", "vocab_size": 4096, "train_stories": 150000, "train_tokens": 34240209, "val_stories": 21990, "val_tokens": 4885461, "chars_per_token": 3.933}
+
+--- Étape C : python train.py --out runs/nano
+NanoLLM: 4,230,400 parameters without the embeddings (5,278,976 in all), dim 256, 6 layers, 8 heads, 2 kv heads, SwiGLU 704
+training: 805 steps of 4,096 tokens = 3,297,280 tokens, 2 threads, device cpu
+step 0: val loss 8.357 (ln 4096 = 8.318)
+step   100  tokens    409,600  lr 1.97e-03  train 4.025  val 3.850  ppl  46.98  3,025 tokens/s
+step   200  tokens    819,200  lr 1.81e-03  train 3.494  val 3.408  ppl  30.22  3,175 tokens/s
+step   300  tokens  1,228,800  lr 1.54e-03  train 3.307  val 3.151  ppl  23.36  3,227 tokens/s
+step   400  tokens  1,638,400  lr 1.19e-03  train 3.061  val 2.970  ppl  19.49  3,258 tokens/s
+step   500  tokens  2,048,000  lr 8.22e-04  train 2.899  val 2.835  ppl  17.03  3,335 tokens/s
+step   600  tokens  2,457,600  lr 5.03e-04  train 2.829  val 2.739  ppl  15.47  3,347 tokens/s
+step   700  tokens  2,867,200  lr 2.84e-04  train 2.755  val 2.666  ppl  14.39  3,378 tokens/s
+step   800  tokens  3,276,800  lr 2.00e-04  train 2.754  val 2.624  ppl  13.79  3,408 tokens/s
+step   805  tokens  3,297,280  lr 2.00e-04  train 2.721  val 2.623  ppl  13.78  3,373 tokens/s
+RESULT {"params": 4230400, "params_all": 5278976, "tokens": 3297280, "val_loss": 2.6229, "val_ppl": 13.78, "seconds": 977.6, "flops": 83692879872000}
+
+--- python plot_runs.py runs/nano --out nano.png
+nano: 3,297,280 tokens, val loss 2.623, perplexity 13.78
+figure: /tmp/p17gen/nano_curve.png
+
+--- Étape D : python sample.py runs/nano --prompt "Once upon a time" --samples 2
+--- sample 1
+Once upon a time, there was a little girl named Lily. She loved to play with her toys. One day, she went to the park to play with her friends. Lily saw a big tree near her house and said, "Hi, I am a little boy named Max. You are a little boy. The little boy was very excited and played with his ball.
+
+One day, Max saw a big snowman with a big box of bread. He saw a big, scary dog and came to him. The dog fell on the ground and tried to climb up the ball. Max didn't like the ball
+
+--- sample 2
+Once upon a time, there was a little girl named Lily. She loved to play outside with her friends. One day, she saw a big rock on the ground. It was a big, black flower!
+
+"Look, I don't know," she said. "It's so pretty!"
+
+"Yes, I like the sound. I like my bucket!" she said.
+
+"You must be an umbrella, Lily. That is dangerous," her mom said.
+
+"Maybe it is a gift," said her mom. "It's a good idea. They can make something fun from
+
+
+--- python sample.py runs/nano --prompt "Tom and his dog" --temperature 0
+--- sample 1
+Tom and his dog are friends. They are very happy. They are friends.
+
+
+--- python check_llama.py --run runs/nano
+attention=kata: logits (2, 64, 4096), largest gap with LlamaForCausalLM 9.54e-06 (logits between -12.73 and 12.24)
+attention=sdpa: logits (2, 64, 4096), largest gap with LlamaForCausalLM 0.00e+00 (logits between -12.73 and 12.24)
+LlamaForCausalLM: 5,278,976 parameters (tied), NanoLLM: 5,278,976
+
+--- python check_llama.py   (modèle aléatoire)
+attention=kata: logits (2, 64, 4096), largest gap with LlamaForCausalLM 1.07e-06 (logits between -1.60 and 2.85)
+attention=sdpa: logits (2, 64, 4096), largest gap with LlamaForCausalLM 0.00e+00 (logits between -1.60 and 2.85)
+LlamaForCausalLM: 5,278,976 parameters (tied), NanoLLM: 5,278,976
+
+--- Étape E : python attention_cost.py
+causal attention, 8 query heads, 2 kv heads, head size 64, float32
+     T  one (8,T,T) matrix  kata: time  kata: memory  SDPA: time  SDPA: memory
+   512               8 MiB     0.006 s        41 MiB     0.005 s         4 MiB
+  1024              32 MiB     0.031 s       140 MiB     0.010 s         5 MiB
+  2048             128 MiB     0.254 s       276 MiB     0.037 s         7 MiB
+  4096             512 MiB     1.073 s      1065 MiB     0.129 s        12 MiB
+
+--- Étape F : python bench_cache.py runs/nano
+model: 5,278,976 parameters, 6 layers, 8 query heads, 2 kv heads; prompt 16 tokens; 2 threads; median of 3
+  new  no cache (s)  cache (s)  tok/s no cache  tok/s cache  speed-up  same tokens
+   32         0.173      0.084           185.1        381.0      2.1x  True
+   64         0.477      0.182           134.2        351.2      2.6x  True
+  128         1.310      0.333            97.7        384.6      3.9x  True
+  240         3.709      0.552            64.7        434.8      6.7x  True
+cache for 256 tokens: 786,432 bytes = 2 x 6 layers x 2 kv heads x 32 x 256 tokens x 4 bytes; with 8 kv heads (MHA): 3,145,728 bytes
+
+--- Étape G : python scaling.py   (lignes « step » omises)
+NanoLLM: 94,528 parameters without the embeddings (356,672 in all), dim 64, 2 layers, 4 heads, 1 kv heads, SwiGLU 192
+training: 488 steps of 4,096 tokens = 1,998,848 tokens, 2 threads, device cpu
+RESULT {"params": 94528, "params_all": 356672, "tokens": 1998848, "val_loss": 3.5602, "val_ppl": 35.17, "seconds": 115.3, "flops": 1133682622464}
+NanoLLM: 529,280 parameters without the embeddings (1,053,568 in all), dim 128, 3 layers, 4 heads, 1 kv heads, SwiGLU 352
+training: 488 steps of 4,096 tokens = 1,998,848 tokens, 2 threads, device cpu
+RESULT {"params": 529280, "params_all": 1053568, "tokens": 1998848, "val_loss": 3.0994, "val_ppl": 22.19, "seconds": 225.9, "flops": 6347701616640}
+NanoLLM: 1,574,592 parameters without the embeddings (2,361,024 in all), dim 192, 4 layers, 6 heads, 2 kv heads, SwiGLU 512
+training: 488 steps of 4,096 tokens = 1,998,848 tokens, 2 threads, device cpu
+RESULT {"params": 1574592, "params_all": 2361024, "tokens": 1998848, "val_loss": 2.872, "val_ppl": 17.67, "seconds": 396.6, "flops": 18884220420096}
+
+fit on S1, S2, S3: L = 8.561 * N^(-0.0767); S4 has 4,230,400 parameters: predicted loss 2.655. Write it down, then wait for S4.
+
+NanoLLM: 4,230,400 parameters without the embeddings (5,278,976 in all), dim 256, 6 layers, 8 heads, 2 kv heads, SwiGLU 704
+training: 488 steps of 4,096 tokens = 1,998,848 tokens, 2 threads, device cpu
+RESULT {"params": 4230400, "params_all": 5278976, "tokens": 1998848, "val_loss": 2.8608, "val_ppl": 17.48, "seconds": 595.6, "flops": 50735559475200}
+
+size  N (no emb.)     tokens  val loss     ppl  seconds
+  S1       94,528  1,998,848    3.5602   35.17      115
+  S2      529,280  1,998,848    3.0994   22.19      226
+  S3    1,574,592  1,998,848    2.8720   17.67      397
+  S4    4,230,400  1,998,848    2.8608   17.48      596
+S4: predicted 2.655, measured 2.861 (gap +0.206); fit on the four sizes: α = 0.0606
+figure: /tmp/p17gen/runs/scaling/scaling.png

@@ -4,6 +4,12 @@
 
 | Terme | Autre langue | Définition | Module |
 |---|---|---|---|
+| attention groupée (GQA) | *grouped-query attention* | chaque tête de clés et de valeurs sert un groupe de têtes de requêtes ; le KV cache est divisé par la taille du groupe, pour une qualité proche de la MHA | P17 |
+| attention multi-requêtes (MQA) | *multi-query attention* | une seule tête de clés et de valeurs pour toutes les têtes de requêtes : le plus petit KV cache, un peu de qualité en moins | P17 |
+| backend (de SDPA) | *SDPA backend* | le noyau que choisit `F.scaled_dot_product_attention` selon le matériel et les types : FlashAttention (GPU sm80 et plus), économe en mémoire (sm50 et plus), cuDNN, ou la formule (`MATH`) | P17 |
+| BPE au niveau octet | *byte-level BPE* | BPE appris sur les octets de l'UTF-8 (l'alphabet de GPT-2) : aucun caractère inconnu ; `Ġ` y note l'espace | P17 |
+| calcul optimal | *compute-optimal* | pour un budget de calcul C ≈ 6ND, le couple (paramètres, tokens) de plus petite loss ; environ 20 tokens par paramètre selon Chinchilla | P17 |
+| décodage (génération) | *decoding* | la phase qui génère un token par appel, en relisant tous les poids et le KV cache ; limitée par la mémoire | P17 |
 | `.dockerignore` | — | fichier qui liste ce que `docker build` ne doit pas envoyer dans le contexte de build | P03 |
 | 10-crop (évaluation en dix vues) | *10-crop testing* | protocole d'évaluation qui moyenne les prédictions de dix recadrages d'une image (quatre coins, le centre, et leurs miroirs) ; le papier ResNet l'utilise, torchvision évalue sur une seule vue centrale | P15 |
 | ablation | *ablation study* | expérience qui retire ou change **un seul** élément d'une recette d'entraînement, le reste fixé, pour mesurer ce qu'il apporte | PJ2 |
@@ -186,6 +192,7 @@
 | écriture atomique | *atomic write* | écriture d'un fichier dans un temporaire du même dossier, puis renommage (`os.replace`) : le nom désigne toujours un fichier complet, l'ancien ou le nouveau | P08 |
 | édition de liens | *linking* | étape (`ld`) qui rassemble fichiers objets et bibliothèques en un exécutable et relie chaque symbole à sa définition ; son erreur type : `undefined reference` | P14 |
 | efficacité (passage à l'échelle) | *scaling efficiency* | $E(N) = S(N)/N$ ; 100 % si N processeurs vont N fois plus vite | P10 |
+| effondrement du routeur | *routing collapse* | dans un MoE, quelques experts reçoivent presque tous les tokens et les autres ne servent plus ; la loss d'équilibrage l'évite | P17 |
 | Eigen | — | bibliothèque d'en-têtes C++ d'algèbre linéaire ; matrices rangées par colonnes par défaut | P14 |
 | Eigen::Map | — | matrice Eigen posée sur une mémoire existante (un `std::vector`, un tableau NumPy), sans copie | P14 |
 | élagage | *pruning* | arrêt anticipé d'un essai d'Optuna dont les valeurs intermédiaires sont moins bonnes que celles des autres | P05 |
@@ -208,13 +215,16 @@
 | étiquette (de métrique) | *label* | paire clé et valeur qui distingue les séries d'une métrique (`status="500"`) ; quelques valeurs connues d'avance seulement | P12 |
 | étiquette git | *tag* | nom fixe donné à un commit (`v1`), envoyé sur GitHub par `git push origin v1` | PJ3 |
 | étiquette locale de version | *local version label* | suffixe après `+` dans une version de paquet (`2.11.0+cpu`) : la même version, construite autrement | P07 |
+| étirement des positions (RoPE) | *RoPE scaling* | ralentir les fréquences de RoPE pour servir un contexte plus long que celui de l'entraînement (interpolation, NTK, YaRN) ; `rope_scaling` dans le `config.json` | P17 |
 | étude exploratoire, confirmatoire | *exploratory, confirmatory study* | exploratoire : on fouille librement, les résultats sont des pistes ; confirmatoire : protocole écrit d'avance, nouvelles graines, une règle de décision | P16 |
 | exécution asynchrone (JAX) | *asynchronous dispatch* | JAX rend la main avant la fin du calcul ; `block_until_ready()` attend le résultat (indispensable pour chronométrer) | P13 |
 | expérience (ML) | *experiment* | exécution d'un apprentissage : code, données, configuration, environnement et graines en entrée ; métriques et artefacts en sortie | P05 |
+| expert (MoE) | *expert* | l'un des E MLP d'un bloc de mélange d'experts ; chaque token n'en traverse que k | P17 |
 | `EXPLAIN ANALYZE` | — | commande SQL qui exécute une requête et affiche son plan d'exécution avec les durées et nombres de lignes réels | P04 |
 | fail2ban | — | service qui bannit temporairement une adresse après plusieurs échecs de connexion | P01 |
 | FastAPI | — | framework Python pour écrire des API web, qui valide les requêtes avec pydantic et documente l'API (OpenAPI) | P06 |
 | fédération (Prometheus) | *federation* | un serveur Prometheus lit sur un autre, par `/federate`, la dernière valeur des séries choisies (`match[]`) | PJ3 |
+| fenêtre glissante (attention) | *sliding-window attention* | chaque token ne voit que ses w prédécesseurs : un coût en O(Tw) ; souvent alternée avec des couches globales | P17 |
 | feuille (graphe d'autograd) | *leaf* | tenseur qui ne sort pas d'une opération enregistrée (des données, un paramètre) ; seules les feuilles qui demandent un gradient reçoivent un `.grad` | P07 |
 | fiche des données | *data card, datasheet* | page qui documente un jeu de données : provenance, contenu, défauts connus, conditions d'usage, comment le reproduire | P04 |
 | fichier .keras | — | archive zip d'un modèle Keras : architecture (JSON), poids, configuration de compilation ; se recharge sous n'importe quel backend | P13 |
@@ -222,6 +232,7 @@
 | fichier objet | *object file* | fichier `.o` produit par la compilation d'un fichier source : du code machine dont certains symboles restent à relier | P14 |
 | fine-tuning | — (affinage) | réentraîner un modèle pré-entraîné sur une nouvelle tâche, souvent avec un learning rate plus petit pour la backbone | PJ2 |
 | fixture | — | fonction pytest qui prépare ce dont un test a besoin (`tmp_path`, `capsys`, `monkeypatch`) ; le test la reçoit en paramètre | P02 |
+| FlashAttention | — | l'attention exacte calculée par tuiles en mémoire rapide, avec la softmax en ligne, sans écrire la matrice T × T : mémoire linéaire en T, moins d'accès à la mémoire principale (T. Dao et coll., 2022 ; versions 2, 3 et 4) | P17 |
 | Flax, Optax | — | bibliothèques au-dessus de JAX : réseaux de neurones (API NNX) et optimiseurs | P13 |
 | float16 | *half precision* | réel sur 2 octets, plus précis que bfloat16 mais de plage réduite (jusqu'à 65 504) | P07 |
 | float32, float64 | *single, double precision* | réels sur 4 et 8 octets (environ 7 et 16 chiffres significatifs) ; float32 est le type par défaut de PyTorch | P07 |
@@ -264,6 +275,7 @@
 | GroupNorm | *group normalization* | normalisation de chaque exemple par groupes de canaux ; `GroupNorm(1, C)` est la layer norm d'une image (tous ses canaux et pixels) | P16 |
 | handler | — | dans `logging`, l'objet qui décide où vont les messages (stderr, un fichier) | P02 |
 | HARKing | *Hypothesizing After the Results are Known* | présenter comme une hypothèse de départ ce qu'on a trouvé en fouillant les résultats | P16 |
+| HBM, SRAM (GPU) | *high-bandwidth memory*, *static RAM* | la mémoire principale d'un GPU (des dizaines de Go, centaines de Go/s ; GDDR6 sur la T4) et sa mémoire rapide intégrée aux multiprocesseurs (des Kio, bien plus rapide) | P17 |
 | healthcheck | — | commande qui dit si un conteneur est en bonne santé ; Compose peut attendre qu'un service soit `healthy` | P03 |
 | hook (PyTorch) | *hook* | fonction que PyTorch appelle pendant la passe avant ou arrière (sur un tenseur ou un module), pour observer ou modifier | P07 |
 | hook git | *git hook* | script lancé automatiquement par git à un moment donné, par exemple avant un commit | P02 |
@@ -316,6 +328,7 @@
 | kubeconfig | — | fichier (`~/.kube/config`) qui dit à `kubectl` où joindre le cluster et avec quels droits ; un secret | P12 |
 | kubectl | — | outil en ligne de commande qui parle à l'API de Kubernetes (`apply`, `get`, `describe`, `logs`, `rollout`) | P12 |
 | Kubernetes (k8s) | — | orchestrateur de conteneurs : on décrit l'état voulu dans des manifestes, ses contrôleurs le maintiennent sur plusieurs machines | P12 |
+| KV cache | *key-value cache* | les clés et valeurs de chaque couche pour les tokens déjà traités, gardées pendant la génération ; 2 × couches × têtes de clés × taille de tête × tokens × octets | P17 |
 | label smoothing | *label smoothing* | cible adoucie $(1-\varepsilon)\,\text{one-hot} + \varepsilon/K$ (convention de PyTorch) au lieu du one-hot : le modèle n'est plus récompensé pour une confiance infinie | P15 |
 | latence | *latency* | temps entre l'envoi d'une requête et la réception de sa réponse ; on la décrit par ses percentiles (p50, p95, p99) | P06 |
 | latence d'un message | *latency* | délai fixe d'un envoi, même minuscule ; temps d'un message $t \approx \alpha + M/\beta$ ($\alpha$ la latence, $\beta$ la bande passante) | P10 |
@@ -338,7 +351,9 @@
 | locust | — | outil libre de test de charge en Python : des utilisateurs simulés exécutent en boucle les tâches d'un `locustfile.py` | P06 |
 | logger | — | objet de `logging` qui produit les messages d'un module, avec un niveau (`DEBUG` à `CRITICAL`) | P02 |
 | loi d'Amdahl | *Amdahl's law* | accélérer une partie d'un programme ne réduit que **sa** part du temps : ce qui n'est pas accéléré borne le gain | P09 |
+| loi d'échelle | *scaling law* | la loss d'un modèle de langue en loi de puissance des paramètres, des tokens et du calcul (Kaplan et coll., 2020) : une droite en échelles log-log | P17 |
 | loi de Little | *Little's law* | dans un système stable, requêtes en cours = débit × latence moyenne (L = λW) | P06 |
+| loss d'équilibrage (MoE) | *load-balancing loss* | E × Σ f_e P_e (Switch Transformer) : f_e la part des choix de l'expert e, P_e sa probabilité moyenne ; vaut k si tout est uniforme | P17 |
 | loss initiale attendue | *expected initial loss* | loss d'un classifieur qui vient d'être créé : $\ln C$ pour $C$ classes, ou l'entropie des classes si le biais final vaut $\ln p_k$ | P08 |
 | LXC | *Linux Containers* | conteneur qui imite un système Linux complet, proposé par Proxmox | P01 |
 | machine interruptible | *spot, preemptible instance* | machine louée moins chère, que le fournisseur peut reprendre à tout moment ; exige des checkpoints | P08 |
@@ -350,6 +365,7 @@
 | mantisse, exposant | *significand, exponent* | les deux parties d'un réel en virgule flottante : les chiffres gardés (la précision) et la puissance de 2 (la plage) | P07 |
 | masque de remplissage | *padding mask* | tenseur de booléens de la forme d'un batch rempli : vrai sur les positions réelles, faux sur le remplissage | P08 |
 | matrice | *matrix* | dans GitHub Actions, le même job lancé avec plusieurs valeurs (plusieurs versions de Python) | P02 |
+| mélange d'experts (MoE) | *mixture of experts* | bloc où un routeur envoie chaque token vers k MLP (experts) sur E : beaucoup de paramètres, peu de calcul par token | P17 |
 | mémoire épinglée | *pinned memory, page-locked memory* | mémoire que le système ne déplace jamais ; accélère la copie vers un GPU (`pin_memory=True`), inutile sans GPU | P08 |
 | menteur constant | *constant liar* | stratégie de TPE qui compte comme mauvais les essais encore en cours, pour que des essais parallèles n'explorent pas tous le même coin (active par défaut depuis Optuna 5) | P05 |
 | merge | — | fusion de deux branches par un commit de fusion ; l'histoire réelle est conservée | P02 |
@@ -428,6 +444,7 @@
 | parallélisme en pipeline | *pipeline parallelism* | les couches du modèle sont réparties entre plusieurs GPU, que des micro-batches traversent à la file | P10 |
 | paramètre de chemin | *path parameter* | partie variable d'un chemin d'URL, déclarée entre accolades (`/known/{word}`) et passée en argument à l'endpoint | P06 |
 | paramètre, métrique, tag (MLflow) | *param, metric, tag* | un réglage écrit une fois ; un nombre mesuré, éventuellement par étape ; une étiquette libre | P05 |
+| paramètres actifs | *active parameters* | les paramètres qu'un token utilise dans un MoE (attention, k experts) ; ils fixent le calcul par token, alors que tous restent en mémoire | P17 |
 | parcimonie | *sparsity* | part des poids nuls d'un modèle ; la parcimonie 2:4 (deux poids nuls sur quatre consécutifs) est accélérée par les GPU NVIDIA depuis Ampere | P11 |
 | pare-feu | *firewall* | filtre des connexions entrantes ; `ufw` sur Ubuntu | P01 |
 | Parquet | *Apache Parquet* | format de fichier en colonnes, encodé, compressé, avec schéma et statistiques ; standard des lacs de données | P04 |
@@ -437,6 +454,7 @@
 | PATH | — | variable d'environnement qui liste les dossiers où le shell cherche les programmes | P01 |
 | PEP | *Python Enhancement Proposal* | document qui propose et décrit une évolution de Python (PEP 703, PEP 779 : Python sans GIL) | P06 |
 | Perfetto | — | visualiseur de traces qui tourne dans le navigateur (ui.perfetto.dev), sans envoyer la trace ; il lit les traces JSON de `torch.profiler` | P09 |
+| perplexité | *perplexity* | e^L, L la cross-entropy moyenne par token en nats ; ne se compare qu'entre modèles de même tokenizer | P17 |
 | pic de loss | *loss spike* | un pas où la loss (ou la norme du gradient) bondit loin au-dessus de son niveau récent ; souvent repéré par rapport à la médiane des pas précédents | P16 |
 | pickle | — | format de sérialisation de Python, qui contient des instructions de reconstruction : charger un pickle peut exécuter du code | P06 |
 | pipe | — | symbole `|` qui envoie la sortie d'une commande à l'entrée de la suivante | P01 |
@@ -456,7 +474,9 @@
 | PostgreSQL | — | système de gestion de base de données relationnel en mode client-serveur (port 5432), avec transactions et contraintes | P04 |
 | postmortem | *postmortem, incident review* | récit d'un incident (impact, chronologie, causes, actions), écrit sans chercher de coupable | PJ3 |
 | pre-commit | — | outil qui lance des contrôles (ruff, espaces, YAML) avant chaque commit, et refuse le commit s'ils échouent | P02 |
+| pré-normalisation | *pre-norm* | la normalisation au début de chaque branche d'un bloc (x + f(Norm(x))) : le chemin résiduel n'en traverse aucune | P17 |
 | précision mixte | *mixed precision* | calculs en float16 ou bfloat16 pour la vitesse, poids maîtres et accumulations en float32 pour la justesse | P07 |
+| prefill | — | le premier appel d'une génération : tout le prompt en une passe, qui remplit le KV cache | P17 |
 | préprocesseur | *preprocessor* | première passe de la compilation : `#include` recopie un fichier, `#pragma once` empêche de le recopier deux fois | P14 |
 | prépublication | *preprint* | papier mis en ligne par ses auteurs avant (ou sans) relecture, sur arXiv en général | P15 |
 | processus | *process* | programme en cours d'exécution, identifié par son PID | P01 |
@@ -478,6 +498,7 @@
 | pytree | — | structure imbriquée (dictionnaire, liste, tuple) de tableaux, acceptée par les transformations de JAX ; `jax.tree.map` agit sur chaque tableau | P13 |
 | QAT | *quantization-aware training* | réentraînement avec une fausse quantification dans le `forward` et l'estimateur straight-through dans le `backward` | P11 |
 | QDQ (format) | *QuantizeLinear, DequantizeLinear* | notation d'une quantification dans un graphe ONNX : une paire `QuantizeLinear` → `DequantizeLinear` devant chaque tenseur quantifié | P11 |
+| QK-Norm | — | une RMSNorm sur les requêtes et les clés de chaque tête avant le produit scalaire, pour la stabilité (Qwen3, Gemma 3) | P17 |
 | quantification | *quantization* | représenter des réels par des entiers (int8) et une échelle : $q = \text{arrondi}(x / s)$, $\hat{x} = q s$ | P07 |
 | quantification de la plage dynamique, entière (LiteRT) | *dynamic range, full integer quantization* | poids en int8 et calculs en float, sans données ; ou poids et activations en int8, calibrés sur un jeu représentatif | P13 |
 | quantification dynamique, statique | *dynamic, static quantization* | dynamique : la plage des activations est mesurée à chaque appel ; statique : elle est calibrée une fois, puis figée | P11 |
@@ -520,6 +541,8 @@
 | revue de code | *code review* | relecture d'une modification par un collègue avant sa fusion | P02 |
 | RMSNorm | *root mean square normalization* | la LayerNorm sans centrage : chaque exemple divisé par la racine de la moyenne de ses carrés ; la norme des grands modèles de langue | P16 |
 | roofline | *roofline model* | modèle de performance : la vitesse atteignable d'une opération est $\min(P,\ I \times B)$ (plafond de calcul, intensité arithmétique, bande passante) | P09 |
+| RoPE | *rotary position embedding* | chaque paire de coordonnées des requêtes et des clés tournée de p·θ_i : le score ne dépend que de l'écart des positions (J. Su et coll., 2021) | P17 |
+| routeur (MoE) | *router* | la couche linéaire qui donne à chaque token un score par expert ; le top-k de ses probabilités choisit les experts et leurs poids | P17 |
 | rpath | *run-time search path* | chemin écrit dans un programme, où le chargeur dynamique cherche ses bibliothèques partagées (`RUNPATH` pour les éditeurs de liens récents) | P14 |
 | run | — | une exécution enregistrée dans MLflow, avec ses paramètres, métriques, tags et artefacts | P05 |
 | runbook | — | manuel d'exploitation : pour chaque alerte, ce qu'elle signifie, comment confirmer, comment réparer, qui appeler | PJ3 |
@@ -527,6 +550,7 @@
 | S3 | *Simple Storage Service* | service de stockage objet d'Amazon, dont l'API est devenue un standard (Garage, Ceph…) | P04 |
 | sauvegarde | *backup* | copie complète d'une VM ou de données, sur un autre support (`vzdump` dans Proxmox) | P01 |
 | SavedModel | — | format de TensorFlow : un dossier avec le graphe, les poids et des points d'entrée nommés (signatures), rechargé par `tf.saved_model.load` | P13 |
+| scaled_dot_product_attention (SDPA) | — | la fonction d'attention de PyTorch (`torch.nn.functional`), qui délègue au meilleur backend disponible ; `enable_gqa=True` pour la GQA | P17 |
 | scanner de vulnérabilités | *vulnerability scanner* | outil qui compare les paquets d'une image aux bases de CVE (Trivy) | P03 |
 | schéma (de données) | *schema* | liste des colonnes d'une table, de leurs types et, pour un schéma de validation, des règles sur leurs valeurs | P04 |
 | seau (DDP) | *bucket* | groupe de gradients (25 Mo par défaut) dont DDP lance l'all-reduce dès qu'il est prêt, pendant la passe arrière | P10 |
@@ -548,6 +572,7 @@
 | SLO | *Service Level Objective* | objectif de niveau de service, par exemple « p99 sous 50 ms, 99,9 % de requêtes réussies sur 30 jours » | P06 |
 | snapshot | *snapshot* | état d'une VM à un instant, enregistré sur le même stockage, pour revenir en arrière | P01 |
 | socket | — | point de communication entre programmes ; le client `docker` parle au démon par le fichier `/var/run/docker.sock` | P03 |
+| softmax en ligne | *online softmax* | la softmax pondérée calculée bloc par bloc en gardant le maximum, la somme des exponentielles et la somme pondérée, corrigés à chaque nouveau maximum (MB3 §8) | P17 |
 | sonde (Kubernetes) | *probe* | requête périodique du kubelet : la readiness décide si le pod reçoit du trafic, la liveness s'il faut le redémarrer | P12 |
 | SQL | *Structured Query Language* | langage de requêtes des bases de données : on décrit le résultat voulu (`SELECT … FROM … WHERE …`) | P04 |
 | SQLite | — | base de données SQL complète contenue dans un seul fichier, sans serveur ; stockage local par défaut de MLflow 3 (`mlflow.db`) | P05 |
@@ -566,11 +591,13 @@
 | stub | *stub* | fichier de départ d'un kata : signatures et docstrings, corps remplacé par `raise NotImplementedError` | P00 |
 | sudo | — | préfixe qui exécute une commande avec les droits d'administrateur | P01 |
 | suivi d'expériences | *experiment tracking* | enregistrement automatique de chaque run (paramètres, métriques, artefacts, tags) dans un stockage partagé et interrogeable | P05 |
+| sur-entraînement | *over-training* | entraîner bien au-delà de 20 tokens par paramètre, pour un modèle plus petit donc moins cher à servir (Llama 3 8B : environ 1 900) | P17 |
 | surapprendre un batch | *overfit one batch* | contrôle : un modèle sain fait tomber presque à 0 la loss d'un seul petit batch ; sinon le bug est dans le modèle, la loss ou l'optimisation | P08 |
 | surcharge | *override* | valeur de configuration donnée en ligne de commande, qui remplace celle des fichiers (`model.n_estimators=300`) | P05 |
 | surcharge (threads) | *oversubscription* | plus de threads qui veulent calculer que de cœurs : ils alternent et se gênent | P10 |
 | surface d'attaque | *attack surface* | ensemble des points d'entrée possibles pour un attaquant ; sécuriser, c'est la réduire | P01 |
 | Swagger UI | — | page web interactive générée à partir de la description OpenAPI d'une API (`/docs` avec FastAPI) : routes, schémas et requêtes d'essai | P06 |
+| SwiGLU | — | le MLP à porte de Llama : w2(SiLU(w1 x) ⊙ w3 x), sans biais, de largeur environ (2/3)·4d pour garder le nombre de paramètres (N. Shazeer, 2020) | P17 |
 | symbole | *symbol* | nom d'une fonction ou d'une variable dans un fichier objet ; `nm` les liste (`T` défini, `U` à trouver ailleurs) | P14 |
 | SyncBatchNorm | — | BatchNorm dont les statistiques sont calculées sur tous les rangs (un all-reduce par couche), sur GPU seulement | P10 |
 | synchroniser (GPU) | *synchronize* | attendre que le GPU ait fini tout ce qui est en file (`torch.cuda.synchronize()`) ; `.item()` et `print(tensor)` le font en silence | P09 |
@@ -596,6 +623,7 @@
 | tête (d'un réseau) | *head* | la dernière couche, propre à la tâche (ici `fc`, 512 → 6) ; remplacée par une couche neuve dans le transfer learning | PJ2 |
 | tf.data | — | API de TensorFlow qui décrit un pipeline de données : `from_tensor_slices`, `map`, `shuffle`, `batch`, `prefetch` | P13 |
 | thread | *thread* | fil d'exécution. **Matériel** : chaque cœur du Xeon E-2378G en exécute deux (16 threads pour 8 cœurs, P01). **Logiciel** : une suite d'instructions à l'intérieur d'un processus, qui partage sa mémoire avec les autres threads du processus (P06) | P01 |
+| TinyStories | — | environ 2 millions d'histoires courtes générées par GPT-3.5 et GPT-4 avec le vocabulaire d'un jeune enfant (Eldan et Li, 2023 ; CDLA-Sharing-1.0) | P17 |
 | tmux | — | gestionnaire de sessions de terminal qui survivent à la déconnexion | P01 |
 | `torch.autograd.Function` | — | classe qui définit une opération différentiable avec sa propre passe avant et sa propre passe arrière | P07 |
 | `torch.compile` | — | rend un modèle qui, au premier appel, capture son calcul en graphe (TorchDynamo), génère du code fusionné (TorchInductor : C++ sur CPU, Triton sur GPU) et le réutilise | P09 |
@@ -608,6 +636,7 @@
 | trace (profileur) | *trace* | fichier qui enregistre le début et la durée de chaque opération d'une exécution ; `torch.profiler` l'écrit au format JSON de Chrome | P09 |
 | transaction | — | groupe d'opérations d'une base qui réussissent toutes (`COMMIT`) ou ne laissent aucune trace (`ROLLBACK`) | P04 |
 | transfer learning | — (apprentissage par transfert) | réutiliser un réseau entraîné sur une grande tâche (ImageNet) comme point de départ d'une nouvelle tâche avec peu de données | PJ2 |
+| transformers (bibliothèque) | — | la bibliothèque de Hugging Face qui implémente les modèles du Hub (Llama, Qwen, Mixtral…) ; ici, la référence des tests et de `check_llama.py` | P17 |
 | TrashNet | — | dataset de 2 527 photos de déchets en 6 classes (G. Thung et M. Yang, 2016, licence MIT) : les images de TriVision | P08 |
 | Triton (langage) | — | langage de kernels GPU écrit en Python, utilisé par `torch.compile` sur GPU (P19) ; à ne pas confondre avec le serveur d'inférence Triton (P12) | P09 |
 | Triton Inference Server | — | serveur d'inférence de NVIDIA (BSD-3) : dépôt de modèles, `config.pbtxt`, regroupement dynamique, protocole KServe v2, sur CPU et GPU | P12 |

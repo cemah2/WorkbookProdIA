@@ -140,6 +140,15 @@
 | [G. Yang et coll., « Tensor Programs V » (µP)](https://arxiv.org/abs/2203.03466) | régler un petit modèle et transférer au grand (P16) |
 | [A. Chowdhery et coll., « PaLM », §5.1](https://arxiv.org/abs/2204.02311) | les pics de loss d'un très grand entraînement, et leur parade (P16) |
 | [N. Rougier et coll., « Ten Simple Rules for Better Figures »](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833) | des figures honnêtes et lisibles (P16) |
+| [B. Zhang, R. Sennrich, « Root Mean Square Layer Normalization »](https://arxiv.org/abs/1910.07467) et [N. Shazeer, « GLU Variants Improve Transformer »](https://arxiv.org/abs/2002.05202) | RMSNorm et SwiGLU, les deux pièces du bloc de Llama (P17) |
+| [H. Touvron et coll., « LLaMA »](https://arxiv.org/abs/2302.13971) | le bloc pré-norm RMSNorm + SwiGLU + RoPE, devenu la norme des modèles ouverts (P17) |
+| [J. Su et coll., « RoFormer »](https://arxiv.org/abs/2104.09864) et [B. Peng et coll., « YaRN »](https://arxiv.org/abs/2309.00071) | RoPE, et l'étirement de son contexte (P17) |
+| [J. Ainslie et coll., « GQA »](https://arxiv.org/abs/2305.13245) | l'attention groupée, et la conversion d'un modèle MHA (P17) |
+| [T. Dao et coll., « FlashAttention »](https://arxiv.org/abs/2205.14135), [« FlashAttention-2 »](https://arxiv.org/abs/2307.08691) et le [tutoriel SDPA de PyTorch](https://docs.pytorch.org/tutorials/intermediate/scaled_dot_product_attention_tutorial.html) | l'attention par tuiles, et ses backends dans PyTorch (P17) |
+| [W. Fedus et coll., « Switch Transformers »](https://arxiv.org/abs/2101.03961) et [A. Jiang et coll., « Mixtral of Experts »](https://arxiv.org/abs/2401.04088) | le mélange d'experts, son routage et sa loss d'équilibrage (P17) |
+| [J. Kaplan et coll., « Scaling Laws for Neural Language Models »](https://arxiv.org/abs/2001.08361) et [J. Hoffmann et coll., « Chinchilla »](https://arxiv.org/abs/2203.15556) | les lois d'échelle et le calcul optimal (P17) |
+| [R. Eldan, Y. Li, « TinyStories »](https://arxiv.org/abs/2305.07759) et [le dataset](https://huggingface.co/datasets/roneneldan/TinyStories) | les données du nano-LLM (P17) |
+| [S. Raschka, « LLM Architecture Gallery »](https://sebastianraschka.com/llm-architecture-gallery/) | les architectures des modèles ouverts récents, côte à côte (P17) |
 
 ## Option vision 3D et IA incarnée (phase 6)
 

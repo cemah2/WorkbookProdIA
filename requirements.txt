@@ -54,6 +54,10 @@ jax==0.11.2           # P13 (jit, grad, vmap); 0.12.x needs numpy>=2.2, workbook
 jaxlib==0.11.2        # P13 (JAX's compiled part, XLA on CPU)
 ai-edge-litert==2.4.1  # P13 (the LiteRT runtime: runs .tflite files, replaces tf.lite.Interpreter)
 pybind11==3.1.0       # P14 (C++ functions as Python modules; headers and CMake files, no dependency)
+tokenizers==0.23.3    # P17 (byte-level BPE trained on TinyStories); the version of workbookIA
+transformers==5.21.0  # P17 (Llama and Mixtral reference layers for the tests, LlamaForCausalLM in the lab)
+huggingface_hub==1.33.0  # P17 (dependency of transformers), the version of workbookIA
+safetensors==0.8.0    # P17 (dependency of transformers), the version of workbookIA
 
 # --- Shared with workbookIA, pulled by MLflow (P05): same versions -----
 fastapi==0.141.1
