@@ -1,0 +1,158 @@
+P16 · Sorties de référence du lab, machine de génération (9 décembre 2026)
+========================================================================
+
+Machine : VM de 2 vCPU partagés, Intel(R) Xeon(R) Processor @ 2.80GHz, Ubuntu 24.04, Python 3.13,
+torch 2.11.0+cpu, SciPy 1.16.3, NumPy 2.1.3. Katas : la référence (solutions/katas).
+Données : /data/trivision/cache_64x48.pt reconstruit comme au lab de P08 (TrashNet, révision
+94cd17eb…, SHA-256 c060e8ab… ; 23,3 Mo ; moyenne et écart-type identiques à P08).
+Les sorties d'analyze.py ont été recalculées après l'ajout de l'intervalle de Student (mêmes
+résultats d'entraînement, même figure à la légende près).
+
+--- Étape C : python experiment.py protocol_warmup.json
+protocol 'warmup': 4 configurations × 3 seeds, 12 runs to do → results/warmup.jsonl
+[1/12] bn_warmup seed 0: val_acc 72.75 %, max grad norm 4.63, 28 s
+[2/12] bn_no_warmup seed 0: val_acc 71.69 %, max grad norm 4.63, 28 s
+[3/12] none_warmup seed 0: val_acc 61.90 %, max grad norm 8.94, 23 s
+[4/12] none_no_warmup seed 0: val_acc 41.01 %, max grad norm 20.42, 22 s
+[5/12] bn_warmup seed 1: val_acc 72.75 %, max grad norm 4.74, 30 s
+[6/12] bn_no_warmup seed 1: val_acc 70.90 %, max grad norm 4.67, 28 s
+[7/12] none_warmup seed 1: val_acc 66.93 %, max grad norm 7.03, 22 s
+[8/12] none_no_warmup seed 1: val_acc 23.54 %, max grad norm 30.62, 22 s
+[9/12] bn_warmup seed 2: val_acc 72.49 %, max grad norm 4.54, 25 s
+[10/12] bn_no_warmup seed 2: val_acc 69.58 %, max grad norm 4.52, 26 s
+[11/12] none_warmup seed 2: val_acc 64.29 %, max grad norm 6.2, 22 s
+[12/12] none_no_warmup seed 2: val_acc 44.71 %, max grad norm 28.23, 21 s
+
+--- python analyze.py protocol_warmup.json
+Protocol 'warmup': Que change le retrait du warmup, avec et sans batch norm, à learning rate élevé (0,01) et sans écrêtage ?
+Metric: val_acc; seeds: [0, 1, 2]; primary test: permutation, Holm correction, alpha = 0.05
+
+config          n    mean   std   values by seed
+bn_warmup       3   72.66  0.15    72.75  72.75  72.49
+bn_no_warmup    3   70.72  1.07    71.69  70.90  69.58
+none_warmup     3   64.37  2.52    61.90  66.93  64.29
+none_no_warmup  3   36.42 11.31    41.01  23.54  44.71
+
+Compared with 'bn_warmup' (difference = config - bn_warmup, in points of val_acc):
+config           diff  bootstrap 95 % CI Student 95 % CI     p perm p paired  p Welch   p Holm  decision
+bn_no_warmup    -1.94  [ -2.91,  -1.06]  [ -4.25,  +0.37]    0.1000   0.2500   0.0848   0.3000  no proof
+none_warmup     -8.29  [-10.85,  -5.82]  [-14.54,  -2.04]    0.1000   0.2500   0.0290   0.3000  no proof
+none_no_warmup -36.24  [-49.21, -27.78]  [-64.57,  -7.92]    0.1000   0.2500   0.0309   0.3000  no proof
+
+Paired differences by seed (config - bn_warmup), seeds [0, 1, 2]:
+bn_no_warmup    -1.06  -1.85  -2.91
+none_warmup    -10.85  -5.82  -8.20
+none_no_warmup -31.74 -49.21 -27.78
+
+Decision rule (written before the runs): Exploratoire (trois graines) : on décrit les courbes et les écarts, on ne conclut pas à un effet sans le confirmer par une expérience dédiée.
+
+--- Étape D : python curves.py curves/warmup/*_seed1.csv --out curves_warmup_seed1.png ; head -4 …
+bn_no_warmup_seed1: 405 steps, last loss 0.603, max grad norm 4.7, loss spikes at [], grad-norm spikes at []
+bn_warmup_seed1: 405 steps, last loss 0.460, max grad norm 4.7, loss spikes at [], grad-norm spikes at []
+none_no_warmup_seed1: 405 steps, last loss 1.708, max grad norm 30.6, loss spikes at [], grad-norm spikes at [136]
+none_warmup_seed1: 405 steps, last loss 0.804, max grad norm 7.0, loss spikes at [], grad-norm spikes at [59, 252]
+figure: curves_warmup_seed1.png
+step,epoch,lr,loss,grad_norm
+0,0,0.01,1.7988626956939697,0.32270488142967224
+1,0,0.009999849572398838,6.737370014190674,30.624475479125977
+2,0,0.009999398298646737,1.649859070777893,0.608195424079895
+
+--- Étape E : python experiment.py protocol_lr_sweep.json
+protocol 'lr_sweep': 8 configurations × 1 seeds, 8 runs to do → results/lr_sweep.jsonl
+[1/8] adamw_1e-3 seed 0: val_acc 74.60 %, max grad norm 8.47, 37 s
+[2/8] adamw_3e-3 seed 0: val_acc 76.46 %, max grad norm 6.11, 42 s
+[3/8] adamw_1e-2 seed 0: val_acc 74.34 %, max grad norm 4.63, 36 s
+[4/8] adamw_3e-2 seed 0: val_acc 74.60 %, max grad norm 4.63, 37 s
+[5/8] lion_1e-4 seed 0: val_acc 67.46 %, max grad norm 10.66, 37 s
+[6/8] lion_3e-4 seed 0: val_acc 73.02 %, max grad norm 11.04, 35 s
+[7/8] lion_1e-3 seed 0: val_acc 75.40 %, max grad norm 7.99, 37 s
+[8/8] lion_3e-3 seed 0: val_acc 75.13 %, max grad norm 6.98, 35 s
+
+--- python analyze.py protocol_lr_sweep.json
+Protocol 'lr_sweep': À budget égal (quatre learning rates chacun, une graine), quel learning rate retenir pour AdamW, et lequel pour Lion ?
+Metric: val_acc; seeds: [0]; primary test: permutation, Holm correction, alpha = 0.05
+
+config          n    mean   std   values by seed
+adamw_1e-3      1   74.60   nan    74.60
+adamw_3e-3      1   76.46   nan    76.46
+adamw_1e-2      1   74.34   nan    74.34
+adamw_3e-2      1   74.60   nan    74.60
+lion_1e-4       1   67.46   nan    67.46
+lion_3e-4       1   73.02   nan    73.02
+lion_1e-3       1   75.40   nan    75.40
+lion_3e-3       1   75.13   nan    75.13
+
+no comparison: it needs at least 2 seeds per configuration (the same seeds as the baseline)
+
+--- Étape F : python experiment.py protocol_ablation.json
+protocol 'ablation': 5 configurations × 5 seeds, 25 runs to do → results/ablation.jsonl
+[1/25] base seed 1: val_acc 75.93 %, max grad norm 11.02, 32 s
+[2/25] no_warmup seed 1: val_acc 75.93 %, max grad norm 6.35, 41 s
+[3/25] no_clip seed 1: val_acc 76.72 %, max grad norm 7.39, 41 s
+[4/25] layernorm seed 1: val_acc 68.25 %, max grad norm 23.29, 36 s
+[5/25] lion seed 1: val_acc 74.87 %, max grad norm 7.95, 43 s
+[6/25] base seed 2: val_acc 76.72 %, max grad norm 5.93, 42 s
+[7/25] no_warmup seed 2: val_acc 74.34 %, max grad norm 6.03, 40 s
+[8/25] no_clip seed 2: val_acc 76.72 %, max grad norm 7.01, 39 s
+[9/25] layernorm seed 2: val_acc 66.93 %, max grad norm 18.63, 37 s
+[10/25] lion seed 2: val_acc 74.87 %, max grad norm 14.35, 40 s
+[11/25] base seed 3: val_acc 75.66 %, max grad norm 6.81, 40 s
+[12/25] no_warmup seed 3: val_acc 75.13 %, max grad norm 5.57, 41 s
+[13/25] no_clip seed 3: val_acc 75.66 %, max grad norm 7.33, 40 s
+[14/25] layernorm seed 3: val_acc 68.25 %, max grad norm 13.81, 36 s
+[15/25] lion seed 3: val_acc 75.93 %, max grad norm 8.87, 38 s
+[16/25] base seed 4: val_acc 75.66 %, max grad norm 6.1, 38 s
+[17/25] no_warmup seed 4: val_acc 75.13 %, max grad norm 7.76, 39 s
+[18/25] no_clip seed 4: val_acc 75.13 %, max grad norm 6.34, 34 s
+[19/25] layernorm seed 4: val_acc 67.72 %, max grad norm 27.3, 35 s
+[20/25] lion seed 4: val_acc 74.60 %, max grad norm 7.81, 39 s
+[21/25] base seed 5: val_acc 76.98 %, max grad norm 5.94, 38 s
+[22/25] no_warmup seed 5: val_acc 74.60 %, max grad norm 5.83, 39 s
+[23/25] no_clip seed 5: val_acc 75.93 %, max grad norm 6.18, 40 s
+[24/25] layernorm seed 5: val_acc 69.84 %, max grad norm 17.5, 39 s
+[25/25] lion seed 5: val_acc 74.87 %, max grad norm 11.57, 40 s
+
+--- python analyze.py protocol_ablation.json --figure
+Protocol 'ablation': Lesquels des éléments de la recette de base de TriNet (warmup, écrêtage, batch norm, AdamW) comptent vraiment pour la précision de validation, après 20 epochs ?
+Metric: val_acc; seeds: [1, 2, 3, 4, 5]; primary test: permutation, Holm correction, alpha = 0.05
+
+config          n    mean   std   values by seed
+base            5   76.19  0.62    75.93  76.72  75.66  75.66  76.98
+no_warmup       5   75.03  0.61    75.93  74.34  75.13  75.13  74.60
+no_clip         5   76.03  0.69    76.72  76.72  75.66  75.13  75.93
+layernorm       5   68.20  1.07    68.25  66.93  68.25  67.72  69.84
+lion            5   75.03  0.52    74.87  74.87  75.93  74.60  74.87
+
+Compared with 'base' (difference = config - base, in points of val_acc):
+config           diff  bootstrap 95 % CI Student 95 % CI     p perm p paired  p Welch   p Holm  decision
+no_warmup       -1.16  [ -2.01,  -0.32]  [ -2.57,  +0.24]    0.0317   0.1250   0.0173   0.0952  no proof
+no_clip         -0.16  [ -0.68,  +0.37]  [ -1.01,  +0.69]    0.8095   0.7500   0.7134   0.8095  no proof
+layernorm       -7.99  [ -8.94,  -7.36]  [ -9.29,  -6.69]    0.0079   0.0625  3.8e-06   0.0317  effect
+lion            -1.16  [ -1.80,  -0.42]  [ -2.31,  -0.01]    0.0317   0.1250   0.0128   0.0952  no proof
+
+Paired differences by seed (config - base), seeds [1, 2, 3, 4, 5]:
+no_warmup       +0.00  -2.38  -0.53  -0.53  -2.38
+no_clip         +0.79  +0.00  +0.00  -0.53  -1.05
+layernorm       -7.68  -9.79  -7.41  -7.94  -7.14
+lion            -1.06  -1.85  +0.27  -1.06  -2.11
+
+Decision rule (written before the runs): Pour chaque configuration comparée à base : test de permutation exact sur les deux groupes de cinq graines, bilatéral, p corrigées par la méthode de Holm sur les quatre comparaisons ; « effet » si la p corrigée est sous 0,05, et l'on donne alors la différence moyenne appariée et son intervalle bootstrap à 95 % ; sinon « pas de preuve d'effet », jamais « pas d'effet ». Les graines 1 à 5 évitent la graine 0, qui a servi à choisir les learning rates.
+figure: results/ablation.png
+
+--- Étape G : python final_test.py protocol_ablation.json base
+base seed 1: val 75.93 % (same as before), test 75.93 %
+base seed 2: val 76.72 % (same as before), test 79.63 %
+base seed 3: val 75.66 % (same as before), test 77.25 %
+base seed 4: val 75.66 % (same as before), test 77.51 %
+base seed 5: val 76.98 % (same as before), test 79.37 %
+test accuracy of 'base': 77.94 ± 1.55 % (mean ± standard deviation, 5 seeds)
+
+--- Mesure complémentaire (fiche §4) : python train.py --seed 1 --curve base_seed1.csv
+540 pas ; norme du gradient avant écrêtage > 1 (le seuil) à 540 pas sur 540 ; médiane 2,59 ; max 11,02
+Entropie des classes de l'entraînement : 1,7227 (ln 6 = 1,7918) ; part de « paper » en validation : 89/378 = 23,54 %
+
+--- Fiche §2 : couverture des intervalles à 95 % (python, 4 s)
+n =  3: bootstrap 75.6%, Student 95.2%
+n =  5: bootstrap 83.5%, Student 94.4%
+n = 10: bootstrap 90.0%, Student 94.0%
+n = 20: bootstrap 94.0%, Student 96.1%

@@ -131,6 +131,15 @@
 | [R. Müller, S. Kornblith, G. Hinton, « When Does Label Smoothing Help? »](https://arxiv.org/abs/1906.02629) | calibration, et pourquoi un professeur lissé distille mal (P15) |
 | [R. Wightman, H. Touvron, H. Jégou, « ResNet strikes back »](https://arxiv.org/abs/2110.00476) | la même ResNet-50 à 80,4 % avec une recette moderne (P15) |
 | [ML Reproducibility Challenge](https://reproml.org/) | des reproductions de papiers récents, avec leurs rapports (P15, PJ4) |
+| [A. Gelman, E. Loken, « The garden of forking paths » (2013)](https://sites.stat.columbia.edu/gelman/research/unpublished/p_hacking.pdf) | comment des choix faits après coup fabriquent des résultats (P16) |
+| [J. Dodge et coll., « Show Your Work: Improved Reporting of Experimental Results »](https://arxiv.org/abs/1909.03004) | comparer des méthodes en fonction du budget de réglage (P16) |
+| [X. Bouthillier et coll., « Accounting for Variance in Machine Learning Benchmarks »](https://arxiv.org/abs/2103.03098) | les sources de variance d'un entraînement et leur poids (P16) |
+| [SciPy, `permutation_test`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.permutation_test.html) et [`bootstrap`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html) | les oracles des katas P16.3 et P16.4, et leurs options (P16) |
+| [X. Chen et coll., « Symbolic Discovery of Optimization Algorithms »](https://arxiv.org/abs/2302.06675) et [son code](https://github.com/google/automl/tree/master/lion) | Lion, sa formule, son réglage (§5 du papier) (P16) |
+| [K. Jordan, « Muon: An optimizer for hidden layers in neural networks »](https://kellerjordan.github.io/posts/muon/) et [`torch.optim.Muon`](https://docs.pytorch.org/docs/2.11/generated/torch.optim.Muon.html) | Muon, son principe et son usage (P16) |
+| [G. Yang et coll., « Tensor Programs V » (µP)](https://arxiv.org/abs/2203.03466) | régler un petit modèle et transférer au grand (P16) |
+| [A. Chowdhery et coll., « PaLM », §5.1](https://arxiv.org/abs/2204.02311) | les pics de loss d'un très grand entraînement, et leur parade (P16) |
+| [N. Rougier et coll., « Ten Simple Rules for Better Figures »](https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833) | des figures honnêtes et lisibles (P16) |
 
 ## Option vision 3D et IA incarnée (phase 6)
 

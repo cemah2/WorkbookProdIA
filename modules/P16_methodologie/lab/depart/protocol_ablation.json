@@ -1,0 +1,44 @@
+{
+  "name": "ablation",
+  "question": "Lesquels des éléments de la recette de base de TriNet (warmup, écrêtage, batch norm, AdamW) comptent vraiment pour la précision de validation, après 20 epochs ?",
+  "metric": "val_acc",
+  "baseline": "base",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "alpha": 0.05,
+  "test": "permutation",
+  "common": {
+    "optimizer": "adamw",
+    "lr": 0.003,
+    "weight_decay": 0.05,
+    "warmup_epochs": 2.0,
+    "epochs": 20,
+    "batch_size": 64,
+    "clip": 1.0,
+    "norm": "bn",
+    "augment": true
+  },
+  "configs": {
+    "base": {},
+    "no_warmup": {
+      "warmup_epochs": 0.0
+    },
+    "no_clip": {
+      "clip": 0.0
+    },
+    "layernorm": {
+      "norm": "ln"
+    },
+    "lion": {
+      "optimizer": "lion",
+      "lr": 0.001,
+      "weight_decay": 0.15
+    }
+  },
+  "decision_rule": "Pour chaque configuration comparée à base : test de permutation exact sur les deux groupes de cinq graines, bilatéral, p corrigées par la méthode de Holm sur les quatre comparaisons ; « effet » si la p corrigée est sous 0,05, et l'on donne alors la différence moyenne appariée et son intervalle bootstrap à 95 % ; sinon « pas de preuve d'effet », jamais « pas d'effet ». Les graines 1 à 5 évitent la graine 0, qui a servi à choisir les learning rates."
+}

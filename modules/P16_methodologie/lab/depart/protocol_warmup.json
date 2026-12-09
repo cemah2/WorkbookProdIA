@@ -1,0 +1,37 @@
+{
+  "name": "warmup",
+  "question": "Que change le retrait du warmup, avec et sans batch norm, à learning rate élevé (0,01) et sans écrêtage ?",
+  "metric": "val_acc",
+  "baseline": "bn_warmup",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "curves": true,
+  "common": {
+    "optimizer": "adamw",
+    "lr": 0.01,
+    "weight_decay": 0.05,
+    "warmup_epochs": 2.0,
+    "epochs": 15,
+    "batch_size": 64,
+    "clip": 0.0,
+    "norm": "bn",
+    "augment": true
+  },
+  "configs": {
+    "bn_warmup": {},
+    "bn_no_warmup": {
+      "warmup_epochs": 0.0
+    },
+    "none_warmup": {
+      "norm": "none"
+    },
+    "none_no_warmup": {
+      "norm": "none",
+      "warmup_epochs": 0.0
+    }
+  },
+  "decision_rule": "Exploratoire (trois graines) : on décrit les courbes et les écarts, on ne conclut pas à un effet sans le confirmer par une expérience dédiée."
+}
