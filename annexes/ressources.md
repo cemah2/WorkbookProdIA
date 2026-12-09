@@ -124,6 +124,13 @@
 | [nanoGPT](https://github.com/karpathy/nanoGPT) (A. Karpathy) | un GPT minimal et lisible, base du module P17 |
 | [Cours Hugging Face](https://huggingface.co/learn) | Transformers, LLM, modèles de diffusion, robotique |
 | [arXiv](https://arxiv.org/) et [Hugging Face Papers](https://huggingface.co/papers) | trouver et lire les papiers (module P15) |
+| [S. Keshav, « How to Read a Paper » (2007)](https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf) | la lecture en trois passes et les cinq C (P15) |
+| [OpenReview](https://openreview.net/) | les relectures publiques d'ICLR et d'autres conférences ; par exemple [celles de mixup](https://openreview.net/forum?id=r1Ddp1-Rb) (P15) |
+| [T. He et coll., « Bag of Tricks for Image Classification with Convolutional Neural Networks »](https://arxiv.org/abs/1812.01187) | warmup, cosinus, label smoothing, mixup, et leur tableau d'ablation (P15) |
+| [H. Zhang et coll., « mixup: Beyond Empirical Risk Minimization »](https://arxiv.org/abs/1710.09412) et [son code officiel](https://github.com/facebookresearch/mixup-cifar10) | mixup, son code de référence (licence CC-BY-NC) (P15) |
+| [R. Müller, S. Kornblith, G. Hinton, « When Does Label Smoothing Help? »](https://arxiv.org/abs/1906.02629) | calibration, et pourquoi un professeur lissé distille mal (P15) |
+| [R. Wightman, H. Touvron, H. Jégou, « ResNet strikes back »](https://arxiv.org/abs/2110.00476) | la même ResNet-50 à 80,4 % avec une recette moderne (P15) |
+| [ML Reproducibility Challenge](https://reproml.org/) | des reproductions de papiers récents, avec leurs rapports (P15, PJ4) |
 
 ## Option vision 3D et IA incarnée (phase 6)
 

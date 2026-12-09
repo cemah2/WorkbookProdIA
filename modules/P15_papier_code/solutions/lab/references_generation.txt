@@ -1,0 +1,153 @@
+P15 · Sorties de référence du lab, machine de génération (8-9 décembre 2026)
+=============================================================================
+
+Machine : VM de 2 vCPU partagés, Intel(R) Xeon(R) Processor @ 2.80GHz (avx512_vnni), Ubuntu 24.04,
+Python 3.13, torch 2.11.0+cpu, torchvision 0.26.0+cpu, numpy 2.1.3, pyarrow 26.0.1.
+Katas : la référence (solutions/katas). La machine a redémarré une fois pendant l'étape F :
+ablation.py a repris au premier entraînement manquant (mixup, graine 0), et l'entraînement
+interrompu, relancé, a redonné les mêmes losses aux mêmes epochs (1.736 à l'epoch 5, 1.461 à
+l'epoch 10) : avec la même graine et le même nombre de fils, un entraînement sur CPU se refait à
+l'identique. Durées : la machine est partagée ; le même entraînement a pris de 286 à 896 s.
+
+--- Étape B : python check_resnet18.py
+downloading https://download.pytorch.org/models/resnet18-f37072fd.pth
+resnet18-f37072fd.pth: 46,830,571 bytes, SHA-256 OK
+parameters: yours 11,689,512, torchvision 11,689,512
+logits (16, 1000): max |yours - torchvision| = 0
+same ImageNet class predicted for 16/16 images
+  CIFAR-10 'cat' → ImageNet 'sweatshirt'
+  CIFAR-10 'ship' → ImageNet 'speedboat'
+  CIFAR-10 'ship' → ImageNet 'amphibian'
+  CIFAR-10 'airplane' → ImageNet 'safety pin'
+FlopCounterMode, one 224×224 image: 3.63 GFLOP
+(10 s ; FLOPs par étage : conv1 0.236, layer1 0.925, layer2 0.822, layer3 0.822, layer4 0.822,
+fc 0.001 GFLOP ; torchvision annonce 1.814 « GFLOPS » = multiplications-additions)
+
+--- Étape C : python cifar10.py
+downloading https://huggingface.co/datasets/uoft-cs/cifar10/resolve/0b2714987fa478483af9968de7c934580d0bb9a2/plain_text/train-00000-of-00001.parquet
+cifar10-train.parquet: 119,705,255 bytes, SHA-256 OK
+downloading https://huggingface.co/datasets/uoft-cs/cifar10/resolve/0b2714987fa478483af9968de7c934580d0bb9a2/plain_text/test-00000-of-00001.parquet
+cifar10-test.parquet: 23,940,850 bytes, SHA-256 OK
+cache written: data/cifar10_uint8.npz (185 MB)
+x_train: (50000, 32, 32, 3) uint8
+y_train: (50000,) int64
+x_test: (10000, 32, 32, 3) uint8
+y_test: (10000,) int64
+train images per class: {'airplane': 5000, 'automobile': 5000, 'bird': 5000, 'cat': 5000, 'deer': 5000, 'dog': 5000, 'frog': 5000, 'horse': 5000, 'ship': 5000, 'truck': 5000}
+channel mean [0.4914, 0.4822, 0.4465], std [0.247, 0.2435, 0.2616]
+(20 s une fois les fichiers téléchargés ; décodage par torchvision.io.decode_png, identique
+octet par octet au décodage par Pillow ; provenance : le test identique image par image à
+l'archive officielle cifar-10-python.tar.gz de Toronto (170 498 071 octets, MD5
+c58f30108f718f92721af3b95e74349a), l'entraînement identique à l'ordre près)
+
+--- Étape D : python cifar_resnet.py
+ResNet-20: 269,722 parameters, output (2, 10)
+ResNet-32: 464,154 parameters, output (2, 10)
+ResNet-44: 658,586 parameters, output (2, 10)
+ResNet-56: 853,018 parameters, output (2, 10)
+ResNet-110: 1,727,962 parameters, output (2, 10)
+
+--- Étapes E et F : python ablation.py --seeds 0 1 2   (journal, dans l'ordre d'exécution)
+training on 10,000 images, testing on 10,000; 2 threads, device cpu
+  baseline  seed 0 epoch   5/15  loss 1.321  next lr 0.1000     236 s
+  baseline  seed 0 epoch  10/15  loss 0.897  next lr 0.0100     434 s
+  baseline  seed 0 epoch  15/15  loss 0.839  next lr 0.0010     626 s
+baseline seed 0: test top-1 66.49 %, 638 s
+  cosine    seed 0 epoch   5/15  loss 1.264  next lr 0.0812     195 s
+  cosine    seed 0 epoch  10/15  loss 0.879  next lr 0.0283     381 s
+  cosine    seed 0 epoch  15/15  loss 0.693  next lr 0.0000     567 s
+cosine seed 0: test top-1 71.18 %, 582 s
+  smoothing seed 0 epoch   5/15  loss 1.505  next lr 0.0812     272 s
+  smoothing seed 0 epoch  10/15  loss 1.212  next lr 0.0283     724 s
+  smoothing seed 0 epoch  15/15  loss 1.079  next lr 0.0000     884 s
+smoothing seed 0: test top-1 70.63 %, 896 s
+  mixup     seed 0 epoch   5/15  loss 1.736  next lr 0.0812     144 s
+  mixup     seed 0 epoch  10/15  loss 1.461  next lr 0.0283     345 s
+(la machine a redémarré ici ; relance de la même commande, qui saute les 3 entraînements faits)
+  mixup     seed 0 epoch   5/15  loss 1.736  next lr 0.0812     111 s
+  mixup     seed 0 epoch  10/15  loss 1.461  next lr 0.0283     220 s
+  mixup     seed 0 epoch  15/15  loss 1.400  next lr 0.0000     447 s
+mixup seed 0: test top-1 68.54 %, 455 s
+  baseline  seed 1 epoch   5/15  loss 1.282  next lr 0.1000     100 s
+  baseline  seed 1 epoch  10/15  loss 0.856  next lr 0.0100     201 s
+  baseline  seed 1 epoch  15/15  loss 0.813  next lr 0.0010     301 s
+baseline seed 1: test top-1 67.98 %, 309 s
+  cosine    seed 1 epoch   5/15  loss 1.192  next lr 0.0812     105 s
+  cosine    seed 1 epoch  10/15  loss 0.807  next lr 0.0283     204 s
+  cosine    seed 1 epoch  15/15  loss 0.653  next lr 0.0000     306 s
+cosine seed 1: test top-1 72.43 %, 315 s
+  smoothing seed 1 epoch   5/15  loss 1.473  next lr 0.0812     108 s
+  smoothing seed 1 epoch  10/15  loss 1.174  next lr 0.0283     215 s
+  smoothing seed 1 epoch  15/15  loss 1.054  next lr 0.0000     324 s
+smoothing seed 1: test top-1 72.13 %, 333 s
+  mixup     seed 1 epoch   5/15  loss 1.647  next lr 0.0812      97 s
+  mixup     seed 1 epoch  10/15  loss 1.437  next lr 0.0283     203 s
+  mixup     seed 1 epoch  15/15  loss 1.373  next lr 0.0000     308 s
+mixup seed 1: test top-1 70.19 %, 317 s
+  baseline  seed 2 epoch   5/15  loss 1.400  next lr 0.1000     101 s
+  baseline  seed 2 epoch  10/15  loss 0.921  next lr 0.0100     198 s
+  baseline  seed 2 epoch  15/15  loss 0.867  next lr 0.0010     297 s
+baseline seed 2: test top-1 66.19 %, 304 s
+  cosine    seed 2 epoch   5/15  loss 1.301  next lr 0.0812      91 s
+  cosine    seed 2 epoch  10/15  loss 0.885  next lr 0.0283     189 s
+  cosine    seed 2 epoch  15/15  loss 0.711  next lr 0.0000     278 s
+cosine seed 2: test top-1 70.21 %, 286 s
+  smoothing seed 2 epoch   5/15  loss 1.495  next lr 0.0812      97 s
+  smoothing seed 2 epoch  10/15  loss 1.215  next lr 0.0283     205 s
+  smoothing seed 2 epoch  15/15  loss 1.085  next lr 0.0000     308 s
+smoothing seed 2: test top-1 70.51 %, 315 s
+  mixup     seed 2 epoch   5/15  loss 1.694  next lr 0.0812      92 s
+  mixup     seed 2 epoch  10/15  loss 1.481  next lr 0.0283     189 s
+  mixup     seed 2 epoch  15/15  loss 1.327  next lr 0.0000     287 s
+mixup seed 2: test top-1 68.85 %, 294 s
+
+Settings: {'per_class': 1000, 'epochs': 15, 'batch_size': 128, 'lr': 0.1, 'warmup_epochs': 1.0, 'epsilon': 0.1, 'mixup_alpha': 0.2}; test set: 10,000 images
+row        seeds test top-1 (%) per seed        mean   std   gain   paper gain (ImageNet)
+baseline       3 66.49 67.98 66.19             66.89  0.96          
+cosine         3 71.18 72.43 70.21             71.27  1.11  +4.39   +0.75
+smoothing      3 70.63 72.13 70.51             71.09  0.90  -0.18   +0.40
+mixup          3 68.54 70.19 68.85             69.19  0.88  -1.90   +0.84
+mean time per run: 420 s on cpu, 2 threads
+
+--- Étape H : python ablation.py --rows smoothing mixup --epochs 30 --seeds 0 1 --print-every 10
+training on 10,000 images, testing on 10,000; 2 threads, device cpu
+  smoothing seed 0 epoch  10/30  loss 1.230  next lr 0.0781     197 s
+  smoothing seed 0 epoch  20/30  loss 0.946  next lr 0.0266     378 s
+  smoothing seed 0 epoch  30/30  loss 0.823  next lr 0.0000     579 s
+smoothing seed 0: test top-1 76.98 %, 587 s
+  mixup     seed 0 epoch  10/30  loss 1.482  next lr 0.0781     188 s
+  mixup     seed 0 epoch  20/30  loss 1.226  next lr 0.0266     379 s
+  mixup     seed 0 epoch  30/30  loss 1.180  next lr 0.0000     571 s
+mixup seed 0: test top-1 77.81 %, 579 s
+  smoothing seed 1 epoch  10/30  loss 1.207  next lr 0.0781     192 s
+  smoothing seed 1 epoch  20/30  loss 0.929  next lr 0.0266     378 s
+  smoothing seed 1 epoch  30/30  loss 0.814  next lr 0.0000     564 s
+smoothing seed 1: test top-1 77.92 %, 571 s
+  mixup     seed 1 epoch  10/30  loss 1.459  next lr 0.0781     195 s
+  mixup     seed 1 epoch  20/30  loss 1.224  next lr 0.0266     387 s
+  mixup     seed 1 epoch  30/30  loss 1.175  next lr 0.0000     585 s
+mixup seed 1: test top-1 77.59 %, 593 s
+
+Settings: {'per_class': 1000, 'epochs': 30, 'batch_size': 128, 'lr': 0.1, 'warmup_epochs': 1.0, 'epsilon': 0.1, 'mixup_alpha': 0.2}; test set: 10,000 images
+row        seeds test top-1 (%) per seed        mean   std   gain   paper gain (ImageNet)
+smoothing      2 76.98 77.92                   77.45  0.66          +0.40
+mixup          2 77.81 77.59                   77.70  0.16  +0.25   +0.84
+mean time per run (training + test): 583 s on cpu, 2 threads
+
+--- Les 16 entraînements (results/runs.jsonl : ligne, graine, epochs, précision de test, secondes, loss moyenne de la dernière epoch)
+baseline  seed 0 epochs 15  test 66.49 %   638.2 s  last-epoch loss 0.8387
+cosine    seed 0 epochs 15  test 71.18 %   581.9 s  last-epoch loss 0.6927
+smoothing seed 0 epochs 15  test 70.63 %   896.2 s  last-epoch loss 1.0788
+mixup     seed 0 epochs 15  test 68.54 %   455.1 s  last-epoch loss 1.4003
+baseline  seed 1 epochs 15  test 67.98 %   308.8 s  last-epoch loss 0.8127
+cosine    seed 1 epochs 15  test 72.43 %   314.9 s  last-epoch loss 0.6531
+smoothing seed 1 epochs 15  test 72.13 %   332.9 s  last-epoch loss 1.0538
+mixup     seed 1 epochs 15  test 70.19 %   316.6 s  last-epoch loss 1.3733
+baseline  seed 2 epochs 15  test 66.19 %   303.6 s  last-epoch loss 0.8672
+cosine    seed 2 epochs 15  test 70.21 %   286.0 s  last-epoch loss 0.7109
+smoothing seed 2 epochs 15  test 70.51 %   314.7 s  last-epoch loss 1.0852
+mixup     seed 2 epochs 15  test 68.85 %   293.9 s  last-epoch loss 1.3275
+smoothing seed 0 epochs 30  test 76.98 %   587.3 s  last-epoch loss 0.823
+mixup     seed 0 epochs 30  test 77.81 %   579.4 s  last-epoch loss 1.1802
+smoothing seed 1 epochs 30  test 77.92 %   570.9 s  last-epoch loss 0.8141
+mixup     seed 1 epochs 30  test 77.59 %   592.7 s  last-epoch loss 1.175

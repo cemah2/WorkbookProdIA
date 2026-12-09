@@ -5,6 +5,7 @@
 | Terme | Autre langue | Définition | Module |
 |---|---|---|---|
 | `.dockerignore` | — | fichier qui liste ce que `docker build` ne doit pas envoyer dans le contexte de build | P03 |
+| 10-crop (évaluation en dix vues) | *10-crop testing* | protocole d'évaluation qui moyenne les prédictions de dix recadrages d'une image (quatre coins, le centre, et leurs miroirs) ; le papier ResNet l'utilise, torchvision évalue sur une seule vue centrale | P15 |
 | ablation | *ablation study* | expérience qui retire ou change **un seul** élément d'une recette d'entraînement, le reste fixé, pour mesurer ce qu'il apporte | PJ2 |
 | Accelerate | — | bibliothèque de Hugging Face qui lance une boucle d'entraînement ordinaire en DDP, FSDP ou DeepSpeed (`accelerator.prepare`, `accelerate launch`) | P10 |
 | accélération (passage à l'échelle) | *speedup* | $S(N)$ = débit à N processeurs / débit à 1 | P10 |
@@ -21,6 +22,7 @@
 | all-reduce | — | communication collective : chaque rang reçoit la somme (ou une autre réduction) des tenseurs de tous ; `dist.all_reduce(t)`, sur place | P10 |
 | all-reduce en anneau | *ring all-reduce* | all-reduce où chaque rang n'envoie qu'à son voisin, par morceaux de 1/N : un reduce-scatter puis un all-gather, $2\,\frac{N-1}{N}\,M$ envoyés par rang | P10 |
 | AMX | *Advanced Matrix Extensions* | unités de calcul de matrices (int8, bfloat16) des Xeon depuis Sapphire Rapids (2023) ; le Xeon E-2378G du homelab ne les a pas | P11 |
+| annexe (d'un papier) | *appendix, supplementary material* | partie d'un papier après les références : hyperparamètres complets, preuves, résultats complémentaires ; souvent là que se trouvent les détails nécessaires à une reproduction | P15 |
 | annotation (Kubernetes) | *annotation* | paire clé et valeur informative attachée à un objet, qui ne sert pas à le sélectionner ; des outils la lisent (`prometheus.io/scrape: "true"`) | PJ3 |
 | Apache Arrow | — | format standard de tableaux en colonnes **en mémoire**, que pandas, Polars et DuckDB s'échangent sans copie | P04 |
 | API | *Application Programming Interface* | ensemble des opérations qu'un programme offre à d'autres ; une API web les expose par des requêtes HTTP | P06 |
@@ -32,6 +34,7 @@
 | arbre de décision | *decision tree* | modèle qui classe un exemple par une suite de questions sur ses features, jusqu'à une feuille qui donne la classe | P05 |
 | artefact | *artifact* | fichier produit par un run et enregistré avec lui (modèle, figure, configuration) | P05 |
 | artifact store, backend store | — | pour un serveur MLflow : le stockage des fichiers (un bucket S3) et la base des métadonnées (PostgreSQL) | P05 |
+| arXiv | — | serveur de prépublications de la recherche (arxiv.org) ; identifiant `AAMM.NNNNN` (`1512.03385` : ResNet) et versions `v1`, `v2`… ; aucune relecture | P15 |
 | ASGI | *Asynchronous Server Gateway Interface* | interface standard entre un serveur web Python (uvicorn) et une application (FastAPI) | P06 |
 | assert | — | instruction Python qui vérifie une condition et lève une `AssertionError` si elle est fausse ; c'est l'outil de base d'un test | P00 |
 | asynchrone (GPU) | *asynchronous* | un appel PyTorch sur GPU met ses kernels en file et rend la main **avant** la fin du calcul ; il faut synchroniser pour mesurer une durée | P09 |
@@ -55,6 +58,8 @@
 | bilan des tests | *test summary* | résumé affiché à la fin de `pytest` : ✅ réussis, ❌ à corriger, ⏳ pas encore faits, 📂 sans copie | P00 |
 | bind mount | — | montage d'un dossier ou d'un fichier de l'hôte dans un conteneur (`-v /chemin:/dans/le/conteneur`) | P03 |
 | BLAS | *Basic Linear Algebra Subprograms* | interface standard des bibliothèques de calcul matriciel (produit de matrices…), implémentée par MKL, OpenBLAS… | P07 |
+| bloc de base (ResNet) | *BasicBlock* | bloc résiduel de ResNet-18 et ResNet-34 : deux convolutions 3×3 avec batchnorm, plus le raccourci, ReLU après l'addition | P15 |
+| bloc résiduel | *residual block* | bloc qui calcule $\mathbf{y} = F(\mathbf{x}) + \mathbf{x}$ : la branche $F$ apprend une correction de l'entrée, le raccourci la transmet intacte | P15 |
 | blue/green | *blue/green deployment* | deux environnements complets ; le trafic passe de l'ancien (bleu) au nouveau (vert) d'un coup, et revient par le même aiguillage | P12 |
 | BOM | *byte order mark* | « marque d'ordre des octets » : trois octets invisibles (`EF BB BF`) au début de certains fichiers UTF-8 ; pandas les retire avec `encoding="utf-8-sig"` | PJ1 |
 | borne | *constraint* | dans `pyproject.toml`, les versions d'une dépendance que le projet accepte (`pandas>=2.2`) | P02 |
@@ -83,6 +88,7 @@
 | chargeur dynamique | *dynamic loader* | programme du système (`ld-linux`) qui trouve et charge les bibliothèques partagées au lancement d'un programme | P14 |
 | checkpoint complet | *full checkpoint* | point de reprise qui contient modèle, optimiseur, planning, epoch, état de l'early stopping et état de tous les générateurs aléatoires | P08 |
 | cible (CMake) | *target* | produit d'une construction CMake : un programme (`add_executable`) ou une bibliothèque (`add_library`), avec ses sources et ses dépendances | P14 |
+| cinq C (première passe) | *five Cs* | ce que l'on sait après la première passe d'un papier : *Category*, *Context*, *Correctness*, *Contributions*, *Clarity* (Keshav, 2007) | P15 |
 | clé aléatoire (JAX) | *PRNG key* | valeur explicite d'où JAX tire ses nombres aléatoires (`jax.random.key`) ; même clé, mêmes nombres ; on la découpe avec `jax.random.split` | P13 |
 | clé primaire, clé étrangère | *primary key, foreign key* | colonne qui identifie chaque ligne de façon unique ; colonne qui fait référence à la clé primaire d'une autre table | P04 |
 | clé privée, clé publique | *private key, public key* | paire de clés SSH : la privée reste sur ton ordinateur, la publique va sur le serveur (`authorized_keys`) | P01 |
@@ -124,6 +130,7 @@
 | Creative Commons Attribution (CC BY 4.0) | — | licence qui autorise tout usage d'une œuvre, à condition d'en citer les auteurs | P08 |
 | CTE | *Common Table Expression* | résultat intermédiaire nommé par `WITH nom AS (…)` dans une requête SQL | P04 |
 | cuDNN | *CUDA Deep Neural Network library* | bibliothèque de NVIDIA qui calcule les convolutions et normalisations sur GPU, utilisée par PyTorch | P09 |
+| CutMix | — | augmentation qui colle un rectangle d'une image dans une autre et mélange les étiquettes au prorata des surfaces (`v2.CutMix`) | P15 |
 | CVE | *Common Vulnerabilities and Exposures* | faille de sécurité publiée, avec un identifiant (`CVE-2026-…`) et une gravité (LOW à CRITICAL) | P03 |
 | dataclass | — | classe Python dont `@dataclass` écrit le constructeur à partir des champs annotés ; `frozen=True` la rend non modifiable, `__post_init__` la valide | P05 |
 | dataset itérable | *IterableDataset* | dataset qui produit ses exemples dans son ordre (`__iter__`), comme un flux : ni accès par indice, ni mélange | P08 |
@@ -178,6 +185,7 @@
 | élagage | *pruning* | arrêt anticipé d'un essai d'Optuna dont les valeurs intermédiaires sont moins bonnes que celles des autres | P05 |
 | élagage (des poids) | *weight pruning* | mettre des poids d'un réseau à zéro, les plus petits en valeur absolue (par magnitude), un par un (non structuré) ou par canaux entiers (structuré), global ou par couche | P11 |
 | élagage de partitions | *partition pruning* | lecture d'un dataset partitionné qui n'ouvre que les dossiers dont la valeur correspond au filtre | P04 |
+| EMA (des poids) | *exponential moving average* | copie des poids mise à jour par une moyenne mobile exponentielle des poids entraînés (décroissance 0,9999 dans ConvNeXt), souvent meilleure à l'évaluation | P15 |
 | empreinte | *hash* | suite de caractères de taille fixe calculée à partir d'un contenu (MD5, SHA-256) ; un octet changé change toute l'empreinte | P04 |
 | émulation (d'un type) | *emulation* | calcul d'un type que le matériel ne sait pas faire (bfloat16 sur une T4 ou sur un Xeon sans AMX) par des conversions et du code générique : juste, mais lent | P09 |
 | en-tête (C++) | *header* | fichier (`.hpp`, `.h`) de déclarations qu'un fichier source inclut par `#include` | P14 |
@@ -210,6 +218,7 @@
 | float16 | *half precision* | réel sur 2 octets, plus précis que bfloat16 mais de plage réduite (jusqu'à 65 504) | P07 |
 | float32, float64 | *single, double precision* | réels sur 4 et 8 octets (environ 7 et 16 chiffres significatifs) ; float32 est le type par défaut de PyTorch | P07 |
 | FLOP | *floating-point operation* | une opération en virgule flottante (une multiplication ou une addition) ; FLOP/s : par seconde (GFLOP/s, TFLOPS) | P09 |
+| FlopCounterMode | — | outil de PyTorch (`torch.utils.flop_counter`) qui compte les FLOPs d'une passe ; il compte deux FLOPs par multiplication-addition | P15 |
 | fonction asynchrone | *async function* | fonction `async def`, exécutée dans la boucle d'événements ; elle rend la main seulement sur un `await` | P06 |
 | fonction de fenêtre | *window function* | calcul SQL sur un groupe de lignes liées (`OVER (PARTITION BY …)`) qui garde toutes les lignes, contrairement à `GROUP BY` | P04 |
 | fonction de répartition empirique | *empirical CDF* | pour un échantillon, la part de ses valeurs inférieures ou égales à x | P12 |
@@ -250,6 +259,7 @@
 | hook git | *git hook* | script lancé automatiquement par git à un moment donné, par exemple avant un commit | P02 |
 | HTTP | *HyperText Transfer Protocol* | protocole du web : une requête (méthode, chemin, en-têtes, corps) et une réponse (code de statut, en-têtes, corps) | P06 |
 | Hugging Face | — | entreprise dont la plateforme en ligne héberge des modèles et des datasets (à des révisions figées), et qui publie des bibliothèques (Transformers, Accelerate) | P08 |
+| Hugging Face Papers | — | pages des papiers d'arXiv sur huggingface.co/papers (modèles, datasets et démos liés, discussion), avec *Daily Papers* et *Trending Papers* | P15 |
 | Hydra | — | bibliothèque de configuration (Meta) : composition de fichiers YAML en groupes, surcharges en ligne de commande, balayages | P05 |
 | hyperviseur | *hypervisor* | logiciel qui partage le matériel d'un ordinateur entre plusieurs machines virtuelles (Proxmox VE, KVM) | P01 |
 | idempotent | *idempotent* | se dit d'une opération qui a le même effet faite une ou plusieurs fois (`GET`, `PUT`, `DELETE`), qu'un client peut donc renvoyer sans risque | P06 |
@@ -263,6 +273,7 @@
 | inférence en flux | *streaming inference* | noter chaque événement d'un journal partagé (Kafka) au fil de l'eau, sans requête qui attend ni lot nocturne | P12 |
 | inférence en ligne, par lots | *online, batch inference* | en ligne : une réponse à chaque requête, avec une faible latence ; par lots : un grand ensemble noté d'un coup, à un moment choisi | P06 |
 | `inference_mode` | — | contexte sans graphe d'autograd, plus strict que `no_grad` : ses tenseurs sont refusés plus tard par l'autograd | P07 |
+| initialisation de He (Kaiming) | *He initialization* | poids tirés d'une loi normale de variance $2/n$, $n$ = nombre d'entrées (*fan_in*) ou de sorties (*fan_out*) d'un neurone ; adaptée aux ReLU | P15 |
 | injection de pannes | *fault injection* | provoquer exprès une panne (requêtes en erreur, service arrêté) pour vérifier que la surveillance et la reprise la voient | P12 |
 | int8 | — | entier sur 1 octet, de −128 à 127 ; type des modèles quantifiés | P07 |
 | intégration continue | *continuous integration, CI* | installation, contrôles et tests relancés automatiquement à chaque modification poussée | P02 |
@@ -291,10 +302,12 @@
 | kubeconfig | — | fichier (`~/.kube/config`) qui dit à `kubectl` où joindre le cluster et avec quels droits ; un secret | P12 |
 | kubectl | — | outil en ligne de commande qui parle à l'API de Kubernetes (`apply`, `get`, `describe`, `logs`, `rollout`) | P12 |
 | Kubernetes (k8s) | — | orchestrateur de conteneurs : on décrit l'état voulu dans des manifestes, ses contrôleurs le maintiennent sur plusieurs machines | P12 |
+| label smoothing | *label smoothing* | cible adoucie $(1-\varepsilon)\,\text{one-hot} + \varepsilon/K$ (convention de PyTorch) au lieu du one-hot : le modèle n'est plus récompensé pour une confiance infinie | P15 |
 | latence | *latency* | temps entre l'envoi d'une requête et la réception de sa réponse ; on la décrit par ses percentiles (p50, p95, p99) | P06 |
 | latence d'un message | *latency* | délai fixe d'un envoi, même minuscule ; temps d'un message $t \approx \alpha + M/\beta$ ($\alpha$ la latence, $\beta$ la bande passante) | P10 |
 | LayerNorm | *layer normalization* | normalisation de chaque exemple seul, sur ses propres valeurs (sans statistiques de batch) ; celle des transformers (P17) | P09 |
 | layout `src/` | *src layout* | rangement du paquet dans `src/` : il n'est importable qu'une fois le projet installé, comme chez un utilisateur | P02 |
+| lecture en trois passes | *three-pass method* | méthode de lecture d'un papier (Keshav) : survol de 10 minutes, lecture d'une heure, puis reconstruction du travail | P15 |
 | licence | *license* | texte qui dit ce qu'on a le droit de faire d'une œuvre (code, données) ; sans licence, rien n'est autorisé | P08 |
 | licence MIT | *MIT license* | licence permissive : tout usage, à condition de garder la mention de copyright et le texte de la licence | P08 |
 | lifespan | *lifespan* | fonction d'une application FastAPI exécutée au démarrage (avant le `yield`) et à l'arrêt (après) ; on y charge le modèle | P06 |
@@ -334,6 +347,7 @@
 | Mio, Gio | *mebibyte, gibibyte* | $2^{20}$ et $2^{30}$ octets (1 Mio ≈ 1,05 Mo) ; PyTorch et `nvidia-smi` comptent la mémoire ainsi (MiB, GiB) | P09 |
 | mise à jour progressive | *rolling update* | remplacer les copies d'un service une à une, chacune ne recevant du trafic qu'une fois prête | P12 |
 | mise à l'échelle de la loss | *loss scaling* | multiplier la loss par un grand facteur avant `backward()` pour que les petits gradients ne s'annulent pas en float16, puis diviser les gradients avant le pas | P09 |
+| mixup | — | augmentation qui entraîne sur $\lambda x_i + (1-\lambda)x_j$ avec la cible mélangée de la même façon, $\lambda \sim \mathrm{Beta}(\alpha, \alpha)$ (Zhang et coll., 2018) | P15 |
 | MKL | *Math Kernel Library* | bibliothèque de calcul d'Intel (BLAS et plus) utilisée par PyTorch sur les processeurs x86 | P07 |
 | MLflow | — | logiciel libre de suivi d'expériences et de gestion de modèles (runs, paramètres, métriques, artefacts, registre) | P05 |
 | MLOps | — | ensemble des pratiques qui mettent le ML en production de façon fiable : suivi d'expériences, registre, déploiement, surveillance | P05 |
@@ -352,6 +366,7 @@
 | moteur TensorRT | *TensorRT engine* | modèle compilé par TensorRT pour un modèle de GPU et une version de TensorRT précis ; il ne se transporte pas | P11 |
 | moyenne mobile exponentielle | *exponential moving average, EMA* | moyenne où chaque nouvelle valeur compte pour une part fixe ($1 - \beta$), les anciennes pour le reste | P08 |
 | MPI | *Message Passing Interface* | norme des communications entre processus du calcul scientifique (1994), d'où viennent les communications collectives | P10 |
+| multiplication-addition | *multiply-add, MAC* | une multiplication suivie d'une addition, l'unité des « FLOPs » du papier ResNet ; un compteur de FLOPs en compte deux | P15 |
 | mutant | *mutant* | copie du code avec un petit bug volontaire ; un bon jeu de tests doit échouer sur chaque mutant (*mutation testing*) | P02 |
 | NaN | *Not a Number* | valeur flottante « pas un nombre » (`0/0`, `inf - inf`) ; elle contamine tous les calculs qui la touchent | P08 |
 | NAT | *Network Address Translation* | traduction par la box des adresses privées en son adresse publique ; bloque les connexions entrantes non demandées | P01 |
@@ -377,6 +392,7 @@
 | ONNX Runtime | — | moteur d'inférence de Microsoft pour les fichiers ONNX : `InferenceSession`, optimisations de graphe, fournisseurs d'exécution, outils de quantification | P11 |
 | OOM kill | *out of memory kill* | arrêt d'un processus par le noyau quand il dépasse sa limite de mémoire (code de sortie 137) | P03 |
 | OpenAPI | — | norme de description d'une API en JSON (routes, schémas, contraintes) ; FastAPI la publie à `/openapi.json` et en tire `/docs` | P06 |
+| OpenReview | — | plateforme de relecture d'ICLR et d'autres conférences, où relectures, réponses des auteurs et décisions sont publiques | P15 |
 | OpenVINO | — | moteur d'inférence d'Intel (CPU, GPU intégrés, NPU) qui lit et compile les modèles ONNX ; en bfloat16 par défaut sur un processeur qui l'a | P11 |
 | opération en place | *in-place operation* | opération qui modifie un tenseur au lieu d'en créer un (`add_`, `x /= 2`, `x[m] = 0`) | P07 |
 | opset | *operator set* | version de la liste des opérateurs ONNX qu'utilise un fichier | P11 |
@@ -387,6 +403,7 @@
 | ordre par colonnes, par lignes | *column-major, row-major order* | rangement en mémoire d'une matrice colonne après colonne (Eigen, Fortran) ou ligne après ligne (l'ordre C de NumPy et PyTorch) | P14 |
 | padding (remplissage) | *padding* | valeurs ajoutées après la fin des séquences courtes pour former un tenseur rectangulaire ; un masque dit lesquelles ignorer | P08 |
 | pandera | — | bibliothèque Python de validation : un schéma de colonnes, de types et de règles, vérifié sur un `DataFrame` | P04 |
+| Papers with Code | — | site qui reliait papiers, code et classements par tâche ; fermé par Meta en juillet 2025, son adresse mène aux *Trending Papers* de Hugging Face | P15 |
 | paquet installable | *installable package* | projet qui déclare dans `pyproject.toml` comment l'installer ; une fois installé, il s'importe de partout | P02 |
 | parallélisme de données | *data parallelism* | chaque processus garde une copie complète du modèle et traite une part de chaque batch ; on fait la moyenne des gradients | P10 |
 | parallélisme de tenseurs | *tensor parallelism* | les matrices de chaque couche sont coupées entre plusieurs GPU, qui échangent des résultats dans chaque couche | P10 |
@@ -422,6 +439,7 @@
 | pre-commit | — | outil qui lance des contrôles (ruff, espaces, YAML) avant chaque commit, et refuse le commit s'ils échouent | P02 |
 | précision mixte | *mixed precision* | calculs en float16 ou bfloat16 pour la vitesse, poids maîtres et accumulations en float32 pour la justesse | P07 |
 | préprocesseur | *preprocessor* | première passe de la compilation : `#include` recopie un fichier, `#pragma once` empêche de le recopier deux fois | P14 |
+| prépublication | *preprint* | papier mis en ligne par ses auteurs avant (ou sans) relecture, sur arXiv en général | P15 |
 | processus | *process* | programme en cours d'exécution, identifié par son PID | P01 |
 | profileur | *profiler* | outil qui enregistre le début et la durée de chaque opération d'un programme ; celui de PyTorch est `torch.profiler` | P09 |
 | Prometheus | — | base de données de métriques : lit régulièrement la page `/metrics` des cibles (*scrape*), garde les séries, évalue les règles d'alerte | P12 |
@@ -447,6 +465,7 @@
 | quantification symétrique, asymétrique | *symmetric, asymmetric quantization* | symétrique : point zéro 0 et $s = \max|x| / 127$ ; asymétrique : point zéro quelconque, pour une plage décalée | P11 |
 | quantile, centile | *quantile, percentile* | valeur sous laquelle se trouve une proportion donnée des observations ; le p95 (95ᵉ centile) laisse 95 % des valeurs en dessous | P04 |
 | queue de latence | *tail latency* | les latences les plus longues d'un service (au-delà du p95, du p99), celles que vivent les clients malchanceux | P06 |
+| raccourci (ResNet) | *shortcut* | chemin qui ajoute l'entrée d'un bloc à sa sortie ; option A : identité complétée de zéros ; B : projection 1×1 quand la forme change ; C : projections partout | P15 |
 | RAII | *Resource Acquisition Is Initialization* | règle du C++ : une ressource est prise par le constructeur d'un objet et rendue par son destructeur, à la fin de son bloc | P14 |
 | rang | *rank* | numéro d'un processus dans le groupe, de 0 à N − 1 ; le rang 0 affiche, évalue, sauvegarde | P10 |
 | rang local | *local rank* | numéro d'un processus sur sa machine, à partir de 0 ; choisit son GPU | P10 |
@@ -465,8 +484,10 @@
 | règle d'alerte | *alerting rule* | requête PromQL et durée `for` : en attente (*pending*) quand la requête rend une valeur, déclenchée (*firing*) quand elle en rend une depuis toute la durée | P12 |
 | règle d'enregistrement (Prometheus) | *recording rule* | requête évaluée à intervalle régulier, dont le résultat est rangé comme une nouvelle série que les alertes et les tableaux de bord relisent | PJ3 |
 | regroupement dynamique | *dynamic batching* | le serveur attend quelques millisecondes pour regrouper les requêtes qui arrivent en un seul appel au modèle | P06 |
+| relecture par les pairs | *peer review* | évaluation anonyme d'un papier par des chercheurs avant son acceptation à une conférence ou une revue | P15 |
 | remote (DVC) | — | stockage distant où `dvc push` envoie les données et d'où `dvc pull` les récupère | P04 |
 | rendez-vous (distribué) | *rendezvous* | étape où les processus se retrouvent (le TCPStore, sur le port du maître) et échangent leurs adresses | P10 |
+| répliquer (un résultat) | *replicate* | retrouver un résultat avec sa propre implémentation, écrite d'après le texte ; **reproduire** : le retrouver avec le code et les données des auteurs (usage variable selon les communautés) | P15 |
 | reprise exacte | *exact resume* | reprise d'un entraînement qui redonne, sur la même machine, exactement les poids d'un entraînement d'une traite | P08 |
 | reproductible | *reproducible* | se dit d'une expérience dont les mêmes entrées redonnent les mêmes sorties | P05 |
 | requests, limits (Kubernetes) | — | ressources qu'un pod réserve pour être placé, et plafond au-delà duquel il est limité (CPU) ou tué (mémoire, OOMKilled) | P12 |
@@ -515,6 +536,7 @@
 | std::span | — | vue C++20 sur des éléments contigus (une adresse et une longueur), sans copie | P14 |
 | std::vector | — | tableau C++ d'éléments contigus qui peut grandir ; `push_back` peut déplacer tous les éléments | P14 |
 | stdout, stderr | *standard output, standard error* | les deux sorties texte d'un programme : les résultats, et les messages (erreurs, avertissements) | P02 |
+| stochastic depth | — | régularisation qui saute au hasard des blocs résiduels pendant l'entraînement (taux 0,1 à 0,5 selon la taille dans ConvNeXt) | P15 |
 | stockage (Proxmox) | *storage* | emplacement déclaré dans Proxmox pour les disques, images ou sauvegardes (Directory, LVM-Thin, ZFS) | P01 |
 | stockage (tenseur) | *storage* | bloc d'éléments d'un même type, à la suite en mémoire, que partagent un tenseur et ses vues | P07 |
 | stockage objet | *object storage* | stockage d'objets (contenu et métadonnées) désignés par une clé, dans des buckets ; sans vrais dossiers | P04 |
@@ -581,6 +603,7 @@
 | volume | — | stockage géré par Docker, nommé, qui survit aux conteneurs (`-v db-data:/var/lib/postgresql`) | P03 |
 | VPN | *Virtual Private Network* | réseau privé chiffré entre des appareils distants (WireGuard, Tailscale) | P01 |
 | vue (tenseur) | *view* | tenseur qui partage le stockage d'un autre, avec d'autres forme, pas ou décalage : écrire dans l'un modifie l'autre | P07 |
+| warmup (du learning rate) | *learning rate warmup* | montée progressive du learning rate au début de l'entraînement ; dans *Bag of Tricks*, $i\eta/m$ au batch $i$ des $m$ premiers | P15 |
 | webhook | — | requête HTTP `POST` envoyée automatiquement à une adresse choisie quand un événement se produit (une alerte, un push) | P12 |
 | worker | *worker* | processus serveur ; plusieurs workers calculent en parallèle sur plusieurs cœurs, chacun avec sa copie du modèle | P06 |
 | worker (DataLoader) | *worker* | processus qui prépare des batches en parallèle du processus principal, avec sa propre copie du dataset (`num_workers`) | P08 |

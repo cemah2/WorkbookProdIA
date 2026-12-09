@@ -99,3 +99,7 @@ mon_travail/*/lab/hello/hello
 mon_travail/*/lab/hello/hello2
 mon_travail/*/lab/hello/hello_shared
 mon_travail/*/lab/exemples/s[0-9]
+
+# P15 lab: CIFAR-10 (data/, ignored above), ImageNet weights (models/), results/ and the log
+mon_travail/*/lab/ablation.log
+*.npz
