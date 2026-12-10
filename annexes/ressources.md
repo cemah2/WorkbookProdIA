@@ -149,6 +149,12 @@
 | [J. Kaplan et coll., « Scaling Laws for Neural Language Models »](https://arxiv.org/abs/2001.08361) et [J. Hoffmann et coll., « Chinchilla »](https://arxiv.org/abs/2203.15556) | les lois d'échelle et le calcul optimal (P17) |
 | [R. Eldan, Y. Li, « TinyStories »](https://arxiv.org/abs/2305.07759) et [le dataset](https://huggingface.co/datasets/roneneldan/TinyStories) | les données du nano-LLM (P17) |
 | [S. Raschka, « LLM Architecture Gallery »](https://sebastianraschka.com/llm-architecture-gallery/) | les architectures des modèles ouverts récents, côte à côte (P17) |
+| [T. Chen et coll., « SimCLR »](https://arxiv.org/abs/2002.05709) et [A. van den Oord et coll., « CPC »](https://arxiv.org/abs/1807.03748) | l'apprentissage contrastif et la loss InfoNCE (P18) |
+| [J.-B. Grill et coll., « BYOL »](https://arxiv.org/abs/2006.07733) et [M. Caron et coll., « DINO »](https://arxiv.org/abs/2104.14294) | l'auto-supervisé sans négatives : professeur à moyenne mobile, centrage et affûtage (P18) |
+| [K. He et coll., « Masked Autoencoders Are Scalable Vision Learners »](https://arxiv.org/abs/2111.06377) | MAE, l'auto-encodeur masqué (P18) |
+| [A. Radford et coll., « CLIP »](https://arxiv.org/abs/2103.00020), [X. Zhai et coll., « SigLIP »](https://arxiv.org/abs/2303.15343) et [M. Tschannen et coll., « SigLIP 2 »](https://arxiv.org/abs/2502.14786) | l'apprentissage image-texte et le zero-shot (P18) |
+| [M. Oquab et coll., « DINOv2 »](https://arxiv.org/abs/2304.07193) et [O. Siméoni et coll., « DINOv3 »](https://arxiv.org/abs/2508.10104) | les modèles de fondation auto-supervisés de Meta (P18) |
+| [R. Balestriero et coll., « A Cookbook of Self-Supervised Learning »](https://arxiv.org/abs/2304.12210) | un guide pratique des méthodes auto-supervisées et de leurs réglages (P18) |
 
 ## Option vision 3D et IA incarnée (phase 6)
 

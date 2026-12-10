@@ -1,0 +1,349 @@
+P18 · Sorties de référence du lab, machine de génération (9 et 10 décembre 2026)
+================================================================================
+
+Machine : VM de 2 vCPU partagés, Intel(R) Xeon(R) Processor @ 2.80GHz, 7,8 Gio, Python 3.13,
+torch 2.11.0+cpu, transformers 5.21.0, huggingface_hub 1.33.0, scikit-learn 1.6.1, numpy 2.1.3.
+Katas : la référence. Données de TriVision reconstruites avec le kit de P08 (trivision.py download
+puis cache) dans /tmp/p18gen/data, au lieu de /data/trivision (DEFAULT_DATA modifié dans la copie).
+Modèles dans un cache Hugging Face temporaire (HF_HOME), aux révisions de embed.py et mae_demo.py.
+Les durées entre crochets sont des temps réels ; d'autres calculs tournaient parfois en même temps.
+
+--- Étape A : python trivision_data.py ; python models.py
+Traceback (most recent call last):
+  File "/tmp/p18gen/work/lab/trivision_data.py", line 21, in <module>
+    import torch
+ModuleNotFoundError: No module named 'torch'
+Traceback (most recent call last):
+  File "/tmp/p18gen/work/lab/models.py", line 15, in <module>
+    import torch
+ModuleNotFoundError: No module named 'torch'
+
+--- Étape C : python simclr.py --out runs/simclr.pt   (100 époques)
+encoder 388,896 + projector 98,944 parameters; 1765 images
+epoch   1: loss 5.522 (6 s)
+epoch   2: loss 5.111 (12 s)
+epoch   3: loss 4.765 (18 s)
+epoch   4: loss 4.472 (24 s)
+epoch   5: loss 4.347 (30 s)
+epoch   6: loss 4.240 (35 s)
+epoch   7: loss 4.253 (41 s)
+epoch   8: loss 4.130 (47 s)
+epoch   9: loss 4.041 (53 s)
+epoch  10: loss 3.948, k-NN val 61.9% (59 s)
+epoch  11: loss 3.870 (66 s)
+epoch  12: loss 3.842 (71 s)
+epoch  13: loss 3.749 (77 s)
+epoch  14: loss 3.661 (83 s)
+epoch  15: loss 3.657 (91 s)
+epoch  16: loss 3.615 (100 s)
+epoch  17: loss 3.532 (106 s)
+epoch  18: loss 3.522 (112 s)
+epoch  19: loss 3.541 (119 s)
+epoch  20: loss 3.523, k-NN val 61.4% (125 s)
+epoch  21: loss 3.465 (133 s)
+epoch  22: loss 3.453 (139 s)
+epoch  23: loss 3.399 (146 s)
+epoch  24: loss 3.386 (152 s)
+epoch  25: loss 3.376 (158 s)
+epoch  26: loss 3.338 (165 s)
+epoch  27: loss 3.360 (172 s)
+epoch  28: loss 3.351 (177 s)
+epoch  29: loss 3.287 (183 s)
+epoch  30: loss 3.223, k-NN val 62.4% (189 s)
+epoch  31: loss 3.217 (197 s)
+epoch  32: loss 3.259 (202 s)
+epoch  33: loss 3.234 (208 s)
+epoch  34: loss 3.243 (214 s)
+epoch  35: loss 3.181 (219 s)
+epoch  36: loss 3.173 (225 s)
+epoch  37: loss 3.193 (231 s)
+epoch  38: loss 3.159 (237 s)
+epoch  39: loss 3.179 (243 s)
+epoch  40: loss 3.142, k-NN val 63.2% (249 s)
+epoch  41: loss 3.095 (256 s)
+epoch  42: loss 3.126 (261 s)
+epoch  43: loss 3.125 (267 s)
+epoch  44: loss 3.089 (273 s)
+epoch  45: loss 3.109 (279 s)
+epoch  46: loss 3.114 (285 s)
+epoch  47: loss 3.082 (290 s)
+epoch  48: loss 3.078 (296 s)
+epoch  49: loss 3.026 (303 s)
+epoch  50: loss 3.058, k-NN val 63.8% (308 s)
+epoch  51: loss 3.063 (316 s)
+epoch  52: loss 3.070 (322 s)
+epoch  53: loss 3.035 (327 s)
+epoch  54: loss 3.070 (333 s)
+epoch  55: loss 3.028 (339 s)
+epoch  56: loss 2.990 (344 s)
+epoch  57: loss 2.997 (351 s)
+epoch  58: loss 3.023 (357 s)
+epoch  59: loss 2.949 (363 s)
+epoch  60: loss 2.964, k-NN val 64.3% (370 s)
+epoch  61: loss 2.983 (377 s)
+epoch  62: loss 2.954 (383 s)
+epoch  63: loss 2.957 (388 s)
+epoch  64: loss 2.930 (394 s)
+epoch  65: loss 2.938 (400 s)
+epoch  66: loss 2.941 (406 s)
+epoch  67: loss 2.954 (412 s)
+epoch  68: loss 2.909 (418 s)
+epoch  69: loss 2.908 (423 s)
+epoch  70: loss 2.905, k-NN val 64.0% (430 s)
+epoch  71: loss 2.921 (436 s)
+epoch  72: loss 2.901 (443 s)
+epoch  73: loss 2.888 (448 s)
+epoch  74: loss 2.863 (454 s)
+epoch  75: loss 2.894 (461 s)
+epoch  76: loss 2.866 (466 s)
+epoch  77: loss 2.865 (472 s)
+epoch  78: loss 2.856 (478 s)
+epoch  79: loss 2.907 (484 s)
+epoch  80: loss 2.879, k-NN val 64.8% (490 s)
+epoch  81: loss 2.860 (497 s)
+epoch  82: loss 2.805 (503 s)
+epoch  83: loss 2.823 (509 s)
+epoch  84: loss 2.843 (514 s)
+epoch  85: loss 2.831 (520 s)
+epoch  86: loss 2.803 (526 s)
+epoch  87: loss 2.836 (532 s)
+epoch  88: loss 2.851 (538 s)
+epoch  89: loss 2.852 (544 s)
+epoch  90: loss 2.833, k-NN val 63.5% (550 s)
+epoch  91: loss 2.866 (557 s)
+epoch  92: loss 2.844 (563 s)
+epoch  93: loss 2.824 (569 s)
+epoch  94: loss 2.810 (574 s)
+epoch  95: loss 2.808 (579 s)
+epoch  96: loss 2.841 (585 s)
+epoch  97: loss 2.810 (590 s)
+epoch  98: loss 2.820 (596 s)
+epoch  99: loss 2.832 (602 s)
+epoch 100: loss 2.838, k-NN val 63.0% (607 s)
+wrote runs/simclr.pt (608 s in all)
+
+--- Étape D : evaluate.py (aléatoire, SimCLR), supervised.py (de zéro, fine-tuning), 4 fractions
+random TriNet             5% labels (  88 images): linear probe  46.8% (weight decay 0.01), k-NN  38.1%  [2 s]
+random TriNet            10% labels ( 178 images): linear probe  47.6% (weight decay 0.0001), k-NN  45.0%  [2 s]
+random TriNet            25% labels ( 442 images): linear probe  54.8% (weight decay 0.1), k-NN  50.0%  [3 s]
+random TriNet           100% labels (1765 images): linear probe  63.8% (weight decay 0.01), k-NN  62.2%  [5 s]
+simclr                    5% labels (  88 images): linear probe  50.3% (weight decay 0.01), k-NN  41.3%  [2 s]
+simclr                   10% labels ( 178 images): linear probe  55.8% (weight decay 0.0001), k-NN  51.3%  [1 s]
+simclr                   25% labels ( 442 images): linear probe  60.8% (weight decay 0.1), k-NN  55.0%  [1 s]
+simclr                  100% labels (1765 images): linear probe  70.1% (weight decay 0.01), k-NN  63.0%  [3 s]
+supervised TriNet         5% labels (  88 images), scratch: train 100.0%, validation  53.2%  [43 s]
+supervised TriNet        10% labels ( 178 images), scratch: train 100.0%, validation  59.8%  [43 s]
+supervised TriNet        25% labels ( 442 images), scratch: train  99.1%, validation  68.8%  [50 s]
+supervised TriNet       100% labels (1765 images), scratch: train  91.4%, validation  78.8%  [86 s]
+simclr + fine-tuning      5% labels (  88 images), fine-tuning: train 100.0%, validation  53.4%  [42 s]
+simclr + fine-tuning     10% labels ( 178 images), fine-tuning: train 100.0%, validation  63.2%  [43 s]
+simclr + fine-tuning     25% labels ( 442 images), fine-tuning: train  99.5%, validation  70.4%  [43 s]
+simclr + fine-tuning    100% labels (1765 images), fine-tuning: train  92.4%, validation  78.3%  [81 s]
+
+--- Étape E : minidino.py (full, no-center, no-sharpen), toutes les époques
+mode full: center True, teacher temperature 0.04, student temperature 0.1; 390 steps; ln K = 4.85
+epoch   1: loss 4.204, entropy per image 1.90, prototypes in use    6.7 (8 s)
+epoch   2: loss 4.305, entropy per image 3.56, prototypes in use   35.7 (16 s)
+epoch   3: loss 4.262, entropy per image 3.89, prototypes in use   51.6 (24 s)
+epoch   4: loss 4.158, entropy per image 3.91, prototypes in use   56.3 (32 s)
+epoch   5: loss 4.086, entropy per image 3.87, prototypes in use   58.5 (41 s)
+epoch   6: loss 4.005, entropy per image 3.73, prototypes in use   55.1 (49 s)
+epoch   7: loss 3.974, entropy per image 3.63, prototypes in use   54.7 (57 s)
+epoch   8: loss 3.928, entropy per image 3.54, prototypes in use   53.5 (65 s)
+epoch   9: loss 3.882, entropy per image 3.36, prototypes in use   52.7 (73 s)
+epoch  10: loss 3.844, entropy per image 3.22, prototypes in use   52.3 (81 s)
+epoch  11: loss 3.801, entropy per image 3.20, prototypes in use   54.6 (89 s)
+epoch  12: loss 3.737, entropy per image 3.19, prototypes in use   52.8 (97 s)
+epoch  13: loss 3.718, entropy per image 3.10, prototypes in use   51.1 (105 s)
+epoch  14: loss 3.690, entropy per image 3.09, prototypes in use   49.8 (113 s)
+epoch  15: loss 3.665, entropy per image 3.10, prototypes in use   50.5 (121 s)
+epoch  16: loss 3.627, entropy per image 3.02, prototypes in use   49.4 (129 s)
+epoch  17: loss 3.581, entropy per image 3.03, prototypes in use   50.4 (138 s)
+epoch  18: loss 3.544, entropy per image 3.03, prototypes in use   48.6 (147 s)
+epoch  19: loss 3.543, entropy per image 2.91, prototypes in use   49.0 (155 s)
+epoch  20: loss 3.488, entropy per image 2.75, prototypes in use   41.6 (163 s)
+epoch  21: loss 3.498, entropy per image 2.76, prototypes in use   40.4 (172 s)
+epoch  22: loss 3.489, entropy per image 2.82, prototypes in use   44.6 (180 s)
+epoch  23: loss 3.467, entropy per image 2.83, prototypes in use   40.5 (188 s)
+epoch  24: loss 3.469, entropy per image 2.88, prototypes in use   40.1 (196 s)
+epoch  25: loss 3.434, entropy per image 2.84, prototypes in use   38.6 (204 s)
+epoch  26: loss 3.456, entropy per image 2.77, prototypes in use   36.5 (213 s)
+epoch  27: loss 3.410, entropy per image 2.88, prototypes in use   37.5 (221 s)
+epoch  28: loss 3.416, entropy per image 2.83, prototypes in use   37.6 (230 s)
+epoch  29: loss 3.462, entropy per image 2.86, prototypes in use   37.5 (238 s)
+epoch  30: loss 3.467, entropy per image 2.88, prototypes in use   35.6 (247 s)
+k-NN validation accuracy of the student's representation: 64.8%
+wrote runs/minidino_full.json
+mode no-center: center False, teacher temperature 0.04, student temperature 0.1; 390 steps; ln K = 4.85
+epoch   1: loss 3.195, entropy per image 0.04, prototypes in use    1.0 (9 s)
+epoch   2: loss 1.846, entropy per image 0.02, prototypes in use    1.0 (18 s)
+epoch   3: loss 1.208, entropy per image 0.02, prototypes in use    1.0 (26 s)
+epoch   4: loss 0.833, entropy per image 0.03, prototypes in use    1.0 (34 s)
+epoch   5: loss 0.631, entropy per image 0.05, prototypes in use    1.1 (43 s)
+epoch   6: loss 0.510, entropy per image 0.08, prototypes in use    1.1 (52 s)
+epoch   7: loss 0.448, entropy per image 0.14, prototypes in use    1.2 (60 s)
+epoch   8: loss 0.391, entropy per image 0.11, prototypes in use    1.2 (69 s)
+epoch   9: loss 0.363, entropy per image 0.15, prototypes in use    1.3 (77 s)
+epoch  10: loss 0.353, entropy per image 0.18, prototypes in use    1.4 (86 s)
+epoch  11: loss 0.324, entropy per image 0.17, prototypes in use    1.4 (94 s)
+epoch  12: loss 0.299, entropy per image 0.17, prototypes in use    1.4 (103 s)
+epoch  13: loss 0.286, entropy per image 0.16, prototypes in use    1.4 (111 s)
+epoch  14: loss 0.284, entropy per image 0.15, prototypes in use    1.4 (120 s)
+epoch  15: loss 0.261, entropy per image 0.14, prototypes in use    1.4 (129 s)
+epoch  16: loss 0.262, entropy per image 0.14, prototypes in use    1.4 (138 s)
+epoch  17: loss 0.252, entropy per image 0.17, prototypes in use    1.6 (146 s)
+epoch  18: loss 0.240, entropy per image 0.17, prototypes in use    1.5 (155 s)
+epoch  19: loss 0.244, entropy per image 0.18, prototypes in use    1.5 (164 s)
+epoch  20: loss 0.238, entropy per image 0.16, prototypes in use    1.6 (173 s)
+epoch  21: loss 0.237, entropy per image 0.16, prototypes in use    1.6 (182 s)
+epoch  22: loss 0.233, entropy per image 0.17, prototypes in use    1.5 (191 s)
+epoch  23: loss 0.223, entropy per image 0.16, prototypes in use    1.5 (200 s)
+epoch  24: loss 0.217, entropy per image 0.19, prototypes in use    1.6 (208 s)
+epoch  25: loss 0.222, entropy per image 0.19, prototypes in use    1.7 (216 s)
+epoch  26: loss 0.222, entropy per image 0.18, prototypes in use    1.7 (225 s)
+epoch  27: loss 0.217, entropy per image 0.17, prototypes in use    1.5 (234 s)
+epoch  28: loss 0.224, entropy per image 0.15, prototypes in use    1.5 (243 s)
+epoch  29: loss 0.218, entropy per image 0.17, prototypes in use    1.5 (252 s)
+epoch  30: loss 0.225, entropy per image 0.18, prototypes in use    1.6 (261 s)
+k-NN validation accuracy of the student's representation: 58.2%
+wrote runs/minidino_no-center.json
+mode no-sharpen: center True, teacher temperature 0.1, student temperature 0.1; 390 steps; ln K = 4.85
+epoch   1: loss 4.817, entropy per image 4.76, prototypes in use  116.5 (9 s)
+epoch   2: loss 4.818, entropy per image 4.78, prototypes in use  119.5 (17 s)
+epoch   3: loss 4.816, entropy per image 4.80, prototypes in use  121.7 (26 s)
+epoch   4: loss 4.816, entropy per image 4.81, prototypes in use  123.6 (34 s)
+epoch   5: loss 4.819, entropy per image 4.82, prototypes in use  124.8 (43 s)
+epoch   6: loss 4.818, entropy per image 4.82, prototypes in use  125.4 (51 s)
+epoch   7: loss 4.822, entropy per image 4.82, prototypes in use  126.1 (59 s)
+epoch   8: loss 4.823, entropy per image 4.82, prototypes in use  126.6 (68 s)
+epoch   9: loss 4.824, entropy per image 4.82, prototypes in use  126.9 (77 s)
+epoch  10: loss 4.826, entropy per image 4.81, prototypes in use  127.0 (86 s)
+epoch  11: loss 4.827, entropy per image 4.81, prototypes in use  127.0 (94 s)
+epoch  12: loss 4.828, entropy per image 4.81, prototypes in use  127.2 (102 s)
+epoch  13: loss 4.829, entropy per image 4.81, prototypes in use  127.3 (111 s)
+epoch  14: loss 4.830, entropy per image 4.81, prototypes in use  127.2 (119 s)
+epoch  15: loss 4.831, entropy per image 4.81, prototypes in use  127.0 (127 s)
+epoch  16: loss 4.831, entropy per image 4.81, prototypes in use  127.0 (136 s)
+epoch  17: loss 4.831, entropy per image 4.81, prototypes in use  126.9 (145 s)
+epoch  18: loss 4.832, entropy per image 4.82, prototypes in use  127.1 (155 s)
+epoch  19: loss 4.832, entropy per image 4.82, prototypes in use  127.1 (164 s)
+epoch  20: loss 4.832, entropy per image 4.82, prototypes in use  127.2 (172 s)
+epoch  21: loss 4.833, entropy per image 4.82, prototypes in use  127.1 (181 s)
+epoch  22: loss 4.833, entropy per image 4.82, prototypes in use  127.0 (189 s)
+epoch  23: loss 4.833, entropy per image 4.81, prototypes in use  126.9 (198 s)
+epoch  24: loss 4.833, entropy per image 4.82, prototypes in use  126.9 (207 s)
+epoch  25: loss 4.833, entropy per image 4.82, prototypes in use  126.9 (216 s)
+epoch  26: loss 4.834, entropy per image 4.81, prototypes in use  126.6 (225 s)
+epoch  27: loss 4.833, entropy per image 4.82, prototypes in use  127.0 (233 s)
+epoch  28: loss 4.833, entropy per image 4.81, prototypes in use  126.6 (242 s)
+epoch  29: loss 4.834, entropy per image 4.81, prototypes in use  126.6 (251 s)
+epoch  30: loss 4.833, entropy per image 4.81, prototypes in use  126.5 (260 s)
+k-NN validation accuracy of the student's representation: 61.4%
+wrote runs/minidino_no-sharpen.json
+
+--- Étape F : python mae_demo.py
+mask ratio 0.75: 147/196 patches hidden; same mask as yours: True; loss of the model 0.0650, your mae_loss 0.0650
+mask ratio 0.50: 98/196 patches hidden; same mask as yours: True; loss of the model 0.0208, your mae_loss 0.0208
+mask ratio 0.90: 177/196 patches hidden; same mask as yours: True; loss of the model 0.1249, your mae_loss 0.1249
+wrote figures/mae.png
+
+--- Étape G1 : embed.py (dinov2-small, clip-b32, siglip2-base ; lignes de progression retirées)
+dinov2-small: facebook/dinov2-small at revision ed25f3a31f01 (licence Apache-2.0)
+22.1 M parameters
+2521 images in 129 s (19.6 images/s); one embedding: 384 values
+clip-b32: openai/clip-vit-base-patch32 at revision 3d74acf9a28c (licence MIT (openai/CLIP); research use (model card))
+151.3 M parameters
+2521 images in 94 s (26.9 images/s); one embedding: 512 values
+siglip2-base: google/siglip2-base-patch16-224 at revision 75de2d55ec2d (licence Apache-2.0)
+375.2 M parameters
+2521 images in 438 s (5.8 images/s); one embedding: 768 values
+(SigLIP 2 seul, CPU au repos, 384 images : 64 s, 6.0 images/s)
+
+--- Étape G2 : evaluate.py --features (3 modèles, 4 fractions)
+dinov2-small              5% labels (  88 images): linear probe  87.3% (weight decay 0.1), k-NN  80.7%
+dinov2-small             10% labels ( 178 images): linear probe  88.6% (weight decay 0.01), k-NN  86.2%
+dinov2-small             25% labels ( 442 images): linear probe  89.4% (weight decay 0.001), k-NN  90.7%
+dinov2-small            100% labels (1765 images): linear probe  93.7% (weight decay 0.001), k-NN  93.4%
+clip-b32                  5% labels (  88 images): linear probe  83.3% (weight decay 0.1), k-NN  75.9%
+clip-b32                 10% labels ( 178 images): linear probe  82.8% (weight decay 0.1), k-NN  76.7%
+clip-b32                 25% labels ( 442 images): linear probe  88.6% (weight decay 0.01), k-NN  83.6%
+clip-b32                100% labels (1765 images): linear probe  92.1% (weight decay 0.01), k-NN  91.0%
+siglip2-base              5% labels (  88 images): linear probe  92.1% (weight decay 0.001), k-NN  86.8%
+siglip2-base             10% labels ( 178 images): linear probe  93.9% (weight decay 0.0001), k-NN  88.9%
+siglip2-base             25% labels ( 442 images): linear probe  94.7% (weight decay 0.1), k-NN  91.8%
+siglip2-base            100% labels (1765 images): linear probe  97.6% (weight decay 0.1), k-NN  94.4%
+
+--- Étape G3 : python zero_shot.py (clip-b32, puis siglip2-base ; lignes « Loading weights » et avertissements bos/eos_token_id de transformers retirés)
+== clip-b32
+class name only         : zero-shot validation accuracy  69.0%
+a photo of {}.          : zero-shot validation accuracy  67.7%
+8 templates (ensemble)  : zero-shot validation accuracy  70.6%
+descriptions            : zero-shot validation accuracy  69.8%
+
+confusion matrix of 'a photo of {}.' (rows: true class, columns: predicted class)
+            cardbo   glass   metal   paper  plasti   trash
+cardboard       55       0       0       3       1       1
+glass            3      51       1       0      20       0
+metal           11       6      20       3      13       8
+paper           17       1       1      67       1       2
+plastic          1      12       1       3      54       1
+trash            3       2       1       2       4       9
+== siglip2-base
+class name only         : zero-shot validation accuracy  81.2%
+a photo of {}.          : zero-shot validation accuracy  82.3%
+8 templates (ensemble)  : zero-shot validation accuracy  80.2%
+descriptions            : zero-shot validation accuracy  90.2%
+
+confusion matrix of 'a photo of {}.' (rows: true class, columns: predicted class)
+            cardbo   glass   metal   paper  plasti   trash
+cardboard       58       0       1       1       0       0
+glass            0      72       0       0       2       1
+metal            2       2      39       0       3      15
+paper           11       1       1      70       2       4
+plastic          0       2       1       0      68       1
+trash            3       1       3       3       7       4
+
+--- Variante essayée à la génération, non retenue (aucun réglage sur la validation) : simclr.py --batch-size 128
+epoch 100: loss 2.076, k-NN val 65.1% (575 s)
+simclr_b128   10% labels: linear probe  56.3%, k-NN  51.3%
+simclr_b128  100% labels: linear probe  70.1%, k-NN  65.1%
+
+=== Les exemples de la fiche (lancés depuis le dossier katas/, katas de référence)
+
+--- Fiche §1 : snippet
+unrelated views, tau = 0.2: 6.356  (ln 511 = 6.236)
+close views,     tau = 1.0: 5.351
+close views,     tau = 0.5: 4.478
+close views,     tau = 0.2: 2.017
+close views,     tau = 0.1: 0.098
+
+--- Fiche §2 : snippet
+without center: targets tensor([[1.000, 0.000, 0.000],
+        [1.000, 0.000, 0.000]]), loss 0.007
+with center   : targets tensor([[0.000, 1.000, 0.000],
+        [0.000, 0.000, 1.000]]), loss 5.007
+without sharpening (teacher_temp = 1): tensor([[0.665, 0.245, 0.090],
+        [0.665, 0.090, 0.245]])
+center after 3 updates: tensor([0.542, 0.135, 0.135])
+momentum: [0.996, 0.9966, 0.998, 0.9994, 1.0]
+
+--- Fiche §3 : snippet
+patches: (2, 12, 768)
+kept: (2, 3, 768) | mask of image 0: [1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1]
+visible pixels unchanged: True
+L = 196: the encoder sees 49 tokens; attention 16x cheaper, MLP 4x
+
+--- Fiche §4 : snippet
+CLIP loss, s = 100: 0.0000 | s = 1: 0.6359
+SigLIP loss, t = 112.7, b = -16.8: 3.3740
+one class matches | softmax: tensor([0.999, 0.001, 0.000]) | sigmoids: tensor([0.914, 0.004, 0.000])
+none matches      | softmax: tensor([0.665, 0.245, 0.090]) | sigmoids: tensor([0.001, 0.000, 0.000])
+
+--- Fiche §5 : snippet
+probe: 85.0% | scikit-learn: 85.0% | max |W - W_sk| = 9.5e-04
+k-NN (k = 20, tau = 0.07): 56.0%
+60 % measured on  100 images: 95 % interval about ± 9.6 points
+60 % measured on  378 images: 95 % interval about ± 4.9 points
+60 % measured on 3780 images: 95 % interval about ± 1.6 points
+
+--- Étape H : aucune référence sur GPU (la machine de génération n'en a pas).
