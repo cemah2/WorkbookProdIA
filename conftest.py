@@ -53,11 +53,21 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+def no_nvidia_gpu() -> bool:
+    """True when no NVIDIA GPU is visible (checked without importing torch)."""
+    return shutil.which("nvidia-smi") is None and not Path("/dev/nvidiactl").exists()
+
+
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "docker: needs a working Docker engine")
     config.addinivalue_line("markers", "gpu: needs a CUDA GPU (run it on Kaggle, BIBLE §4.2)")
     config.addinivalue_line("markers", "network: needs internet access")
     config.addinivalue_line("markers", "slow: long test (skip with -m 'not slow')")
+    # P19: without a GPU, Triton kernels run in Triton's interpreter. The variable must be set
+    # before anything imports triton.language (torch.utils.flop_counter does, in P09's tests):
+    # Triton reads it when it defines its own @triton.jit functions (tl.sigmoid, tl.max...).
+    if no_nvidia_gpu():
+        os.environ.setdefault("TRITON_INTERPRET", "1")
 
 
 # ---------------------------------------------------------------------------

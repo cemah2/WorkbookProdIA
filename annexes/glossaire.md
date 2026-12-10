@@ -6,10 +6,12 @@
 |---|---|---|---|
 | `.dockerignore` | — | fichier qui liste ce que `docker build` ne doit pas envoyer dans le contexte de build | P03 |
 | 10-crop (évaluation en dix vues) | *10-crop testing* | protocole d'évaluation qui moyenne les prédictions de dix recadrages d'une image (quatre coins, le centre, et leurs miroirs) ; le papier ResNet l'utilise, torchvision évalue sur une seule vue centrale | P15 |
+| `__syncthreads()` | — | barrière CUDA : chaque thread d'un bloc attend que tous y soient arrivés | P19 |
 | ablation | *ablation study* | expérience qui retire ou change **un seul** élément d'une recette d'entraînement, le reste fixé, pour mesurer ce qu'il apporte | PJ2 |
 | Accelerate | — | bibliothèque de Hugging Face qui lance une boucle d'entraînement ordinaire en DDP, FSDP ou DeepSpeed (`accelerator.prepare`, `accelerate launch`) | P10 |
 | accélération (passage à l'échelle) | *speedup* | $S(N)$ = débit à N processeurs / débit à 1 | P10 |
 | accord (d'une version optimisée) | *agreement* | part des images dont la classe prédite est la même que celle de la référence ; les autres sont les **bascules** | P11 |
+| accumulateur | *accumulator* | bloc de sommes partielles gardé dans les registres pendant un produit par tuiles, en float32 même pour des entrées float16 | P19 |
 | accumulation des gradients | *gradient accumulation* | `backward()` **ajoute** au `.grad` existant : voulu pour sommer plusieurs mini-batches, une erreur si l'on oublie `zero_grad()` | P07 |
 | activation checkpointing | *activation checkpointing, gradient checkpointing* | ne garder pendant la passe avant que l'entrée de chaque segment du modèle, et refaire sa passe avant pendant la passe arrière : moins de mémoire, environ un tiers de temps en plus (`torch.utils.checkpoint`) | P09 |
 | activations gardées | *saved activations* | tenseurs que l'autograd garde pendant la passe avant pour la passe arrière ; ils grandissent avec le batch et dominent souvent la mémoire d'un entraînement | P09 |
@@ -47,6 +49,7 @@
 | augmentation de données | *data augmentation* | transformations aléatoires des exemples (retournement, recadrage d'une image…) qui les varient d'une epoch à l'autre ; vue au ch. 24 de workbookIA | P08 |
 | `autocast` | — | `torch.autocast(device_type, dtype)` : dans son bloc, convertit à la volée en 16 bits les entrées des opérations listées (produits de matrices, convolutions), en float32 celles qui en ont besoin ; les poids restent en float32 | P09 |
 | autograd | *autograd* | la différentiation automatique de PyTorch : elle enregistre les opérations dans un graphe et le parcourt à l'envers pour calculer les gradients | P07 |
+| autotuning (Triton) | *autotuning* | `@triton.autotune` : chronométrer plusieurs configurations d'un kernel (tuiles, warps) au premier appel et garder la plus rapide | P19 |
 | AVX-512 | — | jeu d'instructions vectorielles d'Intel qui traite 16 nombres de 32 bits en une instruction ; présent sur le Xeon E-2378G | P01 |
 | backbone | — (« épine dorsale ») | dans un réseau pré-entraîné, toutes les couches sauf la tête : les détecteurs généraux qu'on réutilise | PJ2 |
 | backend (de SDPA) | *SDPA backend* | le noyau que choisit `F.scaled_dot_product_attention` selon le matériel et les types : FlashAttention (GPU sm80 et plus), économe en mémoire (sm50 et plus), cuDNN, ou la formule (`MATH`) | P17 |
@@ -54,6 +57,7 @@
 | backend (Keras) | — | moteur de calcul auquel Keras 3 confie les opérations : JAX, TensorFlow ou PyTorch, choisi par `KERAS_BACKEND` avant le premier import de Keras | P13 |
 | balayage | *sweep, multirun* | lancement d'une exécution par combinaison de valeurs de réglages (`python train.py -m a=1,2`) | P05 |
 | bande passante mémoire | *memory bandwidth* | débit entre la mémoire principale et les cœurs de calcul, en octets par seconde ; le second plafond du roofline | P09 |
+| bande passante utile | *effective bandwidth* | trafic minimal d'une opération (entrées lues une fois, sortie écrite une fois) divisé par son temps ; proche du maximum du matériel, le kernel limité par la mémoire ne peut plus guère gagner | P19 |
 | barrière | *barrier* | communication collective où chaque rang attend que tous soient arrivés (`dist.barrier()`) | P10 |
 | bascule (de prédiction) | *flip* | image dont la classe prédite change entre la référence et une version optimisée (exportée, quantifiée, élaguée) | P11 |
 | baseline (modèle de référence) | *baseline* | modèle simple (une régression logistique, par exemple) qui fixe le score à battre ; un modèle plus complexe ne vaut que s'il fait nettement mieux | PJ1 |
@@ -66,6 +70,7 @@
 | bind mount | — | montage d'un dossier ou d'un fichier de l'hôte dans un conteneur (`-v /chemin:/dans/le/conteneur`) | P03 |
 | BLAS | *Basic Linear Algebra Subprograms* | interface standard des bibliothèques de calcul matriciel (produit de matrices…), implémentée par MKL, OpenBLAS… | P07 |
 | bloc de base (ResNet) | *BasicBlock* | bloc résiduel de ResNet-18 et ResNet-34 : deux convolutions 3×3 avec batchnorm, plus le raccourci, ReLU après l'addition | P15 |
+| bloc de threads | *thread block, CTA* | groupe de threads (jusqu'à 1 024) qui tournent sur un même SM, partagent sa mémoire partagée et peuvent s'attendre (`__syncthreads()`) ; en Triton, un **programme** | P19 |
 | bloc résiduel | *residual block* | bloc qui calcule $\mathbf{y} = F(\mathbf{x}) + \mathbf{x}$ : la branche $F$ apprend une correction de l'entrée, le raccourci la transmet intacte | P15 |
 | blue/green | *blue/green deployment* | deux environnements complets ; le trafic passe de l'ancien (bleu) au nouveau (vert) d'un coup, et revient par le même aiguillage | P12 |
 | BOM | *byte order mark* | « marque d'ordre des octets » : trois octets invisibles (`EF BB BF`) au début de certains fichiers UTF-8 ; pandas les retire avec `encoding="utf-8-sig"` | PJ1 |
@@ -86,6 +91,7 @@
 | BYOL | *Bootstrap Your Own Latent* | méthode sans négatives (DeepMind, 2020) : l'élève, muni d'un prédicteur, prédit la projection d'un professeur EMA pour l'autre vue | P18 |
 | cache de build | *build cache* | couches déjà construites que Docker réutilise tant que l'instruction et tout ce qui la précède n'ont pas changé | P03 |
 | cache de CI | *CI cache* | fichiers conservés d'un passage de la CI à l'autre (les paquets téléchargés), pour aller plus vite | P02 |
+| cache L2 | *L2 cache* | cache partagé par tous les SM d'un GPU (4 Mo sur une T4), qui garde les données lues récemment | P19 |
 | calcul optimal | *compute-optimal* | pour un budget de calcul C ≈ 6ND, le couple (paramètres, tokens) de plus petite loss ; environ 20 tokens par paramètre selon Chinchilla | P17 |
 | calibration (des scores) | *calibration* | qualité d'un score qui se lit comme une probabilité : parmi les exemples notés 0,2, environ 20 % sont positifs | PJ1 |
 | calibration (quantification) | *calibration* | mesure, sur 100 à 500 images d'entraînement, de la plage de chaque activation, figée ensuite dans un modèle quantifié statique | P11 |
@@ -140,12 +146,19 @@
 | couche de prétraitement (Keras) | *preprocessing layer* | couche qui prépare les données dans le modèle : `Normalization` (adaptée aux données), `RandomFlip` (active à l'entraînement) | P13 |
 | coupure du graphe | *graph break* | ligne que TorchDynamo ne sait pas capturer (`print`, `.item()`, `if` sur la valeur d'un tenseur) : le modèle est compilé en plusieurs morceaux, avec du Python entre eux | P09 |
 | courbe de sensibilité | *sensitivity curve* | la métrique en fonction d'un hyperparamètre (souvent le learning rate, en échelle logarithmique) ; un sommet large signale une méthode robuste | P16 |
+| course (accès concurrents) | *race condition* | résultat qui dépend de l'ordre d'exécution des threads (une lecture avant la fin d'une écriture) ; faux de temps en temps | P19 |
 | coût des décisions | *decision cost* | somme des coûts des erreurs d'un classifieur sur un jeu de données (en PJ1 : 10 par panne manquée, 1 par inspection inutile) | PJ1 |
 | couverture | *coverage* | part des lignes du code exécutées par les tests ; montre le code jamais testé, ne prouve pas qu'il est juste | P02 |
 | CrashLoopBackOff | — | état d'un pod dont le conteneur meurt au démarrage et redémarre en boucle, de plus en plus lentement | P12 |
 | Creative Commons Attribution (CC BY 4.0) | — | licence qui autorise tout usage d'une œuvre, à condition d'en citer les auteurs | P08 |
 | CTE | *Common Table Expression* | résultat intermédiaire nommé par `WITH nom AS (…)` dans une requête SQL | P04 |
+| `ctypes` | — | module standard de Python qui appelle des fonctions C d'une bibliothèque partagée ; `extern "C"` garde leur nom tel quel | P19 |
+| cubin | *CUDA binary* | le binaire d'un kernel pour une génération de GPU NVIDIA | P19 |
+| cuBLAS | — | bibliothèque d'algèbre linéaire de NVIDIA pour GPU ; `torch.matmul` l'appelle | P19 |
+| CUDA | — | plateforme et extension de C++ de NVIDIA pour écrire des kernels GPU (`__global__`, `threadIdx`, `<<<blocs, threads>>>`) ; `nvcc` est son compilateur | P19 |
 | cuDNN | *CUDA Deep Neural Network library* | bibliothèque de NVIDIA qui calcule les convolutions et normalisations sur GPU, utilisée par PyTorch | P09 |
+| cuTile, CUDA Tile | — | modèle de programmation par tuiles de NVIDIA (cuTile Python 1.0 en décembre 2025, avec CUDA 13.1) | P19 |
+| CUTLASS | — | bibliothèque C++ de NVIDIA pour écrire des produits de matrices rapides (et leurs épilogues) sur GPU | P19 |
 | CutMix | — | augmentation qui colle un rectangle d'une image dans une autre et mélange les étiquettes au prorata des surfaces (`v2.CutMix`) | P15 |
 | CVE | *Common Vulnerabilities and Exposures* | faille de sécurité publiée, avec un identifiant (`CVE-2026-…`) et une gravité (LOW à CRITICAL) | P03 |
 | dataclass | — | classe Python dont `@dataclass` écrit le constructeur à partir des champs annotés ; `frozen=True` la rend non modifiable, `__post_init__` la valide | P05 |
@@ -169,11 +182,13 @@
 | `detach` | — | rend un tenseur sorti du graphe d'autograd, qui partage la mémoire de l'original | P07 |
 | detect_anomaly | — | mode de l'autograd (`torch.autograd.detect_anomaly()`) qui retient où chaque opération a été créée et s'arrête à la première passe arrière qui rend un NaN ; lent | P08 |
 | déterministe | *deterministic* | qui donne exactement le même résultat à chaque exécution, pour les mêmes entrées | P05 |
+| déversement (de registres) | *register spill* | valeurs qu'un thread ne peut pas garder dans ses registres, rangées par le compilateur en mémoire locale (dans la mémoire globale, lente) ; la colonne `spills` de `inspect_kernel.py` | P19 |
 | DHCP | — | attribution automatique d'une adresse IP par la box (*Dynamic Host Configuration Protocol*) | P01 |
 | digest | — | empreinte (`sha256:…`) du contenu exact d'une image ; contrairement à une étiquette, il ne change jamais | P03 |
 | DINO, DINOv2, DINOv3 | *self-distillation with no labels* | auto-distillation sans étiquettes (Meta, 2021) : l'élève imite le professeur EMA, centré et affûté ; v2 (2023) et v3 (2025) en sont les versions à grande échelle, modèles de fondation | P18 |
 | distillation | *knowledge distillation* | entraîner un petit modèle (l'élève) sur les probabilités adoucies par une température d'un grand (le professeur) : $\alpha T^2 \mathrm{KL} + (1 - \alpha)\,\mathrm{CE}$ | P11 |
 | DistributedSampler | — | échantillonneur qui donne à chaque rang une part disjointe de l'epoch (même permutation partout, graine + epoch) ; `set_epoch(epoch)` à chaque epoch | P10 |
+| divergence (d'un warp) | *warp divergence* | threads d'un même warp qui prennent des branches différentes d'un `if` : le warp exécute les deux branches l'une après l'autre | P19 |
 | DNS | — | service qui traduit un nom (`github.com`) en adresse IP (*Domain Name System*) | P01 |
 | DNS rebinding | — | attaque où une page web fait passer ses requêtes pour des requêtes vers un service du réseau local ; MLflow s'en protège en vérifiant l'en-tête `Host` | P05 |
 | Docker Compose | — | outil qui décrit et lance plusieurs conteneurs (services, volumes, réseaux, secrets) à partir d'un fichier `compose.yaml` | P03 |
@@ -218,6 +233,7 @@
 | EndpointSlice | — | objet Kubernetes qui liste les adresses des pods prêts derrière un Service (remplace l'objet Endpoints, déprécié depuis Kubernetes 1.33) | P12 |
 | ensemble de gabarits | *prompt ensembling* | plusieurs phrases par classe, dont les vecteurs normalisés sont moyennés puis renormalisés, pour une tête zero-shot plus stable | P18 |
 | environnement virtuel | *virtual environment* | dossier (`.venv/`) qui contient une version de Python et les bibliothèques d'un projet, isolées du reste de la machine ; uv le gère (P02 §2) | P01 |
+| épilogue | *epilogue* | ce qu'un kernel de produit de matrices fait au résultat avant de l'écrire (biais, activation, conversion), pour éviter un kernel de plus | P19 |
 | erreur type | *standard error* | écart-type d'une estimation (une moyenne : s/√n) : de combien elle varierait d'un échantillon à l'autre | P16 |
 | espace de noms (Kubernetes) | *namespace* | dossier qui isole les objets d'un projet dans un cluster (`-n trivision`) | P12 |
 | essai, étude (Optuna) | *trial, study* | un essai est une évaluation de l'objectif avec des hyperparamètres ; une étude est l'ensemble des essais d'une recherche | P05 |
@@ -251,6 +267,7 @@
 | float32, float64 | *single, double precision* | réels sur 4 et 8 octets (environ 7 et 16 chiffres significatifs) ; float32 est le type par défaut de PyTorch | P07 |
 | FLOP | *floating-point operation* | une opération en virgule flottante (une multiplication ou une addition) ; FLOP/s : par seconde (GFLOP/s, TFLOPS) | P09 |
 | FlopCounterMode | — | outil de PyTorch (`torch.utils.flop_counter`) qui compte les FLOPs d'une passe ; il compte deux FLOPs par multiplication-addition | P15 |
+| FMA | *fused multiply-add* | instruction qui calcule $a \times b + c$ en une fois (deux opérations) ; `FFMA` en float32 dans le SASS | P19 |
 | fonction asynchrone | *async function* | fonction `async def`, exécutée dans la boucle d'événements ; elle rend la main seulement sur un `await` | P06 |
 | fonction de fenêtre | *window function* | calcul SQL sur un groupe de lignes liées (`OVER (PARTITION BY …)`) qui garde toutes les lignes, contrairement à `GROUP BY` | P04 |
 | fonction de répartition empirique | *empirical CDF* | pour un échantillon, la part de ses valeurs inférieures ou égales à x | P12 |
@@ -283,6 +300,7 @@
 | Grafana | — | outil de tableaux de bord : des graphiques définis par des requêtes (PromQL) sur des sources de données | P12 |
 | graine | *seed* | état de départ d'un générateur pseudo-aléatoire : la même graine redonne la même suite de nombres | P05 |
 | graphe dynamique | *dynamic graph* | graphe de calcul reconstruit à chaque passe avant, en suivant le code réellement exécuté (`if` et boucles compris) | P07 |
+| grille (de lancement) | *grid* | nombre de programmes (Triton) ou de blocs (CUDA) d'un lancement de kernel, par axe : `kernel[grid](...)`, `kernel<<<blocs, threads>>>(...)` | P19 |
 | groupe de lignes | *row group* | tranche d'un fichier Parquet (environ un million de lignes avec PyArrow) dans laquelle chaque colonne forme un bloc, avec ses statistiques | P04 |
 | groupe de processus | *process group* | les processus qui coopèrent dans un entraînement distribué ; `dist.init_process_group()` | P10 |
 | groupe de threads | *thread pool* | ensemble de threads prêts à exécuter des tâches ; FastAPI y lance les endpoints écrits en `def` | P06 |
@@ -291,6 +309,8 @@
 | HARKing | *Hypothesizing After the Results are Known* | présenter comme une hypothèse de départ ce qu'on a trouvé en fouillant les résultats | P16 |
 | HBM, SRAM (GPU) | *high-bandwidth memory*, *static RAM* | la mémoire principale d'un GPU (des dizaines de Go, centaines de Go/s ; GDDR6 sur la T4) et sa mémoire rapide intégrée aux multiprocesseurs (des Kio, bien plus rapide) | P17 |
 | healthcheck | — | commande qui dit si un conteneur est en bonne santé ; Compose peut attendre qu'un service soit `healthy` | P03 |
+| Helion | — | langage de kernels de PyTorch, de plus haut niveau que Triton, qui se compile en Triton et choisit seul ses tailles de tuiles (bêta en octobre 2025) | P19 |
+| HMMA | — | instruction SASS des Tensor Cores : un petit produit de matrices en float16 (`HMMA.16816` : 16 × 8 × 16, à partir d'Ampere ; 16 × 8 × 8 sur Turing) | P19 |
 | hook (PyTorch) | *hook* | fonction que PyTorch appelle pendant la passe avant ou arrière (sur un tenseur ou un module), pour observer ou modifier | P07 |
 | hook git | *git hook* | script lancé automatiquement par git à un moment donné, par exemple avant un commit | P02 |
 | HTTP | *HyperText Transfer Protocol* | protocole du web : une requête (méthode, chemin, en-têtes, corps) et une réponse (code de statut, en-têtes, corps) | P06 |
@@ -319,6 +339,7 @@
 | intensité arithmétique | *arithmetic intensity* | FLOPs d'une opération divisés par les octets qu'elle doit au moins lire et écrire en mémoire | P09 |
 | interblocage | *deadlock* | programme bloqué parce que des processus s'attendent mutuellement (une collective que certains rangs n'appellent pas) | P10 |
 | interface réseau | *network interface* | carte réseau, réelle ou virtuelle, avec son nom (`eth0`) ; `GLOO_SOCKET_IFNAME` choisit celle de gloo | P10 |
+| interpréteur de Triton | *Triton interpreter* | avec `TRITON_INTERPRET=1`, Triton exécute les kernels en Python et NumPy sur le CPU, programme après programme : exact mais des milliers de fois plus lent, pour les tests | P19 |
 | intervalle de confiance bootstrap percentile | *percentile bootstrap confidence interval* | les quantiles 2,5 % et 97,5 % d'une statistique recalculée sur des rééchantillons tirés avec remise ; trop étroit sous une vingtaine de valeurs | P16 |
 | intervalle de Student d'une différence appariée | *paired t confidence interval* | $\bar d \pm t_{n-1} s_d/\sqrt{n}$ sur les différences graine par graine ; suppose des différences à peu près normales ; préféré au bootstrap percentile avec peu de graines (avec cinq valeurs, le bootstrap ne couvre qu'environ 84 % au lieu de 95 %) | P16 |
 | intervalle de Wilson | *Wilson score interval* | intervalle de confiance d'une proportion (un recall, par exemple), fiable même près de 0 ou de 1 ; `binomtest(k, n).proportion_ci(method="wilson")` | PJ1 |
@@ -342,6 +363,7 @@
 | kata | — | fonction à écrire d'après son contrat, vérifiée par des tests automatiques (le mot vient des arts martiaux) | P00 |
 | Keras 3 | — | bibliothèque de haut niveau (couches, modèles, `fit`) qui calcule sur JAX, TensorFlow ou PyTorch ; `tf.keras` depuis TensorFlow 2.16 | P13 |
 | kernel (GPU) | *kernel* | fonction qui s'exécute sur le GPU, en parallèle sur des milliers de cœurs ; chaque opération PyTorch en lance un ou plusieurs | P09 |
+| kernel élément par élément | *elementwise, pointwise kernel* | kernel dont chaque sortie ne dépend que des entrées à la même position (addition, GELU) | P19 |
 | kubeconfig | — | fichier (`~/.kube/config`) qui dit à `kubectl` où joindre le cluster et avec quels droits ; un secret | P12 |
 | kubectl | — | outil en ligne de commande qui parle à l'API de Kubernetes (`apply`, `get`, `describe`, `logs`, `rollout`) | P12 |
 | Kubernetes (k8s) | — | orchestrateur de conteneurs : on décrit l'état voulu dans des manifestes, ses contrôleurs le maintiennent sur plusieurs machines | P12 |
@@ -356,6 +378,7 @@
 | licence | *license* | texte qui dit ce qu'on a le droit de faire d'une œuvre (code, données) ; sans licence, rien n'est autorisé | P08 |
 | licence MIT | *MIT license* | licence permissive : tout usage, à condition de garder la mention de copyright et le texte de la licence | P08 |
 | lifespan | *lifespan* | fonction d'une application FastAPI exécutée au démarrage (avant le `yield`) et à l'arrêt (après) ; on y charge le modèle | P06 |
+| Liger Kernel | — | bibliothèque de kernels Triton pour entraîner des LLM (LinkedIn, 2024) : normalisations, RoPE, cross-entropy fusionnée à la dernière couche | P19 |
 | Lightning | *PyTorch Lightning* | bibliothèque qui range modèle et pas d'entraînement dans un `LightningModule` ; son `Trainer` fait la boucle et le distribué (`strategy="ddp"`) | P10 |
 | ligne de cache | *cache line* | bloc de mémoire (64 octets) que le processeur charge d'un coup ; lire la mémoire dans l'ordre utilise tout le bloc | P07 |
 | lignée (d'un modèle) | *lineage* | d'où vient une version : les fichiers, commits, runs et données qui l'ont produite, avec leurs empreintes | PJ3 |
@@ -383,10 +406,13 @@
 | manifeste (Kubernetes) | *manifest* | fichier YAML qui décrit un objet de Kubernetes (Deployment, Service…) dans son état voulu | P12 |
 | mantisse, exposant | *significand, exponent* | les deux parties d'un réel en virgule flottante : les chiffres gardés (la précision) et la puissance de 2 (la plage) | P07 |
 | mask token | — | vecteur appris, le même pour toutes les positions cachées, que le décodeur de MAE reçoit à la place d'un patch masqué | P18 |
+| masque (Triton) | *mask* | bloc de booléens passé à `tl.load` et `tl.store` : seules les places à `True` sont lues ou écrites ; `other` remplit les autres au chargement | P19 |
 | masque de remplissage | *padding mask* | tenseur de booléens de la forme d'un batch rempli : vrai sur les positions réelles, faux sur le remplissage | P08 |
 | matrice | *matrix* | dans GitHub Actions, le même job lancé avec plusieurs valeurs (plusieurs versions de Python) | P02 |
 | mélange d'experts (MoE) | *mixture of experts* | bloc où un routeur envoie chaque token vers k MLP (experts) sur E : beaucoup de paramètres, peu de calcul par token | P17 |
 | mémoire épinglée | *pinned memory, page-locked memory* | mémoire que le système ne déplace jamais ; accélère la copie vers un GPU (`pin_memory=True`), inutile sans GPU | P08 |
+| mémoire globale | *global memory* | la mémoire principale d'un GPU (16 Go de GDDR6 à 320 Go/s sur une T4), où vivent les tenseurs | P19 |
+| mémoire partagée | *shared memory* | petite mémoire rapide d'un SM (jusqu'à 64 Ko sur une T4), partagée par les threads d'un bloc ; `__shared__` en CUDA | P19 |
 | menteur constant | *constant liar* | stratégie de TPE qui compte comme mauvais les essais encore en cours, pour que des essais parallèles n'explorent pas tous le même coin (active par défaut depuis Optuna 5) | P05 |
 | merge | — | fusion de deux branches par un commit de fusion ; l'histoire réelle est conservée | P02 |
 | mesures appariées | *paired measurements* | deux mesures liées (ici : la même graine pour deux recettes) ; on analyse leurs différences, qui retirent la variation commune | P16 |
@@ -423,6 +449,7 @@
 | MPI | *Message Passing Interface* | norme des communications entre processus du calcul scientifique (1994), d'où viennent les communications collectives | P10 |
 | multi-crop | — | dans DINO, deux grandes vues et plusieurs petites par image ; le professeur ne voit que les grandes, l'élève toutes | P18 |
 | multiplication-addition | *multiply-add, MAC* | une multiplication suivie d'une addition, l'unité des « FLOPs » du papier ResNet ; un compteur de FLOPs en compte deux | P15 |
+| multiprocesseur (SM) | *streaming multiprocessor* | unité d'un GPU qui exécute des blocs de threads : cœurs de calcul, Tensor Cores, registres, mémoire partagée ; 40 sur une T4 | P19 |
 | Muon | — | optimiseur (K. Jordan, 2024) qui orthogonalise le momentum de chaque matrice de poids par des itérations de Newton-Schulz ; `torch.optim.Muon`, matrices seulement | P16 |
 | mutant | *mutant* | copie du code avec un petit bug volontaire ; un bon jeu de tests doit échouer sur chaque mutant (*mutation testing*) | P02 |
 | NaN | *Not a Number* | valeur flottante « pas un nombre » (`0/0`, `inf - inf`) ; elle contamine tous les calculs qui la touchent | P08 |
@@ -436,12 +463,14 @@
 | norme des gradients | *gradient norm* | longueur du vecteur de tous les gradients réunis ; journalisée pour voir explosions et disparitions (`clip_grad_norm_` la rend) | P08 |
 | noyau | *kernel* | cœur du système d'exploitation, qui gère le matériel | P01 |
 | noyau de calcul | *kernel* | fonction compilée qui exécute une opération (une addition, un produit de matrices) sur le processeur ou le GPU ; rien à voir avec le noyau du système d'exploitation | P07 |
+| Nsight Compute, Nsight Systems | `ncu`, `nsys` | profileurs de NVIDIA : un kernel en détail (occupation, bande passante, débit) ; la chronologie de tout un programme | P19 |
 | NuGet | — | le dépôt de paquets de l'écosystème .NET ; Microsoft y publie aussi la bibliothèque C++ d'ONNX Runtime | P14 |
 | `NULL` | — | la valeur manquante du SQL ; toute comparaison avec elle vaut « inconnu » (`IS NULL` pour la tester) | P04 |
 | NVIDIA Container Toolkit | — | logiciel installé sur l'hôte qui donne aux conteneurs l'accès au GPU (`docker run --gpus all`) | P03 |
 | NVLink | — | liaison rapide de NVIDIA entre les GPU d'un même serveur, bien plus rapide que le PCIe | P10 |
 | nœud | *node* | une machine d'un entraînement distribué ; `torchrun --nnodes`, `--node-rank` | P10 |
 | nœud (Kubernetes) | *node* | une machine du cluster ; le serveur porte le plan de contrôle (API, état, ordonnanceur), un agent fait tourner des pods | P12 |
+| occupation (d'un SM) | *occupancy* | nombre de warps actifs sur un SM divisé par le maximum (32 sur Turing) ; limitée par les registres, la mémoire partagée et le nombre de blocs | P19 |
 | OLTP, OLAP | *online transaction / analytical processing* | usage transactionnel (beaucoup de petites écritures, base en lignes) ou analytique (grosses lectures, base en colonnes) | P04 |
 | OmegaConf | — | bibliothèque de configurations hiérarchiques utilisée par Hydra (`DictConfig`, interpolations `${…}`) | P05 |
 | oneDNN | *oneAPI Deep Neural Network Library* | bibliothèque d'Intel qu'utilise PyTorch sur CPU pour les convolutions et les produits en types courts | P07 |
@@ -501,11 +530,13 @@
 | pre-commit | — | outil qui lance des contrôles (ruff, espaces, YAML) avant chaque commit, et refuse le commit s'ils échouent | P02 |
 | pré-normalisation | *pre-norm* | la normalisation au début de chaque branche d'un bloc (x + f(Norm(x))) : le chemin résiduel n'en traverse aucune | P17 |
 | précision mixte | *mixed precision* | calculs en float16 ou bfloat16 pour la vitesse, poids maîtres et accumulations en float32 pour la justesse | P07 |
+| prédicat (GPU) | *predicate* | registre booléen qui conditionne une instruction (`@!P0 LDG…` ne s'exécute que si `P0` est faux) ; c'est ce que devient un masque de Triton | P19 |
 | prefill | — | le premier appel d'une génération : tout le prompt en une passe, qui remplit le KV cache | P17 |
 | préprocesseur | *preprocessor* | première passe de la compilation : `#include` recopie un fichier, `#pragma once` empêche de le recopier deux fois | P14 |
 | prépublication | *preprint* | papier mis en ligne par ses auteurs avant (ou sans) relecture, sur arXiv en général | P15 |
 | processus | *process* | programme en cours d'exécution, identifié par son PID | P01 |
 | profileur | *profiler* | outil qui enregistre le début et la durée de chaque opération d'un programme ; celui de PyTorch est `torch.profiler` | P09 |
+| programme (Triton) | *program* | une exécution d'un kernel Triton, qui traite un bloc de valeurs ; `tl.program_id(axis)` donne son numéro | P19 |
 | Prometheus | — | base de données de métriques : lit régulièrement la page `/metrics` des cibles (*scrape*), garde les séries, évalue les règles d'alerte | P12 |
 | promotion (d'un modèle) | *promotion* | passage d'une version du registre au statut de modèle servi (alias `champion`) ; en PJ1, par un script qui vérifie des règles | PJ1 |
 | promotion de type | *type promotion* | règle qui fixe le type du résultat quand deux types se rencontrent (`int64 + float16` → float16) | P07 |
@@ -515,6 +546,8 @@
 | prototype (DINO) | — | une des K sorties de la tête de DINO ; le professeur et l'élève en font une distribution, que la loss compare | P18 |
 | PSI | *Population Stability Index* | indice de stabilité : Σ (q − p) ln(q/p) sur les intervalles des quantiles de la référence ; sous 0,1 stable, au-dessus de 0,25 dérive nette | P12 |
 | PTQ | *post-training quantization* | quantification d'un modèle déjà entraîné, sans réentraînement, dynamique ou statique | P11 |
+| PTX | *Parallel Thread Execution* | l'assembleur virtuel des GPU NVIDIA ; `ptxas` le traduit en SASS pour un GPU donné | P19 |
+| ptxas | — | l'assembleur de NVIDIA, de PTX vers SASS ; `ptxas -v` donne les registres par thread, les déversements et la mémoire partagée | P19 |
 | publier un port | *publish a port* | relier un port de l'hôte à un port d'un conteneur (`-p 127.0.0.1:8000:8000`) | P03 |
 | pull request | *PR, merge request* | page GitHub qui propose de fusionner une branche : modifications, CI, commentaires et approbation | P02 |
 | pybind11 | — | bibliothèque d'en-têtes qui expose des fonctions et des classes C++ à Python (`PYBIND11_MODULE`, `m.def`, `py::array_t`) | P14 |
@@ -545,9 +578,11 @@
 | recouvrement | *overlap* | faire deux choses en même temps : préparer le batch suivant (workers) ou copier vers le GPU (`non_blocking=True`) pendant le calcul | P09 |
 | redirection de port locale | *local port forwarding* | tunnel SSH : un port de ton ordinateur est relié à un port de la machine distante (`LocalForward`) | P01 |
 | reduce-scatter | — | communication collective : la somme des tenseurs, dont chaque rang ne reçoit qu'un morceau | P10 |
+| réduction | *reduction* | opération qui combine beaucoup de valeurs en une (somme, maximum d'une ligne) ; `tl.sum`, `tl.max` | P19 |
 | référence (C++) | *reference* | second nom d'un objet existant (`T&`, `const T&`) : pas de copie ; elle « pend » si l'objet est détruit ou déplacé | P14 |
 | registre (d'images) | *registry* | serveur qui stocke et distribue des images (Docker Hub, ghcr.io, `registry:3` sur ton homelab) | P03 |
 | registre de modèles | *model registry* | catalogue de modèles nommés, avec des versions numérotées et des alias | P05 |
+| registres (GPU) | *registers* | la mémoire privée et la plus rapide de chaque thread ; 65 536 registres de 32 bits par SM sur une T4, au plus 255 par thread | P19 |
 | règle 3-2-1 | *3-2-1 rule* | 3 copies des données, sur 2 supports différents, dont 1 hors du lieu | P01 |
 | règle d'alerte | *alerting rule* | requête PromQL et durée `for` : en attente (*pending*) quand la requête rend une valeur, déclenchée (*firing*) quand elle en rend une depuis toute la durée | P12 |
 | règle d'enregistrement (Prometheus) | *recording rule* | requête évaluée à intervalle régulier, dont le résultat est rangé comme une nouvelle série que les alertes et les tableaux de bord relisent | PJ3 |
@@ -558,6 +593,7 @@
 | rendez-vous (distribué) | *rendezvous* | étape où les processus se retrouvent (le TCPStore, sur le port du maître) et échangent leurs adresses | P10 |
 | répliquer (un résultat) | *replicate* | retrouver un résultat avec sa propre implémentation, écrite d'après le texte ; **reproduire** : le retrouver avec le code et les données des auteurs (usage variable selon les communautés) | P15 |
 | représentation | *representation* | le vecteur intermédiaire qu'un réseau calcule pour une entrée, réutilisable pour d'autres tâches (voir embedding) | P18 |
+| représentation intermédiaire | *intermediate representation, IR* | le programme réécrit par un compilateur dans un langage interne, entre la source et le binaire (TTIR, LLVM IR, PTX) | P19 |
 | reprise exacte | *exact resume* | reprise d'un entraînement qui redonne, sur la même machine, exactement les poids d'un entraînement d'une traite | P08 |
 | reproductible | *reproducible* | se dit d'une expérience dont les mêmes entrées redonnent les mêmes sorties | P05 |
 | requests, limits (Kubernetes) | — | ressources qu'un pod réserve pour être placé, et plafond au-delà duquel il est limité (CPU) ou tué (mémoire, OOMKilled) | P12 |
@@ -576,6 +612,7 @@
 | runner | — | machine qui exécute les jobs de la CI (prêtée par GitHub, ou auto-hébergée) | P02 |
 | S3 | *Simple Storage Service* | service de stockage objet d'Amazon, dont l'API est devenue un standard (Garage, Ceph…) | P04 |
 | safetensors | — | format de poids qui ne contient que des tableaux de nombres et leurs métadonnées, sans code : sûr à charger, contrairement à un pickle | P18 |
+| SASS | — | les instructions réelles d'un GPU NVIDIA (`FFMA`, `LDG`, `HMMA`…), rangées dans un cubin ; `cuobjdump --dump-sass` les affiche | P19 |
 | sauvegarde | *backup* | copie complète d'une VM ou de données, sur un autre support (`vzdump` dans Proxmox) | P01 |
 | SavedModel | — | format de TensorFlow : un dossier avec le graphe, les poids et des points d'entrée nommés (signatures), rechargé par `tf.saved_model.load` | P13 |
 | scaled_dot_product_attention (SDPA) | — | la fonction d'attention de PyTorch (`torch.nn.functional`), qui délègue au meilleur backend disponible ; `enable_gqa=True` pour la GQA | P17 |
@@ -595,6 +632,7 @@
 | signal | *signal* | message envoyé à un processus : SIGTERM (arrêt propre, `kill`), SIGKILL (arrêt immédiat, `kill -9`) | P01 |
 | signature runner (LiteRT) | — | appel d'un modèle LiteRT par le nom de son point d'entrée et de ses entrées : `get_signature_runner("serving_default")` | P13 |
 | SimCLR | *Simple framework for Contrastive Learning of visual Representations* | méthode contrastive (Google, 2020) : deux vues augmentées par image, encodeur, tête de projection, InfoNCE sur les 2N vues du batch | P18 |
+| SIMT | *single instruction, multiple threads* | modèle d'exécution des GPU NVIDIA : les 32 threads d'un warp exécutent la même instruction, chacun sur ses données | P19 |
 | simulation du homelab (types courts) | — | à la génération, mesure sur un processeur récent à qui l'on interdit les instructions que le Xeon E-2378G n'a pas ; elle ne copie que le jeu d'instructions, pas les cœurs ni les caches | P09 |
 | skops | — | format de sauvegarde des modèles scikit-learn qui n'exécute pas de code au chargement et refuse les types inconnus | P05 |
 | SLI | *service level indicator* | indicateur de niveau de service : la part des « bonnes » requêtes (sans erreur serveur, assez rapides) | PJ3 |
@@ -603,6 +641,7 @@
 | snapshot | *snapshot* | état d'une VM à un instant, enregistré sur le même stockage, pour revenir en arrière | P01 |
 | socket | — | point de communication entre programmes ; le client `docker` parle au démon par le fichier `/var/run/docker.sock` | P03 |
 | softmax en ligne | *online softmax* | la softmax pondérée calculée bloc par bloc en gardant le maximum, la somme des exponentielles et la somme pondérée, corrigés à chaque nouveau maximum (MB3 §8) | P17 |
+| softmax fusionné | *fused softmax* | le softmax d'une ligne en un seul kernel : la ligne lue une fois, gardée dans les registres, écrite une fois | P19 |
 | sonde (Kubernetes) | *probe* | requête périodique du kubelet : la readiness décide si le pod reçoit du trafic, la liveness s'il faut le redémarrer | P12 |
 | sonde linéaire | *linear probe* | régression logistique entraînée sur des représentations gelées et standardisées ; mesure si les classes y sont séparables par des plans | P18 |
 | SQL | *Structured Query Language* | langage de requêtes des bases de données : on décrit le résultat voulu (`SELECT … FROM … WHERE …`) | P04 |
@@ -657,13 +696,17 @@
 | tête (d'un réseau) | *head* | la dernière couche, propre à la tâche (ici `fc`, 512 → 6) ; remplacée par une couche neuve dans le transfer learning | PJ2 |
 | tête de projection | *projection head* | petit MLP après l'encodeur, utilisé pendant le pré-entraînement contrastif seulement ; on évalue la représentation d'avant | P18 |
 | tf.data | — | API de TensorFlow qui décrit un pipeline de données : `from_tensor_slices`, `map`, `shuffle`, `batch`, `prefetch` | P13 |
+| TF32 | *TensorFloat-32* | format des Tensor Cores (Ampere et plus) : l'exposant du float32 et 10 bits de mantisse ; défaut de `tl.dot` en float32 sur ces GPU | P19 |
 | thread | *thread* | fil d'exécution. **Matériel** : chaque cœur du Xeon E-2378G en exécute deux (16 threads pour 8 cœurs, P01). **Logiciel** : une suite d'instructions à l'intérieur d'un processus, qui partage sa mémoire avec les autres threads du processus (P06) | P01 |
+| thread (GPU) | *thread* | fil d'exécution d'un kernel, avec ses propres registres ; des milliers tournent à la fois sur un GPU, par warps de 32 | P19 |
 | TinyStories | — | environ 2 millions d'histoires courtes générées par GPT-3.5 et GPT-4 avec le vocabulaire d'un jeune enfant (Eldan et Li, 2023 ; CDLA-Sharing-1.0) | P17 |
+| `tl.constexpr` | — | argument ou constante d'un kernel Triton connu à la compilation ; chaque valeur différente compile une version du kernel ; une globale lue par un kernel doit en être une | P19 |
 | tmux | — | gestionnaire de sessions de terminal qui survivent à la déconnexion | P01 |
 | token CLS | *class token* | vecteur appris que le ViT ajoute aux patchs ; sa sortie résume l'image (l'embedding de DINOv2) | P18 |
 | `torch.autograd.Function` | — | classe qui définit une opération différentiable avec sa propre passe avant et sa propre passe arrière | P07 |
 | `torch.compile` | — | rend un modèle qui, au premier appel, capture son calcul en graphe (TorchDynamo), génère du code fusionné (TorchInductor : C++ sur CPU, Triton sur GPU) et le réutilise | P09 |
 | `torch.export` | — | capture d'un modèle PyTorch en graphe d'opérations avec des tailles symboliques (un `ExportedProgram`), base de l'export ONNX | P11 |
+| TorchInductor | *Inductor* | le compilateur de `torch.compile` : il écrit du C++ (CPU) ou du Triton (GPU) pour les opérations fusionnées | P19 |
 | torchrun | — | lanceur de PyTorch : démarre les processus d'un entraînement distribué et leur donne `RANK`, `LOCAL_RANK`, `WORLD_SIZE`, `MASTER_ADDR`, `MASTER_PORT` | P10 |
 | torchvision | — | bibliothèque de PyTorch pour la vision : datasets (Fashion-MNIST…), transformations d'images, modèles | P08 |
 | TPE | *Tree-structured Parzen Estimator* | méthode d'optimisation bayésienne qui propose des valeurs plus probables chez les bons essais que chez les mauvais | P05 |
@@ -676,6 +719,8 @@
 | TrashNet | — | dataset de 2 527 photos de déchets en 6 classes (G. Thung et M. Yang, 2016, licence MIT) : les images de TriVision | P08 |
 | Triton (langage) | — | langage de kernels GPU écrit en Python, utilisé par `torch.compile` sur GPU (P19) ; à ne pas confondre avec le serveur d'inférence Triton (P12) | P09 |
 | Triton Inference Server | — | serveur d'inférence de NVIDIA (BSD-3) : dépôt de modèles, `config.pbtxt`, regroupement dynamique, protocole KServe v2, sur CPU et GPU | P12 |
+| TTIR, TTGIR | *Triton IR, TritonGPU IR* | représentations intermédiaires du compilateur de Triton : les opérations sur des blocs, puis leur répartition sur les threads et les warps | P19 |
+| tuile (produit de matrices) | *tile* | bloc d'une matrice chargé une fois et réutilisé pour beaucoup de multiplications ; le produit par tuiles réduit le trafic en mémoire | P19 |
 | typage fort (TensorRT) | *strongly typed network* | réseau dont les types des tenseurs, lus dans le fichier ONNX, décident seuls de la précision ; le seul mode de TensorRT 11 | P11 |
 | type (de colonne) | *dtype* | ce que contient une colonne et la place de chaque valeur : `int8` (1 octet), `float32` (4), `category`, `object`… | P04 |
 | type de construction | *build type* | réglage de CMake : Release (optimisé, `-O3`), Debug (`-g`, sans optimisation) | P14 |
@@ -699,6 +744,7 @@
 | vue (d'une image) | *view* | version augmentée d'une image (recadrage, couleurs…) ; deux vues de la même image forment une paire positive | P18 |
 | vue (tenseur) | *view* | tenseur qui partage le stockage d'un autre, avec d'autres forme, pas ou décalage : écrire dans l'un modifie l'autre | P07 |
 | warmup (du learning rate) | *learning rate warmup* | montée progressive du learning rate au début de l'entraînement ; dans *Bag of Tricks*, $i\eta/m$ au batch $i$ des $m$ premiers | P15 |
+| warp | *warp* | groupe de 32 threads d'un GPU NVIDIA qui exécutent la même instruction en même temps, chacun sur ses données (SIMT) | P19 |
 | webhook | — | requête HTTP `POST` envoyée automatiquement à une adresse choisie quand un événement se produit (une alerte, un push) | P12 |
 | worker | *worker* | processus serveur ; plusieurs workers calculent en parallèle sur plusieurs cœurs, chacun avec sa copie du modèle | P06 |
 | worker (DataLoader) | *worker* | processus qui prépare des batches en parallèle du processus principal, avec sa propre copie du dataset (`num_workers`) | P08 |

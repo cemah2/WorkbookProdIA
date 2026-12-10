@@ -155,6 +155,11 @@
 | [A. Radford et coll., « CLIP »](https://arxiv.org/abs/2103.00020), [X. Zhai et coll., « SigLIP »](https://arxiv.org/abs/2303.15343) et [M. Tschannen et coll., « SigLIP 2 »](https://arxiv.org/abs/2502.14786) | l'apprentissage image-texte et le zero-shot (P18) |
 | [M. Oquab et coll., « DINOv2 »](https://arxiv.org/abs/2304.07193) et [O. Siméoni et coll., « DINOv3 »](https://arxiv.org/abs/2508.10104) | les modèles de fondation auto-supervisés de Meta (P18) |
 | [R. Balestriero et coll., « A Cookbook of Self-Supervised Learning »](https://arxiv.org/abs/2304.12210) | un guide pratique des méthodes auto-supervisées et de leurs réglages (P18) |
+| [Tutoriels de Triton](https://triton-lang.org/main/getting-started/tutorials/index.html) et [P. Tillet, H. T. Kung, D. Cox, « Triton »](https://www.eecs.harvard.edu/~htk/publication/2019-mapl-tillet-kung-cox.pdf) | écrire des kernels GPU par blocs : addition, softmax fusionné, produit de matrices (P19) |
+| [CUDA C++ Programming Guide](https://docs.nvidia.com/cuda/cuda-c-programming-guide/) et [Turing Tuning Guide](https://docs.nvidia.com/cuda/turing-tuning-guide/) | le modèle de programmation de CUDA, la hiérarchie mémoire, les limites d'un SM de T4 (P19) |
+| [M. Milakov, N. Gimelshein, « Online normalizer calculation for softmax »](https://arxiv.org/abs/1805.02867) | le softmax en ligne, brique de FlashAttention (P19) |
+| [Liger Kernel](https://github.com/linkedin/Liger-Kernel) et [son rapport, arXiv:2410.10989](https://arxiv.org/abs/2410.10989) | des kernels Triton de production pour entraîner des LLM (P19) |
+| [GPU MODE, cours](https://github.com/gpu-mode/lectures) | une série gratuite de cours sur l'écriture et le profilage de kernels (P19) |
 
 ## Option vision 3D et IA incarnée (phase 6)
 

@@ -1,0 +1,462 @@
+P19 · Sorties de référence de la machine de génération
+======================================================
+Machine : 2 vCPU (Xeon à 2,8 GHz), 7,8 Go de RAM, sans GPU. Python 3.13, torch 2.11.0+cpu, triton 3.6.0.
+Kernels : les solutions de référence (solutions/katas/), copiées dans mon_travail/P19_kernels_gpu/katas/ d'un clone de travail.
+Date : 2026-12-10. Aucune mesure GPU : l'étape F (Kaggle) est à valider.
+
+--- A2 · python -m pytest modules/P19_kernels_gpu/tests -q (interpréteur de Triton)
+------------------------------- Bilan (learner) --------------------------------
+✅ 67 réussi(s) · ❌ 0 à corriger · ⏳ 0 pas encore fait(s)
+67 passed in 1.00s
+
+--- A3 · ls -1 (mon_travail/P19_kernels_gpu/lab)
+RAPPORT_KAGGLE.md
+bench_matmul.py
+bench_softmax.py
+cuda
+fusion.py
+inspect_kernel.py
+interpreter_demo.py
+run_cuda.py
+
+--- B · python interpreter_demo.py
+torch 2.11.0+cpu, triton 3.6.0, TRITON_INTERPRET=1
+
+1. Who computes what: 10 elements, blocks of 4
+  grid = (cdiv(10, 4),) = (3,)
+  program [0]: offsets [0 1 2 3], mask [ True  True  True  True]
+  program [1]: offsets [4 5 6 7], mask [ True  True  True  True]
+  program [2]: offsets [ 8  9 10 11], mask [ True  True False False]
+  out = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2]
+
+2. A masked load: 3 values, a block of 8
+  out = [10.0, 20.0, 30.0, -1.0, -1.0, -1.0, -1.0, -1.0]
+
+3. Speed: YOUR add (P19.5) on 2**20 float32 values, interpreted
+  torch x + y :     0.44 ms
+  add, block_size=   64 : 16384 programs,   7081.2 ms,  15950 x torch
+  add, block_size= 1024 :  1024 programs,    496.3 ms,   1118 x torch
+  add, block_size=16384 :    64 programs,     82.6 ms,    186 x torch
+
+real	0m32.176s
+user	0m31.975s
+sys	0m0.164s
+
+--- C1 · python fusion.py --bound (le meilleur de 200 ou 20 mesures ; trois lancements donnent les mêmes valeurs à 10 % près)
+torch 2.11.0+cpu, CPU (2 CPU threads), float32
+operation               n = 2**16              n = 2**26
+                   ns/value  GB/s         ns/value  GB/s
+copy                 0.07   121.8           0.24    33.1
+x + 1                0.08    97.7           0.26    31.0
+exp                  0.09    85.3           0.24    33.8
+gelu                 0.80     9.9           0.82     9.8
+
+--- C2 · python fusion.py (deuxième exécution ; la première : bias_gelu 44.74 / 35.17 ms, 1.3x ; softmax_naive 54.11 / 22.03 ms, 2.5x ; softmax 19.44 / 19.70 ms, 1.0x).
+    La première fonction compilée de chaque lancement paie l'initialisation de torch.compile (14 à 17 s), les suivantes moins d'une seconde (constaté aussi par la relecture novice, cache vide ou plein).
+torch 2.11.0+cpu, CPU (2 CPU threads), x (4096, 4096) torch.float32
+useful traffic: 134 MB per call
+
+function       eager (ms) compiled (ms) speed-up useful GB/s eager compiled
+bias_gelu           47.17         44.66     1.1x               2.8      3.0   (compiled in 14 s, max gap 2.4e-07)
+softmax_naive       56.79         21.11     2.7x               2.4      6.4   (compiled in 0 s, max gap 3.7e-09)
+softmax             20.64         22.96     0.9x               6.5      5.8   (compiled in 0 s, max gap 9.3e-10)
+
+real	0m22.130s
+user	0m20.738s
+sys	0m6.429s
+
+--- C3a · python fusion.py --show-code bias_gelu
+torch 2.11.0+cpu, CPU (2 CPU threads), x (4096, 4096) torch.float32
+cpp_fused_add_gelu_0 = async_compile.cpp_pybinding(['const float*', 'const float*', 'float*'], r'''
+#include <torch/csrc/inductor/cpp_prefix.h>
+extern "C"  void  kernel(const float* in_ptr0,
+                       const float* in_ptr1,
+                       float* out_ptr0)
+{
+    #pragma omp parallel num_threads(2)
+    {
+        int tid = omp_get_thread_num();
+        {
+            #pragma omp for
+            for(int64_t x0=static_cast<int64_t>(0L); x0<static_cast<int64_t>(4096L); x0+=static_cast<int64_t>(1L))
+            {
+                for(int64_t x1=static_cast<int64_t>(0L); x1<static_cast<int64_t>(4096L); x1+=static_cast<int64_t>(16L))
+                {
+                    {
+                        if(C10_LIKELY(x1 >= static_cast<int64_t>(0) && x1 < static_cast<int64_t>(4096L)))
+                        {
+                            auto tmp0 = at::vec::Vectorized<float>::loadu(in_ptr0 + static_cast<int64_t>(x1 + 4096L*x0), static_cast<int64_t>(16));
+                            auto tmp1 = at::vec::Vectorized<float>::loadu(in_ptr1 + static_cast<int64_t>(x1), static_cast<int64_t>(16));
+                            auto tmp2 = tmp0 + tmp1;
+                            auto tmp3 = static_cast<float>(0.5);
+                            auto tmp4 = at::vec::Vectorized<float>(tmp3);
+                            auto tmp5 = tmp2 * tmp4;
+                            auto tmp6 = tmp2 * tmp2;
+                            auto tmp7 = tmp6 * tmp2;
+                            auto tmp8 = static_cast<float>(0.044715);
+                            auto tmp9 = at::vec::Vectorized<float>(tmp8);
+                            auto tmp10 = tmp7 * tmp9;
+                            auto tmp11 = tmp2 + tmp10;
+                            auto tmp12 = static_cast<float>(0.7978845608028654);
+                            auto tmp13 = at::vec::Vectorized<float>(tmp12);
+                            auto tmp14 = tmp11 * tmp13;
+                            auto tmp15 = tmp14.tanh();
+                            auto tmp16 = static_cast<float>(1.0);
+                            auto tmp17 = at::vec::Vectorized<float>(tmp16);
+                            auto tmp18 = tmp15 + tmp17;
+                            auto tmp19 = tmp5 * tmp18;
+                            tmp19.store(out_ptr0 + static_cast<int64_t>(x1 + 4096L*x0));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+''')
+
+
+--- C3b · python fusion.py --show-code softmax_naive
+torch 2.11.0+cpu, CPU (2 CPU threads), x (4096, 4096) torch.float32
+cpp_fused_amax_div_exp_sub_sum_0 = async_compile.cpp_pybinding(['const float*', 'float*', 'float*', 'float*'], r'''
+#include <torch/csrc/inductor/cpp_prefix.h>
+extern "C"  void  kernel(const float* in_ptr0,
+                       float* out_ptr0,
+                       float* out_ptr1,
+                       float* out_ptr2)
+{
+    #pragma omp parallel num_threads(2)
+    {
+        int tid = omp_get_thread_num();
+        {
+            std::unique_ptr<float []> buf_local_buffer_data_0 = std::make_unique<float []>(4096L);
+            float* local_buffer_data_0 = buf_local_buffer_data_0.get();
+            #pragma omp for
+            for(int64_t x0=static_cast<int64_t>(0L); x0<static_cast<int64_t>(4096L); x0+=static_cast<int64_t>(1L))
+            {
+                {
+                    float tmp_acc0 = -std::numeric_limits<float>::infinity();
+                    at::vec::Vectorized<float> tmp_acc0_vec = at::vec::Vectorized<float>(-std::numeric_limits<float>::infinity());
+                    for(int64_t x1=static_cast<int64_t>(0L); x1<static_cast<int64_t>(4096L); x1+=static_cast<int64_t>(16L))
+                    {
+                        {
+                            if(C10_LIKELY(x1 >= static_cast<int64_t>(0) && x1 < static_cast<int64_t>(4096L)))
+                            {
+                                auto tmp0 = at::vec::Vectorized<float>::loadu(in_ptr0 + static_cast<int64_t>(x1 + 4096L*x0), static_cast<int64_t>(16));
+                                tmp_acc0_vec = at::vec::maximum(tmp_acc0_vec, tmp0);
+                            }
+                        }
+                    }
+                    tmp_acc0 = max_propagate_nan(tmp_acc0, at::vec::vec_reduce_all<float, 1>([](at::vec::Vectorized<float>& x, at::vec::Vectorized<float>& y) { return at::vec::maximum(x, y); }, tmp_acc0_vec));
+                    out_ptr0[static_cast<int64_t>(x0)] = static_cast<float>(tmp_acc0);
+                }
+                {
+                    float tmp_acc0 = 0;
+                    at::vec::Vectorized<float> tmp_acc0_vec = at::vec::Vectorized<float>(0);
+                    for(int64_t x1=static_cast<int64_t>(0L); x1<static_cast<int64_t>(4096L); x1+=static_cast<int64_t>(16L))
+                    {
+                        {
+                            if(C10_LIKELY(x1 >= static_cast<int64_t>(0) && x1 < static_cast<int64_t>(4096L)))
+                            {
+                                auto tmp0 = at::vec::Vectorized<float>::loadu(in_ptr0 + static_cast<int64_t>(x1 + 4096L*x0), static_cast<int64_t>(16));
+                                auto tmp1 = out_ptr0[static_cast<int64_t>(x0)];
+                                auto tmp2 = at::vec::Vectorized<float>(tmp1);
+                                auto tmp3 = tmp0 - tmp2;
+                                auto tmp4 = tmp3.exp();
+                                tmp4.store(local_buffer_data_0 + static_cast<int64_t>(x1));
+                                tmp_acc0_vec = tmp_acc0_vec + tmp4;
+                            }
+                        }
+                    }
+                    tmp_acc0 = tmp_acc0 + at::vec::vec_reduce_all<float, 1>([](at::vec::Vectorized<float>& x, at::vec::Vectorized<float>& y) { return x + y; }, tmp_acc0_vec);
+                    out_ptr1[static_cast<int64_t>(x0)] = static_cast<float>(tmp_acc0);
+                }
+                for(int64_t x1=static_cast<int64_t>(0L); x1<static_cast<int64_t>(4096L); x1+=static_cast<int64_t>(16L))
+                {
+                    {
+                        if(C10_LIKELY(x1 >= static_cast<int64_t>(0) && x1 < static_cast<int64_t>(4096L)))
+                        {
+                            auto tmp0 = at::vec::Vectorized<float>::loadu(local_buffer_data_0 + static_cast<int64_t>(x1), static_cast<int64_t>(16));
+                            auto tmp1 = out_ptr1[static_cast<int64_t>(x0)];
+                            auto tmp2 = at::vec::Vectorized<float>(tmp1);
+                            auto tmp3 = tmp0 / tmp2;
+                            tmp3.store(out_ptr2 + static_cast<int64_t>(x1 + 4096L*x0));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+''')
+
+
+--- D1 · python inspect_kernel.py
+Triton 3.6.0, target sm_75, float32
+kernel           constexprs                           warps threads registers spills shared (bytes)
+add              BLOCK_SIZE=1024                          4     128        26      0              0
+bias_gelu        BLOCK_SIZE=1024                          4     128        28      0              0
+softmax          BLOCK_SIZE=1024                          4     128        23      0             16
+online_softmax   BLOCK_SIZE=1024                          4     128        30      0             16
+matmul           BLOCK_M=32, BLOCK_N=32, BLOCK_K=32       4     128        64      0           8192
+
+real	0m1.566s
+user	0m1.374s
+sys	0m0.190s
+
+--- D2 · python inspect_kernel.py add --show ttir
+Triton 3.6.0, target sm_75, float32
+kernel           constexprs                           warps threads registers spills shared (bytes)
+add              BLOCK_SIZE=1024                          4     128        26      0              0
+
+--- ttir of add (23 lines; the first 30) ---
+module {
+  tt.func public @add_kernel(%x_ptr: !tt.ptr<f32> {tt.divisibility = 16 : i32}, %y_ptr: !tt.ptr<f32> {tt.divisibility = 16 : i32}, %out_ptr: !tt.ptr<f32> {tt.divisibility = 16 : i32}, %n_elements: i32 {tt.divisibility = 16 : i32}) attributes {noinline = false} {
+    %c1024_i32 = arith.constant 1024 : i32
+    %pid = tt.get_program_id x : i32
+    %offsets = arith.muli %pid, %c1024_i32 : i32
+    %offsets_0 = tt.make_range {end = 1024 : i32, start = 0 : i32} : tensor<1024xi32>
+    %offsets_1 = tt.splat %offsets : i32 -> tensor<1024xi32>
+    %offsets_2 = arith.addi %offsets_1, %offsets_0 : tensor<1024xi32>
+    %mask = tt.splat %n_elements : i32 -> tensor<1024xi32>
+    %mask_3 = arith.cmpi slt, %offsets_2, %mask : tensor<1024xi32>
+    %x = tt.splat %x_ptr : !tt.ptr<f32> -> tensor<1024x!tt.ptr<f32>>
+    %x_4 = tt.addptr %x, %offsets_2 : tensor<1024x!tt.ptr<f32>>, tensor<1024xi32>
+    %x_5 = tt.load %x_4, %mask_3 : tensor<1024x!tt.ptr<f32>>
+    %y = tt.splat %y_ptr : !tt.ptr<f32> -> tensor<1024x!tt.ptr<f32>>
+    %y_6 = tt.addptr %y, %offsets_2 : tensor<1024x!tt.ptr<f32>>, tensor<1024xi32>
+    %y_7 = tt.load %y_6, %mask_3 : tensor<1024x!tt.ptr<f32>>
+    %0 = tt.splat %out_ptr : !tt.ptr<f32> -> tensor<1024x!tt.ptr<f32>>
+    %1 = tt.addptr %0, %offsets_2 : tensor<1024x!tt.ptr<f32>>, tensor<1024xi32>
+    %2 = arith.addf %x_5, %y_7 : tensor<1024xf32>
+    tt.store %1, %2, %mask_3 : tensor<1024x!tt.ptr<f32>>
+    tt.return
+  }
+}
+
+
+--- D2 · python inspect_kernel.py add --show ptx --lines 60
+Triton 3.6.0, target sm_75, float32
+kernel           constexprs                           warps threads registers spills shared (bytes)
+add              BLOCK_SIZE=1024                          4     128        26      0              0
+
+--- ptx of add (180 lines; the first 60) ---
+.version 8.7
+.target sm_75
+.address_size 64
+.visible .entry add_kernel(
+	.param .u64 .ptr .global .align 1 add_kernel_param_0,
+	.param .u64 .ptr .global .align 1 add_kernel_param_1,
+	.param .u64 .ptr .global .align 1 add_kernel_param_2,
+	.param .u32 add_kernel_param_3,
+	.param .u64 .ptr .global .align 1 add_kernel_param_4,
+	.param .u64 .ptr .global .align 1 add_kernel_param_5
+)
+.reqntid 128
+{
+	.reg .pred 	%p<3>;
+	.reg .b32 	%r<33>;
+	.reg .b64 	%rd<11>;
+	ld.param.b64 	%rd7, [add_kernel_param_0];
+	ld.param.b64 	%rd8, [add_kernel_param_1];
+	mov.u32 	%r25, %ctaid.x;
+	shl.b32 	%r26, %r25, 10;
+	ld.param.b64 	%rd9, [add_kernel_param_2];
+	ld.param.b32 	%r27, [add_kernel_param_3];
+	mov.u32 	%r28, %tid.x;
+	shl.b32 	%r29, %r28, 2;
+	and.b32 	%r30, %r29, 508;
+	or.b32 	%r31, %r30, %r26;
+	or.b32 	%r32, %r31, 512;
+	setp.lt.s32 	%p1, %r31, %r27;
+	setp.lt.s32 	%p2, %r32, %r27;
+	mul.wide.s32 	%rd10, %r31, 4;
+	add.s64 	%rd1, %rd7, %rd10;
+	add.s64 	%rd2, %rd1, 2048;
+	mov.u32 %r1, 0x0;
+	mov.u32 %r2, 0x0;
+	mov.u32 %r3, 0x0;
+	mov.u32 %r4, 0x0;
+	@%p1 ld.global.v4.b32 { %r1, %r2, %r3, %r4 }, [ %rd1 + 0 ];
+	mov.u32 %r5, 0x0;
+	mov.u32 %r6, 0x0;
+	mov.u32 %r7, 0x0;
+	mov.u32 %r8, 0x0;
+	@%p2 ld.global.v4.b32 { %r5, %r6, %r7, %r8 }, [ %rd2 + 0 ];
+	add.s64 	%rd3, %rd8, %rd10;
+	add.s64 	%rd4, %rd3, 2048;
+	mov.u32 %r9, 0x0;
+	mov.u32 %r10, 0x0;
+	mov.u32 %r11, 0x0;
+	mov.u32 %r12, 0x0;
+	@%p1 ld.global.v4.b32 { %r9, %r10, %r11, %r12 }, [ %rd3 + 0 ];
+	mov.u32 %r13, 0x0;
+	mov.u32 %r14, 0x0;
+	mov.u32 %r15, 0x0;
+	mov.u32 %r16, 0x0;
+	@%p2 ld.global.v4.b32 { %r13, %r14, %r15, %r16 }, [ %rd4 + 0 ];
+	add.s64 	%rd5, %rd9, %rd10;
+	add.s64 	%rd6, %rd5, 2048;
+	add.f32 	%r17, %r1, %r9;
+	add.f32 	%r18, %r2, %r10;
+	add.f32 	%r19, %r3, %r11;
+	add.f32 	%r20, %r4, %r12;
+
+
+--- D2 · python inspect_kernel.py add --show sass --lines 40
+Triton 3.6.0, target sm_75, float32
+kernel           constexprs                           warps threads registers spills shared (bytes)
+add              BLOCK_SIZE=1024                          4     128        26      0              0
+
+--- sass of add (44 lines; the first 40) ---
+	code for sm_75
+		Function : add_kernel
+	.headerflags	@"EF_CUDA_TEXMODE_UNIFIED EF_CUDA_64BIT_ADDRESS EF_CUDA_SM75 EF_CUDA_VIRTUAL_SM(EF_CUDA_SM75)"
+        /*0000*/                   MOV R1, c[0x0][0x28] ;
+        /*0010*/                   S2R R0, SR_TID.X ;
+        /*0020*/                   MOV R7, 0x4 ;
+        /*0030*/                   CS2R R8, SRZ ;
+        /*0040*/                   CS2R R10, SRZ ;
+        /*0050*/                   S2R R3, SR_CTAID.X ;
+        /*0060*/                   CS2R R16, SRZ ;
+        /*0070*/                   CS2R R18, SRZ ;
+        /*0080*/                   CS2R R12, SRZ ;
+        /*0090*/                   CS2R R14, SRZ ;
+        /*00a0*/                   CS2R R20, SRZ ;
+        /*00b0*/                   CS2R R22, SRZ ;
+        /*00c0*/                   SHF.L.U32 R0, R0, 0x2, RZ ;
+        /*00d0*/                   LOP3.LUT R0, R0, 0x1fc, RZ, 0xc0, !PT ;
+        /*00e0*/                   LEA R0, R3, R0, 0xa ;
+        /*00f0*/                   IADD3 R2, R0.reuse, 0x200, RZ ;
+        /*0100*/                   IMAD.WIDE R4, R0.reuse, R7.reuse, c[0x0][0x168] ;
+        /*0110*/                   ISETP.GE.AND P0, PT, R0, c[0x0][0x178], PT ;
+        /*0120*/                   ISETP.GE.AND P1, PT, R2, c[0x0][0x178], PT ;
+        /*0130*/                   IMAD.WIDE R2, R0, R7, c[0x0][0x160] ;
+        /*0140*/              @!P0 LDG.E.128.SYS R8, [R2] ;
+        /*0150*/              @!P0 LDG.E.128.SYS R16, [R4] ;
+        /*0160*/              @!P1 LDG.E.128.SYS R12, [R2+0x800] ;
+        /*0170*/              @!P1 LDG.E.128.SYS R20, [R4+0x800] ;
+        /*0180*/                   IMAD.WIDE R6, R0, R7, c[0x0][0x170] ;
+        /*0190*/                   FADD R8, R16, R8 ;
+        /*01a0*/                   FADD R9, R17, R9 ;
+        /*01b0*/                   FADD R10, R18, R10 ;
+        /*01c0*/                   FADD R11, R19, R11 ;
+        /*01d0*/                   FADD R12, R20, R12 ;
+        /*01e0*/                   FADD R13, R21, R13 ;
+        /*01f0*/                   FADD R14, R22, R14 ;
+        /*0200*/              @!P0 STG.E.128.SYS [R6], R8 ;
+        /*0210*/                   FADD R15, R23, R15 ;
+        /*0220*/               @P1 EXIT ;
+        /*0230*/                   STG.E.128.SYS [R6+0x800], R12 ;
+        /*0240*/                   EXIT ;
+
+
+--- D3, D4 · --count (add ; add --unaligned ; matmul ; matmul --fp16 ; matmul --fp16 --arch 80)
+Triton 3.6.0, target sm_75, float32
+kernel           constexprs                           warps threads registers spills shared (bytes)
+add              BLOCK_SIZE=1024                          4     128        26      0              0
+  SASS: CS2R x8, FADD x8, LDG.E.128.SYS x4, IMAD.WIDE x3, MOV x2, S2R x2, ISETP.GE.AND x2, STG.E.128.SYS x2
+  arithmetic: FADD x8
+add              BLOCK_SIZE=1024                          4     128        30      0              0
+  SASS: LDG.E.SYS x16, ISETP.GE.AND x9, FADD x8, STG.E.SYS x8, CS2R x7, LOP3.LUT x7, IMAD.WIDE x6, NOP x6
+  arithmetic: FADD x8
+matmul           BLOCK_M=32, BLOCK_N=32, BLOCK_K=32       4     128        64      0           8192
+  SASS: FFMA x256, LDS.U.64 x32, LDS.U.128 x32, CS2R x16, LOP3.LUT x10, FSEL x8, SHFL.IDX x8, SEL x8
+  arithmetic: FFMA x256
+matmul           BLOCK_M=32, BLOCK_N=32, BLOCK_K=32       4     128       166      0           4096
+  SASS: FFMA x256, LDS.U.128 x32, LDS.U.64 x32, LOP3.LUT x17, HADD2.F32 x16, MOV x9, SHF.L.U32 x9, F2F.F16.F32 x8
+  arithmetic: FFMA x256, HADD2.F32 x16
+matmul           BLOCK_M=32, BLOCK_N=32, BLOCK_K=32       4     128        46      0           8192
+  SASS: LOP3.LUT x29, SEL x18, NOP x14, IMAD x12, ISETP.GE.AND x11, IMAD.MOV.U32 x10, LDS x10, LEA x9
+  arithmetic: HMMA.16816.F32 x4
+
+--- D5 · matmul --fp16 --block 32 32 32 / 64 64 32 / 128 128 32 ; --block 64 64 32 --warps 8 ; --block 128 128 32 --warps 8 ; --block 128 64 32
+matmul           BLOCK_M=32, BLOCK_N=32, BLOCK_K=32       4     128       166      0           4096
+matmul           BLOCK_M=64, BLOCK_N=64, BLOCK_K=32       4     128       255    456           8192
+matmul           BLOCK_M=128, BLOCK_N=128, BLOCK_K=32     4     128        64  16120          16384
+matmul           BLOCK_M=64, BLOCK_N=64, BLOCK_K=32       8     256       190      0           8192
+matmul           BLOCK_M=128, BLOCK_N=128, BLOCK_K=32     8     256        64   5136          16384
+matmul           BLOCK_M=128, BLOCK_N=64, BLOCK_K=32      4     128        64   5136          16384
+
+--- D5 · softmax --block 4096 / 16384 / 65536 / 65536 --warps 16 ; puis 16384 --warps 16
+softmax          BLOCK_SIZE=4096                          4     128        51      0             16
+softmax          BLOCK_SIZE=16384                         4     128       168      0             16
+softmax          BLOCK_SIZE=65536                         4     128        64   5996             16
+softmax          BLOCK_SIZE=65536                        16     512       128    304             64
+softmax          BLOCK_SIZE=16384                        16     512        53      0             64
+
+--- E · grep -n "__syncthreads\|__shared__" cuda/*.cu
+cuda/matmul_tiled.cu:14:    __shared__ float As[TILE][TILE];  // a tile of A, shared by the 256 threads of the block
+cuda/matmul_tiled.cu:15:    __shared__ float Bs[TILE][TILE];  // a tile of B
+cuda/matmul_tiled.cu:25:        __syncthreads();  // the two tiles are complete
+cuda/matmul_tiled.cu:27:        __syncthreads();  // everyone is done with these tiles before the next ones are copied
+cuda/softmax_rows.cu:3:// The 256 threads of a block share a small array in shared memory (__shared__) to combine
+cuda/softmax_rows.cu:4:// their partial results; __syncthreads() waits until every thread of the block has arrived.
+cuda/softmax_rows.cu:14:    __shared__ float scratch[THREADS];  // one value per thread, shared by the block
+cuda/softmax_rows.cu:23:    __syncthreads();
+cuda/softmax_rows.cu:27:        __syncthreads();
+cuda/softmax_rows.cu:30:    __syncthreads();  // every thread has read scratch[0] before it is overwritten
+cuda/softmax_rows.cu:36:    __syncthreads();
+cuda/softmax_rows.cu:39:        __syncthreads();
+
+--- F (sur dev, sans GPU) · bench_softmax.py --smoke ; bench_matmul.py --smoke ; run_cuda.py
+torch 2.11.0+cpu, triton 3.6.0, CPU, Triton's interpreter, float32
+
+checks against torch.softmax
+  cols     MB     naive  compiled     torch     fused   fused_w    online
+    64    0.0        ok        ok        ok        ok        ok        ok
+   300    0.0        ok        ok        ok        ok        ok        ok
+
+(smoke test: the interpreter is far too slow to time anything)
+---
+torch 2.11.0+cpu, triton 3.6.0, CPU, Triton's interpreter, float16
+     n         cuBLAS    32x32x32,w4    64x64x32,w4    64x64x32,w8   128x64x32,w4  128x128x32,w8   (TFLOPS)
+    96             ok             ok             ok             ok             ok             ok
+
+(smoke test: the interpreter is far too slow to time anything)
+---
+run_cuda.py needs nvcc and a CUDA GPU: run it on Kaggle (lab, step F).
+exit=1
+
+--- Vérification de génération des fichiers CUDA (outil de génération, pas du lab)
+Compilation pour sm_75 avec clang 18.1.3 (--cuda-device-only, -O3) et l'en-tête CUDA 12.8 ; ptxas 12.8 (celui de Triton) :
+ptxas info    : Used 12 registers, used 0 barriers, 380 bytes cmem[0]
+ptxas info    : Used 31 registers, used 1 barriers, 1024 bytes smem, 372 bytes cmem[0]
+ptxas info    : Used 41 registers, used 1 barriers, 2048 bytes smem, 388 bytes cmem[0]
+(dans l'ordre : vector_add, softmax_rows, matmul_tiled)
+Exécution sur le CPU par une émulation des threads (un std::thread par thread CUDA, std::barrier pour __syncthreads), contre une référence en float64 :
+vector_add n=1000: max error 0
+softmax_rows 5 x 7: max error 5.54e-08
+softmax_rows 5 x 256: max error 1.05e-07
+softmax_rows 5 x 1000: max error 2.23e-07
+matmul_tiled 40x33x50: max error 6.05e-06
+matmul_tiled 16x16x16: max error 1.44e-06
+matmul_tiled 1x70x3: max error 1.29e-07
+
+--- Erreurs de compilation citées par la fiche (triton.compile pour sm_75)
+variable globale : NameError("Cannot access global variable SCALE from within @jit'ed function. Triton kernels can only access global variables that are instanstiated as constexpr (...)")
+tl.arange(0, 100) : arange's range must be a power of 2
+if x > 0 sur un bloc : Boolean value of Tensor with more than one value is ambiguous
+tl.exp sur un bloc float16 : Expected dtype ['fp32', 'fp64'] but got fp16
+accumulateur float16 : AssertionError("Loop-carried variable acc has initial type <['32', '32'], fp16> but is re-assigned to <['32', '32'], fp32> in loop! Please make sure that the type stays consistent.")
+interpréteur, triton.language importé avant TRITON_INTERPRET=1 : InterpreterError: RuntimeError("Cannot call @triton.jit'd outside of the scope of a kernel")
+
+--- Fiche §5 · le trafic d'un produit 4096^3 selon les tuiles (Python)
+float32  tuiles  16 x  16 :  34.43 Go,    4.0 FLOP/octet, au moins  107.6 ms à 320 Go/s
+float32  tuiles  32 x  32 :  17.25 Go,    8.0 FLOP/octet, au moins   53.9 ms à 320 Go/s
+float32  tuiles  64 x  64 :   8.66 Go,   15.9 FLOP/octet, au moins   27.1 ms à 320 Go/s
+float32  tuiles 128 x 128 :   4.36 Go,   31.5 FLOP/octet, au moins   13.6 ms à 320 Go/s
+float16  tuiles  16 x  16 :  17.21 Go,    8.0 FLOP/octet, au moins   53.8 ms à 320 Go/s
+float16  tuiles  32 x  32 :   8.62 Go,   15.9 FLOP/octet, au moins   26.9 ms à 320 Go/s
+float16  tuiles  64 x  64 :   4.33 Go,   31.8 FLOP/octet, au moins   13.5 ms à 320 Go/s
+float16  tuiles 128 x 128 :   2.18 Go,   63.0 FLOP/octet, au moins    6.8 ms à 320 Go/s
+
+--- Fiche §3 · scale_kernel dans l'interpréteur
+(3,) [0.0, 2.5, 5.0, 7.5, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5]
+
+--- Fiche §4 · le softmax en ligne à la main
+tuile [1.0, 3.0]: m = 3.0, d = 1.1353
+tuile [2.0, 5.0]: m = 5.0, d = 1.2034
+tuile [0.0, 4.0]: m = 5.0, d = 1.5781
+[0.0116, 0.0858, 0.0315, 0.6337, 0.0043, 0.2331]
+[0.0116, 0.0858, 0.0315, 0.6337, 0.0043, 0.2331]
